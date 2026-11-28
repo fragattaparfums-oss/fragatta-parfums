@@ -434,6 +434,7 @@
                 <span class="text-[10px] text-gray-400 font-semibold">Desliza <i class="fas fa-arrow-right"></i></span>
             </div>
             <p class="hidden sm:block text-xs text-gray-500 mb-3">Prueba tu fragancia favorita en tamaño pequeño antes de llevar el frasco completo.</p>
+            <div id="kit-banner" class="hidden mb-3"></div>
             <div id="decants-row" class="flex gap-3 overflow-x-auto hide-scrollbar snap-row pb-2"></div>
         </section>
 
@@ -1125,6 +1126,15 @@
                     <div>
                         <label class="block font-semibold mb-1">Envío GRATIS llevando (perfumes) <span class="font-normal text-gray-500">(0 = desactivado)</span></label>
                         <input type="number" id="set-free-ship-items" min="0" class="w-full p-2 border rounded-lg">
+                    </div>
+                    <div class="sm:col-span-2 p-3 bg-amber-50 border border-amber-300 rounded-xl space-y-2">
+                        <label class="font-bold flex items-center gap-2"><input type="checkbox" id="set-kit-on"> 🧪 Kit "Arma tu set de decants"</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="text-[11px] text-gray-600">Cuántos decants<input type="number" id="set-kit-count" min="2" max="10" class="w-full p-2 border rounded-lg"></label>
+                            <label class="text-[11px] text-gray-600">Tamaño<select id="set-kit-size" class="w-full p-2 border rounded-lg"><option value="S">Pequeño</option><option value="M">Mediano</option><option value="L">Grande</option></select></label>
+                            <label class="text-[11px] text-gray-600">Precio del kit<input type="number" id="set-kit-price" min="0" class="w-full p-2 border rounded-lg"></label>
+                        </div>
+                        <p class="text-[11px] text-gray-500">El cliente escoge los perfumes que tengan decant de ese tamaño.</p>
                     </div>
                     <div>
                         <label class="block font-semibold mb-1">Título sección de regalos</label>
@@ -2285,7 +2295,7 @@
                 const order = {
                     number: orderNumber, createdAt: new Date().toISOString(), status: 'POR_CONFIRMAR', paid: false, paymentMethod: method, source: 'web',
                     customer: { name, phone, doc, city, address, medellin: !!isMedellin },
-                    items: cart.map(i => ({ id: String(i.id), productId: String(i.productId || i.id).split('::')[0], title: String(i.title || ''), baseTitle: String(i.title || '').replace(/\s*\([^)]*\)$/, ''), brand: String(i.brand || ''), price: Number(i.price) || 0, qty: Number(i.quantity) || 1 })),
+                    items: cart.map(i => ({ id: String(i.id), productId: String(i.productId || i.id).split('::')[0], title: String(i.title || ''), baseTitle: String(i.title || '').replace(/\s*\([^)]*\)$/, ''), brand: String(i.brand || ''), price: Number(i.price) || 0, qty: Number(i.quantity) || 1, ...(Array.isArray(i.kitItems) ? { kit: i.kitItems.map(k => ({ productId: String(k.productId), title: String(k.title || ''), ml: Number(k.ml) || 0 })) } : {}) })),
                     subtotal, shipping: effectiveShipping(subtotal), codFee, discount: disc, coupon: appliedCoupon ? String(appliedCoupon.code || '') : '', total: grandTotal
                 };
                 window.setDoc(window.doc(window.db, "web_orders", orderNumber), order).catch(err => console.warn('No se pudo guardar el pedido en el sistema', err));
@@ -3008,6 +3018,7 @@
             if (data.freeShippingMin !== undefined && !isNaN(Number(data.freeShippingMin))) out.freeShippingMin = Number(data.freeShippingMin);
             if (typeof data.giftTitle === 'string' && data.giftTitle.trim()) out.giftTitle = data.giftTitle;
             if (typeof data.announcements === 'string' && data.announcements.trim()) out.announcements = data.announcements;
+            if (data.decantKit && typeof data.decantKit === 'object') out.decantKit = data.decantKit;
             if (data.monthPick !== undefined) out.monthPick = data.monthPick && data.monthPick.id ? data.monthPick : null;
             return out;
         }
@@ -3023,6 +3034,11 @@
             document.getElementById('set-free-ship').value = storeSettings.freeShippingMin;
             document.getElementById('set-free-ship-items').value = storeSettings.freeShippingMinItems;
             document.getElementById('set-gift-title').value = storeSettings.giftTitle;
+            const kit = storeSettings.decantKit || {};
+            document.getElementById('set-kit-on').checked = !!kit.on;
+            document.getElementById('set-kit-count').value = kit.count || 3;
+            document.getElementById('set-kit-size').value = kit.size || 'M';
+            document.getElementById('set-kit-price').value = kit.price || '';
             document.getElementById('set-announcements').value = storeSettings.announcements;
             document.getElementById('store-settings-modal').classList.remove('hidden');
         }
@@ -3041,7 +3057,13 @@
                 freeShippingMin: Number(document.getElementById('set-free-ship').value) || 0,
                 freeShippingMinItems: Math.max(0, parseInt(document.getElementById('set-free-ship-items').value) || 0),
                 giftTitle: document.getElementById('set-gift-title').value.trim(),
-                announcements: document.getElementById('set-announcements').value.trim()
+                announcements: document.getElementById('set-announcements').value.trim(),
+                decantKit: {
+                    on: document.getElementById('set-kit-on').checked,
+                    count: Math.min(10, Math.max(2, parseInt(document.getElementById('set-kit-count').value) || 3)),
+                    size: document.getElementById('set-kit-size').value || 'M',
+                    price: Math.max(0, Number(document.getElementById('set-kit-price').value) || 0)
+                }
             };
             try {
                 await window.setDoc(window.doc(window.db, "settings", "app_config"), data, { merge: true });
@@ -3484,6 +3506,7 @@
         function refreshHomeExtras() {
             try { renderBrandMarquee(); } catch (err) {}
             try { applyMonthPick(); renderMonthPick(); } catch (err) {}
+            try { renderKitBanner(); } catch (err) {}
             const tss = document.getElementById('trust-ship-sub');
             if (tss) tss.innerText = freeShipItems() > 0 ? `Gratis llevando ${freeShipItems()} o más` : 'A toda Colombia, con guía';
             const visible = products.filter(p => p.isActive);
@@ -4256,6 +4279,107 @@
             // Si escribió varias palabras y una no coincide, igual se muestra (con menos prioridad)
             if (terms.length > 1 && hits >= Math.ceil(terms.length / 2)) return total * 0.5;
             return 0;
+        }
+
+        // ===================== KIT "ARMA TU SET DE DECANTS" =====================
+        const KIT_SIZE_NAME = { S: 'pequeños', M: 'medianos', L: 'grandes' };
+        function kitConfig() {
+            const k = storeSettings && storeSettings.decantKit;
+            if (!k || !k.on || !(Number(k.price) > 0) || !(Number(k.count) >= 2)) return null;
+            return { count: Number(k.count), size: k.size || 'M', price: Number(k.price) };
+        }
+        function kitDecantOf(p, size) { return (p.variants || []).find(v => v.decant && v.size === size && v.ml) || null; }
+        function kitEligible(k) {
+            return products.filter(p => p.isActive && kitDecantOf(p, k.size) && !(p.stock !== null && p.stock !== undefined && p.stock <= 0));
+        }
+        function renderKitBanner() {
+            const box = document.getElementById('kit-banner'); if (!box) return;
+            const k = kitConfig(); const list = k ? kitEligible(k) : [];
+            if (!k || list.length < k.count) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            const prices = list.map(p => kitDecantOf(p, k.size).price).sort((a, b) => a - b);
+            const normal = prices[Math.floor(prices.length / 2)] * k.count;
+            const mls = [...new Set(list.map(p => kitDecantOf(p, k.size).ml))];
+            document.getElementById('decants-section')?.classList.remove('hidden');
+            box.classList.remove('hidden');
+            box.innerHTML = `<button onclick="openKitBuilder()" class="w-full text-left flex items-center gap-3 bg-gradient-to-r from-luxury-dark via-[#2a2416] to-luxury-dark border border-luxury-gold/50 rounded-2xl p-3 shadow-md">
+                <span class="flex items-end gap-0.5 shrink-0">${Array.from({ length: Math.min(k.count, 5) }, () => bottleIcon(k.size, true)).join('')}</span>
+                <span class="flex-1 min-w-0">
+                    <span class="block text-[10px] font-bold tracking-[0.2em] uppercase text-luxury-gold">Arma tu set</span>
+                    <span class="block text-white font-bold text-sm leading-tight">Escoge ${k.count} decants ${KIT_SIZE_NAME[k.size] || ''}${mls.length === 1 ? ` de ${mls[0]} ml` : ''}</span>
+                    <span class="block text-[12px]"><span class="text-luxury-gold font-black">${formatPrice(k.price)}</span>${normal > k.price ? ` <span class="text-gray-400 line-through">${formatPrice(normal)}</span>` : ''}</span>
+                </span>
+                <span class="bg-luxury-gold text-luxury-dark font-bold text-xs px-3 py-2 rounded-full shrink-0">Armar</span>
+            </button>`;
+        }
+        let kitPicked = [];
+        function openKitBuilder() {
+            const k = kitConfig(); if (!k) return;
+            kitPicked = [];
+            let m = document.getElementById('kit-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'kit-modal';
+                m.className = 'fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4';
+                m.onclick = e => { if (e.target === m) closeKitBuilder(); };
+                document.body.appendChild(m);
+            }
+            m.innerHTML = `<div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col">
+                <div class="p-4 border-b border-gray-100 flex items-start justify-between gap-2">
+                    <div><p class="text-[10px] font-bold tracking-[0.2em] uppercase text-luxury-gold-dark">🧪 Arma tu set</p><h3 class="font-cinzel font-bold text-gray-900">Escoge ${k.count} decants ${KIT_SIZE_NAME[k.size] || ''}</h3><p class="text-xs text-gray-500">Todo el set por <strong class="text-gray-900">${formatPrice(k.price)}</strong></p></div>
+                    <button onclick="closeKitBuilder()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 font-bold shrink-0" aria-label="Cerrar">✕</button>
+                </div>
+                <div class="px-4 pt-3"><input id="kit-search" oninput="renderKitOptions()" placeholder="Buscar perfume o marca..." class="w-full px-3 py-2 border border-gray-200 rounded-full text-sm"></div>
+                <div id="kit-options" class="p-4 grid grid-cols-3 gap-2 overflow-y-auto"></div>
+                <div class="p-4 border-t border-gray-100">
+                    <p id="kit-picked" class="text-[11px] text-gray-500 mb-2 min-h-[1rem]"></p>
+                    <button id="kit-add" onclick="addKitToCart()" class="w-full bg-luxury-dark text-white font-bold py-3 rounded-full disabled:opacity-40" disabled></button>
+                </div>
+            </div>`;
+            m.classList.remove('hidden');
+            renderKitOptions();
+        }
+        function closeKitBuilder() { document.getElementById('kit-modal')?.classList.add('hidden'); }
+        function renderKitOptions() {
+            const k = kitConfig(); if (!k) return;
+            const q = normalizeTxt(document.getElementById('kit-search')?.value || '');
+            const list = kitEligible(k).filter(p => !q || normalizeTxt(p.brand + ' ' + p.title).includes(q));
+            document.getElementById('kit-options').innerHTML = list.map(p => {
+                const on = kitPicked.includes(p.id); const d = kitDecantOf(p, k.size);
+                return `<button onclick="toggleKitPick('${p.id}')" class="relative text-left rounded-xl border-2 ${on ? 'border-luxury-gold bg-luxury-gold-light' : 'border-gray-100'} p-1.5 transition">
+                    <img src="${getImages(p)[0]}" alt="" loading="lazy" class="w-full aspect-square object-cover rounded-lg bg-gray-50">
+                    ${on ? '<span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-luxury-gold text-luxury-dark flex items-center justify-center text-xs font-black">✓</span>' : ''}
+                    <span class="block text-[9px] font-bold uppercase text-gray-400 truncate mt-1">${esc(p.brand)}</span>
+                    <span class="block text-[11px] font-bold text-gray-900 leading-tight line-clamp-2">${esc(p.title)}</span>
+                    <span class="block text-[10px] text-gray-500">${d.ml} ml</span>
+                </button>`;
+            }).join('') || '<p class="col-span-3 text-center text-sm text-gray-400 py-6">No hay perfumes con ese nombre.</p>';
+            const names = kitPicked.map(id => products.find(p => p.id === id)?.title).filter(Boolean);
+            document.getElementById('kit-picked').innerText = names.length ? `Escogiste: ${names.join(' · ')}` : 'Toca los perfumes que quieres en tu set.';
+            const btn = document.getElementById('kit-add');
+            btn.disabled = kitPicked.length !== k.count;
+            btn.innerText = kitPicked.length === k.count ? `Agregar set al carrito · ${formatPrice(k.price)}` : `Escoge ${k.count - kitPicked.length} más (${kitPicked.length} de ${k.count})`;
+        }
+        function toggleKitPick(id) {
+            const k = kitConfig(); if (!k) return;
+            if (kitPicked.includes(id)) kitPicked = kitPicked.filter(x => x !== id);
+            else if (kitPicked.length < k.count) kitPicked.push(id);
+            else showToast(`Ya escogiste ${k.count}. Quita uno para cambiarlo.`);
+            renderKitOptions();
+        }
+        function addKitToCart() {
+            const k = kitConfig(); if (!k || kitPicked.length !== k.count) return;
+            const ps = kitPicked.map(id => products.find(p => p.id === id)).filter(Boolean);
+            const kitItems = ps.map(p => ({ productId: p.id, title: p.title, ml: kitDecantOf(p, k.size).ml }));
+            const mls = [...new Set(kitItems.map(x => x.ml))];
+            const label = `KIT ${k.count} DECANTS ${mls.length === 1 ? mls[0] + ' ML' : (KIT_SIZE_NAME[k.size] || '').toUpperCase()}`;
+            cart.push({
+                id: `KIT::${kitPicked.slice().sort().join('+')}::${Date.now()}`,
+                productId: 'KIT', brand: 'FRAGATTA', category: 'Decants',
+                title: `${label} (${ps.map(p => p.title).join(' + ')})`,
+                price: k.price, oldPrice: null, quantity: 1,
+                image: getImages(ps[0])[0], kitItems
+            });
+            saveCart(); updateCartUI(); closeKitBuilder();
+            showToast('🧪 Set de decants agregado al carrito');
         }
 
         // ===================== PERFUME DEL MES =====================
