@@ -6196,7 +6196,7 @@
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${st[1]}">${st[0]}</span>
                     </div>
                     <p class="text-slate-700"><strong>${c.name || ''}</strong> · ${c.phone || ''} · CC ${c.doc || ''}<br>${c.address || ''}, ${c.city || ''}</p>
-                    <div class="space-y-1">${(o.items || []).map(it => { const p = webOrderPosProduct(it); return `<div class="flex items-center gap-2">${productThumb(p || { name: it.title }, 'w-8 h-8')}<span class="flex-1">${it.qty} × ${it.title}${p ? ` <span class="text-[10px] text-slate-400">· stock ${parseInt(p.stock) || 0}</span>` : ' <span class="text-[10px] font-bold text-rose-500">· no está en el inventario</span>'}</span><span class="font-bold">${moneySigned(it.price * it.qty)}</span></div>`; }).join('')}</div>
+                    <div class="space-y-1">${(o.items || []).map(it => { const p = webOrderPosProduct(it); return `<div class="flex items-center gap-2">${productThumb(p || { name: it.title }, 'w-8 h-8')}<span class="flex-1">${it.qty} × ${it.title}${Array.isArray(it.kit) && it.kit.length ? ' <span class="text-[10px] font-bold text-amber-600">· set de decants</span>' : p ? ` <span class="text-[10px] text-slate-400">· stock ${parseInt(p.stock) || 0}</span>` : ' <span class="text-[10px] font-bold text-rose-500">· no está en el inventario</span>'}</span><span class="font-bold">${moneySigned(it.price * it.qty)}</span></div>`; }).join('')}</div>
                     <div class="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2">
                         <span>Envío ${moneySigned(o.shipping || 0)}${o.codFee ? ` · Recargo contraentrega ${moneySigned(o.codFee)}` : ''}${o.discount ? ` · Descuento -${moneySigned(o.discount)}` : ''}</span>
                         <span class="font-black text-sm">Total ${moneySigned(o.total || 0)}</span>
@@ -6223,6 +6223,19 @@
             cart = [];
             const missing = [];
             (o.items || []).forEach(it => {
+                if (Array.isArray(it.kit) && it.kit.length) {
+                    // Kit "Arma tu set": cada perfume del set entra como su decant, repartiendo el precio del kit
+                    const share = (parseFloat(it.price) || 0) / it.kit.length;
+                    it.kit.forEach(sub => {
+                        const sp = webOrderPosProduct({ productId: sub.productId, title: sub.title });
+                        if (!sp) { missing.push(`${sub.title} (del kit)`); return; }
+                        const d = productDecants(sp).find(x => Math.abs(x.ml - (parseFloat(sub.ml) || 0)) < 0.01) || { size: '', ml: parseFloat(sub.ml) || 0, price: share };
+                        const di = makeDecantItem(sp, d); di.price = Math.round(share); di.listPrice = d.price; di.qty = parseInt(it.qty) || 1; di.fromKit = true;
+                        const exd = cart.find(x => x.id === di.id);
+                        if (exd) exd.qty += di.qty; else cart.push(di);
+                    });
+                    return;
+                }
                 const p = webOrderPosProduct(it);
                 if (!p) { missing.push(it.title); return; }
                 const dm = String(it.id || '').match(/DECANT\s*([\d.]+)\s*ML/i) || String(it.title || '').match(/DECANT\s*([\d.]+)\s*ML/i);
@@ -9466,4 +9479,3 @@
         });
     </script>
 </body>
-</html>
