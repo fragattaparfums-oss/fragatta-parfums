@@ -1,4 +1,163 @@
 
+// =====================================================================
+// FRAGATTA · Cotizador de envíos con Envía.com (Cloudflare Worker)
+// ---------------------------------------------------------------------
+// Este "puente" guarda tu clave de Envía.com en Cloudflare (nunca en la
+// página) y le devuelve a la tienda SOLO el precio del envío.
+// No crea guías ni cobra nada: únicamente cotiza.
+//
+// Variables que se configuran en Cloudflare (Settings → Variables):
+//   ENVIA_TOKEN     (Secret)  Tu token/API key de Envía.com
+//   ALLOWED_ORIGIN  (Texto)   https://fragattaparfums-oss.github.io
+//   ORIGIN_NAME     (Texto)   Nombre de quien despacha (ej. Fragatta Parfums)
+//   ORIGIN_PHONE    (Texto)   Teléfono de quien despacha (10 dígitos)
+//   ORIGIN_STREET   (Texto)   Dirección de despacho (ej. Calle 10 # 40-20)
+//   ORIGIN_DISTRICT (Texto)   Barrio
+//   ORIGIN_POSTAL   (Texto)   Código postal de origen (Medellín: 050001)
+//   ORIGIN_EMAIL    (Texto, opcional)
+//   CARRIERS        (Texto, opcional) ej: coordinadora,servientrega,interrapidisimo
+//   KG_PER_UNIT     (Texto, opcional) kilos por perfume empacado (por defecto 1)
+//   ENVIA_SANDBOX   (Texto, opcional) "1" para usar el ambiente de pruebas de Envía
+// =====================================================================
+
+const DEFAULT_CARRIERS = ['tcc', 'coordinadora', 'servientrega', 'interrapidisimo', 'deprisa'];
+
+// Códigos de departamento (ISO 3166-2:CO, 2 letras) por si no se puede consultar el catálogo de Envía
+const DEPT_CODES = {
+  'amazonas': 'AM', 'antioquia': 'AN', 'arauca': 'AR', 'atlantico': 'AT', 'bogota d.c.': 'DC', 'bogota': 'DC',
+  'bolivar': 'BL', 'boyaca': 'BY', 'caldas': 'CL', 'caqueta': 'CQ', 'casanare': 'CS', 'cauca': 'CA', 'cesar': 'CE',
+  'choco': 'CH', 'cordoba': 'CO', 'cundinamarca': 'CU', 'guainia': 'GN', 'guaviare': 'GV', 'huila': 'HU',
+  'la guajira': 'LG', 'magdalena': 'MA', 'meta': 'ME', 'narino': 'NA', 'norte de santander': 'NS', 'putumayo': 'PU',
+  'quindio': 'QD', 'risaralda': 'RI', 'san andres y providencia': 'SA', 'santander': 'ST', 'sucre': 'SU',
+  'tolima': 'TO', 'valle del cauca': 'VC', 'vaupes': 'VP', 'vichada': 'VD'
+};
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+let stateCache = null;
+async function stateCodeFor(dept) {
+  const n = norm(dept);
+  // 1) Catálogo oficial de Envía (si responde)
+  try {
+    if (!stateCache) {
+      const r = await fetch('https://queries.envia.com/state?country_code=CO');
+      if (r.ok) {
+        const j = await r.json();
+        const list = Array.isArray(j) ? j : (j.data || []);
+        stateCache = {};
+        list.forEach(s => {
+          const code = s.code_2_digits || s.code || s.state_code || s.abbreviation;
+          if (s.name && code) stateCache[norm(s.name)] = code;
+        });
+      }
+    }
+    if (stateCache) {
+      if (stateCache[n]) return stateCache[n];
+      const hit = Object.keys(stateCache).find(k => k.includes(n) || n.includes(k));
+      if (hit) return stateCache[hit];
+    }
+  } catch (e) { /* se usa la tabla de respaldo */ }
+  // 2) Tabla de respaldo
+  return DEPT_CODES[n] || DEPT_CODES[Object.keys(DEPT_CODES).find(k => n.includes(k))] || '';
+}
+
+function cors(env, extra) {
+  return {
+    'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Content-Type': 'application/json; charset=utf-8',
+    ...(extra || {})
+  };
+}
+
+function priceOf(o) {
+  const v = o.totalPrice ?? o.total_price ?? o.total ?? o.basePrice ?? o.price;
+  const n = Number(v);
+  return isFinite(n) && n > 0 ? n : null;
+}
+
+async function rateOne(env, carrier, dest, units, declared) {
+  const base = env.ENVIA_SANDBOX === '1' ? 'https://api-test.envia.com' : 'https://api.envia.com';
+  const kg = Math.max(1, Math.ceil(units * (Number(env.KG_PER_UNIT) || 1)));
+  const body = {
+    origin: {
+      name: env.ORIGIN_NAME || 'Fragatta Parfums', company: 'Fragatta Parfums', email: env.ORIGIN_EMAIL || '',
+      phone: env.ORIGIN_PHONE || '', street: env.ORIGIN_STREET || '', number: '', district: env.ORIGIN_DISTRICT || '',
+      city: 'Medellín', state: await stateCodeFor('Antioquia'), country: 'CO', postalCode: env.ORIGIN_POSTAL || '050001'
+    },
+    destination: {
+      name: 'Cliente', company: '', email: '', phone: '3000000000', street: 'Calle 1', number: '1', district: 'Centro',
+      city: dest.city, state: dest.state, country: 'CO', postalCode: dest.postalCode || ''
+    },
+    packages: [{
+      content: 'Perfumes', amount: 1, type: 'box', weight: kg, insurance: 0,
+      declaredValue: Math.max(0, Math.round(declared || 0)), weightUnit: 'KG', lengthUnit: 'CM',
+      dimensions: { length: 25, width: 20, height: Math.min(60, 10 + 5 * units) }
+    }],
+    shipment: { carrier, type: 1 },
+    settings: { currencyCode: 'COP' }
+  };
+  const r = await fetch(base + '/ship/rate/', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + env.ENVIA_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  const list = j && Array.isArray(j.data) ? j.data : [];
+  const opts = list.map(o => ({
+    carrier: o.carrierDescription || o.carrier || carrier,
+    service: o.serviceDescription || o.service || '',
+    days: o.deliveryEstimate || o.deliveryDate?.dateDifference || '',
+    price: priceOf(o)
+  })).filter(o => o.price);
+  return { carrier, ok: r.ok && opts.length > 0, status: r.status, opts, error: opts.length ? null : (j && (j.error?.message || j.message || j.error)) || ('HTTP ' + r.status) };
+}
+
+async function quote(env, input) {
+  if (!env.ENVIA_TOKEN) return { ok: false, error: 'Falta configurar ENVIA_TOKEN en Cloudflare' };
+  const city = String(input.city || '').trim();
+  const dept = String(input.dept || '').trim();
+  if (!city || !dept) return { ok: false, error: 'Falta ciudad o departamento' };
+  const units = Math.min(20, Math.max(1, parseInt(input.units) || 1));
+  const declared = Number(input.declared) || 0;
+  const state = await stateCodeFor(dept);
+  const carriers = (env.CARRIERS ? env.CARRIERS.split(',') : DEFAULT_CARRIERS).map(s => s.trim()).filter(Boolean);
+  const results = await Promise.all(carriers.map(c => rateOne(env, c, { city, state, postalCode: input.postalCode }, units, declared).catch(e => ({ carrier: c, ok: false, error: String(e) }))));
+  const all = results.flatMap(r => r.opts || []).sort((a, b) => a.price - b.price);
+  if (!all.length) return { ok: false, error: 'Envía.com no devolvió tarifas', state, details: results.map(r => ({ carrier: r.carrier, status: r.status, error: r.error })) };
+  return { ok: true, price: all[0].price, carrier: all[0].carrier, service: all[0].service, days: all[0].days, options: all.slice(0, 6), state, details: input.debug ? results.map(r => ({ carrier: r.carrier, ok: r.ok, status: r.status, error: r.error })) : undefined };
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
+    const url = new URL(request.url);
+    try {
+      // Prueba desde el navegador: /diag?dept=Cundinamarca&city=Bogotá&units=1
+      if (url.pathname.endsWith('/diag')) {
+        const res = await quote(env, { ...Object.fromEntries(url.searchParams), debug: true });
+        return new Response(JSON.stringify(res, null, 2), { headers: cors(env) });
+      }
+      if (request.method !== 'POST') return new Response(JSON.stringify({ ok: true, info: 'Cotizador Fragatta activo' }), { headers: cors(env) });
+      const input = await request.json();
+      // Caché de 6 horas por destino y cantidad (más rápido y menos llamadas a Envía)
+      const key = new Request('https://cache.fragatta/v2/' + encodeURIComponent([norm(input.dept), norm(input.city), parseInt(input.units) || 1].join('|')));
+      const cache = caches.default;
+      const hit = await cache.match(key);
+      if (hit) return new Response(hit.body, { headers: cors(env) });
+      const res = await quote(env, input);
+      const out = new Response(JSON.stringify(res), { headers: cors(env, res.ok ? { 'Cache-Control': 'max-age=21600' } : {}) });
+      if (res.ok) ctx.waitUntil(cache.put(key, out.clone()));
+      return out;
+    } catch (e) {
+      return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e) }), { status: 200, headers: cors(env) });
+    }
+  }
+};
+ Un archivo adjunto
+  •  Analizados por Gmail
+index.html
+100 %
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -4931,7 +5090,8 @@
         }
         function enviaLabel(q, city) {
             const carrier = String(q.carrier || 'Envía.com').replace(/^./, c => c.toUpperCase());
-            return `Envío a ${city} · ${carrier}${q.days ? ` (${q.days}${/\d$/.test(String(q.days)) ? ' días' : ''})` : ''}`;
+            const nice = String(city || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+            return `Envío a ${nice} · ${carrier}${q.days ? ` (${q.days}${/\d$/.test(String(q.days)) ? ' días' : ''})` : ''}`;
         }
 
         function computeCodShipping() {
