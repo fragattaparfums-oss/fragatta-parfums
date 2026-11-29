@@ -932,6 +932,7 @@
 
                     <!-- MÁS VENDIDOS & SUGERENCIA DE COMPRA -->
                     <div class="flex flex-wrap gap-2">
+                        <button onclick="toggleBlock('radar-card', this); loadBuyRadar()" class="bg-gradient-to-r from-amber-500 to-rose-500 hover:opacity-90 text-white px-4 py-2.5 rounded-2xl font-bold text-xs shadow-sm"><i class="fa-solid fa-fire"></i> ¿Qué pedir? (Radar)</button>
                         <button onclick="toggleBlock('top-sellers-card', this)" class="bg-white hover:bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2.5 rounded-2xl font-bold text-xs shadow-sm"><i class="fa-solid fa-ranking-star"></i> Más vendidos y sugerencia de compra</button>
                         <button onclick="toggleBlock('profit-card', this); renderProfitRanking()" class="admin-only hidden bg-white hover:bg-purple-50 border border-purple-200 text-purple-800 px-4 py-2.5 rounded-2xl font-bold text-xs shadow-sm"><i class="fa-solid fa-sack-dollar"></i> Ganancia por perfume</button>
                         <button onclick="toggleBlock('price-card', this)" class="admin-only hidden bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2.5 rounded-2xl font-bold text-xs shadow-sm"><i class="fa-solid fa-tags"></i> Precios y ganancia</button>
@@ -971,6 +972,33 @@
                         <div class="overflow-x-auto max-h-[60vh] overflow-y-auto"><table class="w-full text-left text-xs whitespace-nowrap">
                             <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase sticky top-0"><tr><th class="p-2">Producto</th><th class="p-2">Costo</th><th class="p-2">Precio</th><th class="p-2">Ganancia</th><th class="p-2">%</th><th class="p-2">Sugerido</th></tr></thead>
                             <tbody id="price-body"></tbody>
+                        </table></div>
+                    </div>
+                    <div id="radar-card" class="hidden bg-white p-5 rounded-3xl border border-amber-200 shadow-sm space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-fire text-rose-500"></i> Radar de compras: ¿qué pedir?</h3>
+                                <p id="radar-info" class="text-[11px] text-slate-500">Cargando...</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <select id="radar-period" onchange="loadBuyRadar()" class="bg-slate-50 border border-slate-200 text-slate-700 font-bold rounded-xl px-3 py-2 text-xs">
+                                    <option value="14">Últimos 14 días</option>
+                                    <option value="30" selected>Últimos 30 días</option>
+                                    <option value="60">Últimos 60 días</option>
+                                </select>
+                                <button onclick="sendRadarOrder()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-xl font-bold text-xs"><i class="fa-brands fa-whatsapp"></i> Lista para el proveedor</button>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Mezcla tus <strong>ventas</strong> con lo que los clientes hacen en la <strong>página</strong>: perfumes que miran 👁, guardan ❤, agregan al carrito 🛒, piden "avísame" 🔔 y los que marcaste como <strong>TOP VIRAL</strong> 🔥 en la tienda. Todo es anónimo.</p>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs space-y-2">
+                            <p class="font-bold text-slate-800"><i class="fa-solid fa-earth-americas text-sky-600"></i> Lo viral en internet (fuera de tu página)</p>
+                            <p class="text-[11px] text-slate-500">Abre estas fuentes en vivo. Lo que veas que está pegando y no tengas, márcalo como <strong>TOP VIRAL</strong> en la tienda cuando lo traigas y el radar lo empuja.</p>
+                            <div id="radar-trends" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <div id="radar-missing" class="hidden"></div>
+                        <div class="overflow-x-auto max-h-[60vh] overflow-y-auto"><table class="w-full text-left text-xs whitespace-nowrap">
+                            <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase sticky top-0"><tr><th class="p-2">Perfume</th><th class="p-2">Stock</th><th class="p-2">Vendidos</th><th class="p-2">👁</th><th class="p-2">❤</th><th class="p-2">🛒</th><th class="p-2">🔔</th><th class="p-2">Recomendación</th><th class="p-2">Pedir</th></tr></thead>
+                            <tbody id="radar-body"></tbody>
                         </table></div>
                     </div>
                     <div id="top-sellers-card" class="hidden bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
@@ -3992,6 +4020,99 @@
                 const suggested = base ? Math.max(0, Math.ceil(per30 - stock)) : 0;
                 return { ...r, stock, profit: r.revenue - r.cost, per30, suggested, unitCost: base ? (parseFloat(base.cost) || 0) : (r.qty > 0 ? r.cost / r.qty : 0), exists: !!base };
             }).sort((a, b) => b.qty - a.qty || b.revenue - a.revenue);
+        }
+
+        // ===================== RADAR DE COMPRAS =====================
+        let radarEvents = [], radarRows = [];
+        async function loadBuyRadar() {
+            const days = parseInt(document.getElementById('radar-period')?.value) || 30;
+            const since = new Date(Date.now() - days * 86400000).toISOString();
+            radarEvents = [];
+            if (isFirebaseConnected && db) {
+                try {
+                    const ref = db.collection('web_events');
+                    const snap = await (typeof ref.where === 'function' ? ref.where('t', '>=', since) : ref).get();
+                    snap.forEach(d => { const x = d.data(); if (x && String(x.t || '') >= since) radarEvents.push(x); });
+                } catch (err) { console.warn('radar', err); }
+            }
+            renderBuyRadar(days);
+        }
+        function radarPosFor(webId) {
+            return products.find(p => String(p.webId || '') === String(webId)) || products.find(p => String(p.id) === String(webId) && !isWholesaleCategory(p.category)) || null;
+        }
+        function renderBuyRadar(days) {
+            days = days || parseInt(document.getElementById('radar-period')?.value) || 30;
+            const stat = {};
+            const S = (p) => stat[p.id] = stat[p.id] || { p, views: 0, favs: 0, carts: 0, waiting: 0, sold: 0, viral: false };
+            const misses = {};
+            radarEvents.forEach(e => {
+                if (e.type === 'search') { const q = String(e.q || '').trim(); if (q) misses[q] = (misses[q] || 0) + 1; return; }
+                const p = radarPosFor(e.pid); if (!p) return;
+                const st = S(p);
+                if (e.type === 'view') st.views++; else if (e.type === 'fav') st.favs++; else if (e.type === 'cart') st.carts++;
+            });
+            computeTopSellers(String(days)).forEach(r => { if (r.base && !isWholesaleCategory(r.base.category) && !isComboProduct(r.base)) S(r.base).sold += r.qty; });
+            try { waitlistGroups().forEach(g => { if (g.p) S(g.p).waiting += g.people.length; }); } catch (err) {}
+            webProducts.forEach(w => { if (w.featured || w.priority === 'TOP VIRAL' || w.bestSeller) { const p = radarPosFor(w.id); if (p) S(p).viral = true; } });
+            radarRows = Object.values(stat).map(r => {
+                const stock = parseInt(stockOwner(r.p).stock) || 0;
+                const per30 = r.sold / days * 30;
+                const interest = r.carts * 3 + r.favs * 2 + r.views * 0.5 + r.waiting * 6 + (r.viral ? 8 : 0);
+                const score = r.sold * 5 + interest;
+                // cuánto pedir: lo que se vende en un mes + parte del interés de la web − lo que hay
+                const demand = per30 + r.carts * 0.3 + r.waiting + (r.viral ? 1 : 0);
+                let qty = Math.max(0, Math.ceil(demand - stock));
+                if (!qty && stock === 0 && (r.views >= 5 || r.carts || r.waiting || r.favs >= 2)) qty = Math.max(1, r.waiting);
+                const cover = per30 > 0 ? stock / per30 * 30 : (stock > 0 ? 999 : 0);
+                let level = 3, label = '✅ Bien de stock';
+                if (qty > 0 && (stock === 0 || cover < 12)) { level = 1; label = stock === 0 ? '🔥 Pedir ya (agotado)' : '🔥 Pedir ya'; }
+                else if (qty > 0) { level = 2; label = '🟡 Pedir pronto'; }
+                else if (stock > 0 && r.sold === 0 && interest < 2) { level = 4; label = '😴 Se mueve poco'; }
+                return { ...r, stock, per30, score, qty, cover, level, label, conv: r.views ? Math.round(r.carts / r.views * 100) : null };
+            }).filter(r => r.score > 0 || r.level === 1).sort((a, b) => a.level - b.level || b.score - a.score);
+            const nEv = radarEvents.filter(e => e.type !== 'search').length;
+            const info = document.getElementById('radar-info');
+            if (info) info.innerHTML = `${nEv} movimiento(s) en la página y ${radarRows.reduce((a, r) => a + r.sold, 0)} unidad(es) vendidas en ${days} días · <strong class="text-rose-600">${radarRows.filter(r => r.level === 1).length} para pedir ya</strong> · <strong class="text-amber-600">${radarRows.filter(r => r.level === 2).length} pronto</strong>${nEv ? '' : ' · <span class="text-slate-400">(la página empieza a contar desde que subas la versión nueva)</span>'}`;
+            const tb = document.getElementById('radar-body');
+            if (tb) tb.innerHTML = radarRows.slice(0, 80).map(r => `<tr class="border-t border-slate-100 ${r.level === 1 ? 'bg-rose-50/60' : r.level === 2 ? 'bg-amber-50/50' : ''}">
+                <td class="p-2"><div class="flex items-center gap-2">${productThumb(r.p, 'w-8 h-8')}<div><p class="font-bold text-slate-800">${r.p.name}${r.viral ? ' <span class="text-[9px] font-black text-rose-600">🔥 VIRAL</span>' : ''}</p><p class="text-[10px] text-slate-400">${r.p.sku || ''} · <a href="https://trends.google.com/trends/explore?geo=CO&date=today%203-m&q=${encodeURIComponent(String(r.p.name || '').trim())}" target="_blank" rel="noopener" class="text-sky-600 font-bold hover:underline">📈 en Google</a>${r.conv !== null && r.views >= 5 ? ` · ${r.conv}% de los que lo ven lo agregan` : ''}</p></div></div></td>
+                <td class="p-2 font-bold ${r.stock === 0 ? 'text-rose-600' : r.stock <= 2 ? 'text-amber-600' : 'text-slate-700'}">${r.stock}</td>
+                <td class="p-2 font-bold">${r.sold}</td>
+                <td class="p-2 text-slate-600">${r.views || ''}</td>
+                <td class="p-2 text-slate-600">${r.favs || ''}</td>
+                <td class="p-2 text-slate-600">${r.carts || ''}</td>
+                <td class="p-2 text-slate-600">${r.waiting || ''}</td>
+                <td class="p-2 font-bold">${r.label}</td>
+                <td class="p-2">${r.qty > 0 ? `<span class="bg-purple-100 text-purple-800 font-black px-2.5 py-1 rounded-full">${r.qty} unid.</span>` : ''}</td>
+            </tr>`).join('') || '<tr><td colspan="9" class="p-4 text-center text-slate-400">Todavía no hay datos suficientes.</td></tr>';
+            // Fuentes de tendencias en internet (Colombia)
+            const tr = document.getElementById('radar-trends');
+            if (tr) {
+                const top = radarRows.slice(0, 5).map(r => String(r.p.name || '').replace(/ - Por Mayor$/i, '').trim()).filter(Boolean);
+                const gt = q => 'https://trends.google.com/trends/explore?geo=CO&date=today%203-m&q=' + encodeURIComponent(q);
+                const links = [
+                    top.length ? ['📈 Google: ¿cuál de tus top se busca más?', gt(top.join(','))] : null,
+                    ['📈 Google: búsquedas de perfumes que están subiendo', gt('perfume arabe') ],
+                    ['🎵 TikTok: hashtags en tendencia', 'https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/es'],
+                    ['🎵 TikTok: #perfumetiktok', 'https://www.tiktok.com/tag/perfumetiktok'],
+                    ['🛒 Mercado Libre: perfumes más vendidos', 'https://listado.mercadolibre.com.co/perfumes-arabes'],
+                    ['🌸 Fragrantica: lo nuevo y popular', 'https://www.fragrantica.es/']
+                ].filter(Boolean);
+                tr.innerHTML = links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener" class="bg-white border border-slate-200 hover:border-sky-400 rounded-full px-3 py-1.5 font-bold text-slate-700">${t}</a>`).join('');
+            }
+            const ms = Object.entries(misses).sort((a, b) => b[1] - a[1]).slice(0, 15);
+            const box = document.getElementById('radar-missing');
+            if (box) {
+                box.classList.toggle('hidden', !ms.length);
+                box.className = ms.length ? 'bg-sky-50 border border-sky-200 rounded-2xl p-3 text-xs' : 'hidden';
+                box.innerHTML = ms.length ? `<p class="font-bold text-sky-900 mb-1.5"><i class="fa-solid fa-magnifying-glass"></i> Lo buscan en la página y NO lo tienes (posibles virales para traer · toca para ver si es tendencia en Google):</p><div class="flex flex-wrap gap-1.5">${ms.map(([q, n]) => `<a href="https://trends.google.com/trends/explore?geo=CO&date=today%203-m&q=${encodeURIComponent(q)}" target="_blank" rel="noopener" class="bg-white border border-sky-200 hover:border-sky-400 rounded-full px-2.5 py-1 font-bold text-sky-800">${q.replace(/[<>&]/g, '')} <span class="text-sky-500">×${n}</span></a>`).join('')}</div>` : '';
+            }
+        }
+        function sendRadarOrder() {
+            const list = radarRows.filter(r => r.qty > 0 && r.level <= 2);
+            if (!list.length) return showToast('No hay nada para pedir por ahora');
+            const txt = `Hola, quiero hacer este pedido:\n\n${list.map(r => `• ${r.qty} × ${r.p.name}`).join('\n')}\n\nGracias.`;
+            window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
         }
 
         function renderInventoryInsights() {
@@ -9479,3 +9600,4 @@
         });
     </script>
 </body>
+</html>
