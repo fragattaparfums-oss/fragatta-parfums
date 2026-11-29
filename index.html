@@ -2223,7 +2223,7 @@
             }
 
             calculatedShippingCost = storeSettings.shipNational;
-            document.getElementById('shipping-carrier-text').innerText = `Envía.com Express a ${city}`;
+            document.getElementById('shipping-carrier-text').innerText = storeSettings.enviaUrl ? `Envío nacional a ${city}` : `Envía.com Express a ${city}`;
             document.getElementById('shipping-cost-text').innerText = formatPrice(storeSettings.shipNational);
             updatePaymentCalculations();
             const dept = storeSettings.enviaUrl ? deptForCity(city) : '';
@@ -2647,10 +2647,37 @@
             editingImages.splice(i, 1);
             renderImagesEditor();
         }
-        function addProductImageUrl() {
+        // Convierte enlaces de Google Imágenes / redirecciones al enlace real de la foto
+        function normalizeImageUrl(raw) {
+            let url = String(raw || '').trim().replace(/^["']|["']$/g, '');
+            if (/^data:image\//i.test(url)) return url;
+            try {
+                const u = new URL(url);
+                const pick = ['imgurl', 'mediaurl', 'url', 'u', 'img_url', 'image_url'].map(k => u.searchParams.get(k)).find(v => v && /^https?:\/\//i.test(v));
+                if (pick && /(google\.|bing\.|duckduckgo\.|facebook\.|l\.instagram|pinterest\.)/i.test(u.hostname)) url = pick;
+            } catch (e) {}
+            return url;
+        }
+        function checkImageLoads(url) {
+            return new Promise(resolve => {
+                const img = new Image(); let done = false;
+                const fin = ok => { if (!done) { done = true; resolve(ok); } };
+                img.onload = () => fin(img.naturalWidth > 1);
+                img.onerror = () => fin(false);
+                setTimeout(() => fin(false), 10000);
+                img.src = url;
+            });
+        }
+        const IMG_URL_HELP = 'Ese enlace no es de una imagen o la página no deja usarla.\n\nCómo copiarla bien:\n1. En Google Imágenes, abre la foto (que se vea grande a la derecha).\n2. Clic derecho SOBRE la foto → "Copiar dirección de imagen" (no "Copiar dirección del enlace").\n3. Pégala aquí.\n\nSi aun así no funciona: clic derecho → "Guardar imagen como..." y súbela con el botón de foto.';
+        async function addProductImageUrl() {
             const input = document.getElementById('prod-image-url');
-            const url = (input.value || '').trim();
-            if (!/^https?:\/\//i.test(url)) return alert('Pega una URL que empiece por http:// o https://');
+            const url = normalizeImageUrl(input.value);
+            if (!/^(https?:\/\/|data:image\/)/i.test(url)) return alert('Pega una URL que empiece por http:// o https://');
+            if (/google\.[a-z.]+\/(search|imgres)/i.test(url)) return alert(IMG_URL_HELP);
+            input.disabled = true;
+            const ok = /^data:image\//i.test(url) || await checkImageLoads(url);
+            input.disabled = false;
+            if (!ok) return alert(IMG_URL_HELP);
             editingImages.push(url);
             input.value = '';
             renderImagesEditor();
@@ -2891,7 +2918,7 @@
             
             const id = document.getElementById('promo-id').value;
             const title = document.getElementById('promo-title').value;
-            const image = document.getElementById('promo-image').value;
+            const image = normalizeImageUrl(document.getElementById('promo-image').value);
             const category = document.getElementById('promo-category').value;
             const hasTimer = document.getElementById('promo-timer-enable').checked;
             const timerDate = document.getElementById('promo-timer-date').value;
@@ -3288,7 +3315,7 @@
                                 <summary class="flex items-center justify-between py-3 font-bold text-gray-900"><span>Envíos</span><span class="acc-icon w-8 h-8 rounded-lg bg-luxury-dark text-luxury-gold flex items-center justify-center"><i class="fas fa-plus"></i></span></summary>
                                 <div class="pb-4 text-sm text-gray-600 leading-relaxed space-y-2">
                                     <p>${escMultiline(storeSettings.shippingInfo)}</p>
-                                    <p class="text-xs font-semibold text-gray-800">Medellín y área metropolitana: ${formatPrice(storeSettings.shipMedellin)} · Resto del país: ${formatPrice(storeSettings.shipNational)}</p>
+                                    <p class="text-xs font-semibold text-gray-800">Medellín y área metropolitana: ${formatPrice(storeSettings.shipMedellin)} · Resto del país: ${storeSettings.enviaUrl ? 'según tu ciudad (se calcula al pagar con la transportadora más económica)' : formatPrice(storeSettings.shipNational)}</p>
                                 </div>
                             </details>
                             <details class="detail-accordion py-1">
@@ -4031,12 +4058,21 @@
             renderCouponStatus('cod-coupon-status');
         }
 
+        // Los cupones de % NO aplican a productos de la categoría Promociones (las tarjetas de regalo sí, son dinero)
+        function isPromoItem(i) {
+            const p = products.find(x => x.id === String(i.productId || i.id || '').split('::')[0]);
+            const cat = String((p && p.category) || i.category || '').toLowerCase().trim();
+            return cat === 'promociones';
+        }
+        function couponItems() { return (typeof codItems !== 'undefined' && codItems && codItems.length && !document.getElementById('cod-modal')?.classList.contains('hidden')) ? codItems : cart; }
+        function couponEligibleSubtotal(items) { return (items || couponItems()).filter(i => !isPromoItem(i)).reduce((a, i) => a + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0); }
         function couponDiscount(subtotal, preTotal) {
             const c = appliedCoupon;
             if (!c) return 0;
             if (c.type === 'giftcard') return Math.min(Number(c.balance) || 0, preTotal);
             if (c.minPurchase && subtotal < c.minPurchase) return 0;
-            return Math.round(subtotal * ((Number(c.percent) || 0) / 100));
+            const base = Math.min(subtotal, couponEligibleSubtotal());
+            return Math.round(base * ((Number(c.percent) || 0) / 100));
         }
 
         function renderCouponStatus(id) {
@@ -4045,8 +4081,9 @@
             if (appliedCoupon) {
                 const c = appliedCoupon;
                 const minNote = c.type !== 'giftcard' && c.minPurchase ? ` · compra mínima ${formatPrice(c.minPurchase)}` : '';
+                const promoNote = c.type !== 'giftcard' && couponItems().some(isPromoItem) ? `<span class="block text-amber-700">No aplica a los productos de Promociones.</span>` : '';
                 el.innerHTML = `<div class="flex items-center justify-between gap-2 text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2.5 py-1.5">
-                    <span><i class="fas fa-check-circle mr-1"></i><strong>${esc(c.code)}</strong>: ${c.type === 'giftcard' ? `tarjeta de regalo con saldo ${formatPrice(c.balance)}` : `${c.percent}% de descuento${minNote}`}</span>
+                    <span><i class="fas fa-check-circle mr-1"></i><strong>${esc(c.code)}</strong>: ${c.type === 'giftcard' ? `tarjeta de regalo con saldo ${formatPrice(c.balance)}` : `${c.percent}% de descuento${minNote}`}${promoNote}</span>
                     <button type="button" onclick="removeCoupon()" class="text-emerald-900 font-bold underline">Quitar</button></div>`;
             } else if (couponMessage) {
                 el.innerHTML = `<p class="text-[11px] text-rose-600 font-semibold"><i class="fas fa-circle-exclamation mr-1"></i>${esc(couponMessage)}</p>`;
