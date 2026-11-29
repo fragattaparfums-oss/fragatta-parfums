@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Confirmar disponibilidad</title>
+    <link rel="icon" href="logo-fragatta.png">
+    <style>
+        :root { --gold: #d4af37; --dark: #111315; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f5f7; color: #111315; }
+        header { background: var(--dark); color: #fff; padding: 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 5; }
+        header img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+        header h1 { margin: 0; font-size: 16px; letter-spacing: .06em; }
+        header p { margin: 2px 0 0; font-size: 12px; color: #cfcfcf; }
+        main { max-width: 640px; margin: 0 auto; padding: 14px 14px 120px; }
+        .intro { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 14px; font-size: 14px; line-height: 1.45; margin-bottom: 12px; }
+        .bar { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; margin: 10px 0 0; }
+        .pill { padding: 4px 10px; border-radius: 999px; }
+        .card { background: #fff; border: 2px solid #e5e7eb; border-radius: 16px; padding: 10px; display: flex; gap: 12px; align-items: center; margin-bottom: 10px; transition: border-color .15s, background .15s; }
+        .card.si { border-color: #10b981; background: #ecfdf5; }
+        .card.no { border-color: #f43f5e; background: #fff1f2; }
+        .card img, .card .ph { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: #f1f5f9; flex-shrink: 0; }
+        .card .ph { display: flex; align-items: center; justify-content: center; font-size: 28px; }
+        .info { flex: 1; min-width: 0; }
+        .name { font-weight: 800; font-size: 15px; line-height: 1.2; }
+        .card.no .name { text-decoration: line-through; color: #9f1239; }
+        .qty { font-size: 13px; color: #475569; margin-top: 2px; }
+        .btns { display: flex; gap: 6px; margin-top: 8px; }
+        .btns button { flex: 1; border: 2px solid; border-radius: 12px; padding: 9px 6px; font-size: 14px; font-weight: 800; background: #fff; cursor: pointer; }
+        .b-si { border-color: #10b981 !important; color: #047857; }
+        .b-no { border-color: #f43f5e !important; color: #be123c; }
+        .card.si .b-si { background: #10b981; color: #fff; }
+        .card.no .b-no { background: #f43f5e; color: #fff; }
+        .b-pack { width: 100%; margin-top: 6px; border: 2px dashed #94a3b8; border-radius: 12px; padding: 8px; font-size: 14px; font-weight: 800; background: #fff; color: #334155; cursor: pointer; }
+        .b-pack.done { border: 2px solid #0ea5e9; background: #0ea5e9; color: #fff; }
+        .saved { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); background: #111315; color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .2s; z-index: 9; }
+        .saved.show { opacity: 1; }
+        textarea { width: 100%; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; font: inherit; font-size: 14px; min-height: 70px; }
+        footer { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e5e7eb; padding: 12px 14px; }
+        footer button { width: 100%; max-width: 640px; display: block; margin: 0 auto; background: var(--dark); color: #fff; border: 0; border-radius: 14px; padding: 15px; font-size: 16px; font-weight: 800; cursor: pointer; }
+        footer button:disabled { opacity: .5; }
+        .msg { text-align: center; padding: 40px 16px; font-size: 15px; color: #475569; }
+        .ok { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; border-radius: 16px; padding: 14px; font-weight: 700; text-align: center; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+    <header>
+        <img src="logo-fragatta.png" alt="" onerror="this.style.display='none'">
+        <div><h1>FRAGATTA PARFUMS</h1><p id="sub">Confirmar disponibilidad del pedido</p></div>
+    </header>
+    <div id="saved" class="saved">Guardado ✓</div>
+    <main id="app"><p class="msg">Cargando el pedido…</p></main>
+    <footer id="foot" style="display:none"><button id="send" onclick="sendAnswer()">Enviar respuesta</button></footer>
+
+    <script type="module">
+        // Página para el PROVEEDOR: sin contraseña y SIN PRECIOS.
+        // Solo ve el nombre, la foto y la cantidad, y marca si hay o no hay.
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        const app = initializeApp({
+            apiKey: "AIzaSyBod9P6gjzM2_gKlO7Q5_c8INLVmmw5Qu0",
+            authDomain: "fragattaweb.firebaseapp.com",
+            projectId: "fragattaweb",
+            storageBucket: "fragattaweb.firebasestorage.app",
+            messagingSenderId: "664676301597",
+            appId: "1:664676301597:web:3c704ebc6c21fd50553ff4"
+        });
+        const db = getFirestore(app);
+        window.__fs = { db, doc, getDoc, updateDoc, onSnapshot };
+        window.dispatchEvent(new Event('fs-ready'));
+    </script>
+    <script>
+        const token = new URLSearchParams(location.search).get('c') || '';
+        let check = null;
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        function render() {
+            const app = document.getElementById('app');
+            if (!check) return;
+            const items = check.items || [];
+            const si = items.filter(i => i.avail === 'SI').length, no = items.filter(i => i.avail === 'NO').length;
+            const packed = items.filter(i => i.avail === 'SI' && i.packed).length;
+            document.getElementById('sub').innerText = `Pedido #${check.number || ''} · ${items.length} producto(s)`;
+            app.innerHTML = `
+                ${check.respondedAt ? `<div class="ok">✓ Respuesta enviada el ${new Date(check.respondedAt).toLocaleString('es-CO')}. Puedes cambiarla y volver a enviar.</div>` : ''}
+                <div class="intro">Hola${check.supplier ? ' <strong>' + esc(check.supplier) + '</strong>' : ''} 👋<br>Por favor marca cada producto: <strong>✓ Hay</strong> si lo tienes disponible o <strong>✕ No hay</strong> si no. Al final toca <strong>"Enviar respuesta"</strong>.
+                    <div class="bar"><span class="pill" style="background:#d1fae5;color:#065f46">✓ Hay: ${si}</span><span class="pill" style="background:#ffe4e6;color:#9f1239">✕ No hay: ${no}</span><span class="pill" style="background:#f1f5f9;color:#475569">Sin marcar: ${items.length - si - no}</span><span class="pill" style="background:#e0f2fe;color:#075985">📦 Empacados: ${packed} de ${si}</span></div>
+                    <p style="margin:8px 0 0;font-size:13px;color:#475569">Cuando vayas empacando, toca <strong>📦 Empacado</strong> en cada uno: se guarda solo.</p>
+                </div>
+                ${items.map((it, i) => `<div class="card ${it.avail === 'SI' ? 'si' : it.avail === 'NO' ? 'no' : ''}">
+                    ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=ph>🧴</div>'">` : '<div class="ph">🧴</div>'}
+                    <div class="info">
+                        <div class="name">${esc(it.name)}</div>
+                        <div class="qty">Cantidad: <strong>${parseInt(it.qty) || 0}</strong></div>
+                        <div class="btns"><button class="b-si" onclick="mark(${i}, 'SI')">✓ Hay</button><button class="b-no" onclick="mark(${i}, 'NO')">✕ No hay</button></div>
+                        ${it.avail === 'SI' ? `<button class="b-pack ${it.packed ? 'done' : ''}" onclick="pack(${i})">${it.packed ? '✅ Empacado' : '📦 Marcar como empacado'}</button>` : ''}
+                    </div></div>`).join('')}
+                <div class="intro"><strong>Comentario (opcional)</strong><br><textarea id="note" placeholder="Ej: el YARA llega el jueves">${esc(check.supplierNote || '')}</textarea></div>`;
+            document.getElementById('foot').style.display = 'block';
+        }
+        const dirty = new Set(); // productos que marcaste y todavía no enviaste
+        function mark(i, v) { const it = check.items[i]; it.avail = it.avail === v ? '' : v; if (it.avail !== 'SI') it.packed = false; dirty.add(String(it.id)); render(); }
+        let packTimer = null;
+        function pack(i) {
+            const it = check.items[i]; it.packed = !it.packed; render();
+            clearTimeout(packTimer);
+            packTimer = setTimeout(async () => {
+                try {
+                    const { db, doc, updateDoc } = window.__fs;
+                    check.respondedAt = check.respondedAt || new Date().toISOString();
+                    await updateDoc(doc(db, 'supplier_checks', token), { items: check.items, respondedAt: check.respondedAt });
+                    const el = document.getElementById('saved'); el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 1200);
+                } catch (e) { alert('No se pudo guardar. Revisa tu internet.'); }
+            }, 400);
+        }
+        async function sendAnswer() {
+            const btn = document.getElementById('send');
+            const pend = check.items.filter(i => !i.avail).length;
+            if (pend && !confirm(`Faltan ${pend} producto(s) sin marcar. ¿Enviar así?`)) return;
+            btn.disabled = true; btn.innerText = 'Enviando…';
+            try {
+                const { db, doc, updateDoc } = window.__fs;
+                check.respondedAt = new Date().toISOString();
+                check.supplierNote = (document.getElementById('note')?.value || '').trim();
+                await updateDoc(doc(db, 'supplier_checks', token), { items: check.items, respondedAt: check.respondedAt, supplierNote: check.supplierNote });
+                dirty.clear();
+                render(); window.scrollTo(0, 0);
+                btn.innerText = '✓ Enviado · ¡Gracias!';
+                setTimeout(() => { btn.disabled = false; btn.innerText = 'Enviar respuesta'; }, 2500);
+            } catch (e) {
+                btn.disabled = false; btn.innerText = 'Enviar respuesta';
+                alert('No se pudo enviar. Revisa tu internet e inténtalo de nuevo.');
+            }
+        }
+        async function load() {
+            const app = document.getElementById('app');
+            if (!/^[A-Za-z0-9]{16,}$/.test(token)) { app.innerHTML = '<p class="msg">Este enlace no es válido. Pídele a Fragatta Parfums que te lo envíe de nuevo.</p>'; return; }
+            try {
+                const { db, doc, getDoc } = window.__fs;
+                const snap = await getDoc(doc(db, 'supplier_checks', token));
+                if (!snap.exists()) { app.innerHTML = '<p class="msg">Este pedido ya no está disponible. Pídele a Fragatta Parfums un enlace nuevo.</p>'; return; }
+                check = snap.data(); render();
+                // Si Fragatta cambia el pedido, se actualiza aquí solo (sin perder lo que estás marcando)
+                if (window.__fs.onSnapshot) window.__fs.onSnapshot(doc(db, 'supplier_checks', token), s2 => {
+                    if (!s2.exists() || !check) return;
+                    const fresh = s2.data(); const mine = {}; (check.items || []).forEach(i => mine[String(i.id)] = i);
+                    const before = JSON.stringify((check.items || []).map(i => [i.id, i.qty]));
+                    fresh.items = (fresh.items || []).map(i => dirty.has(String(i.id)) && mine[String(i.id)] ? { ...i, avail: mine[String(i.id)].avail, packed: mine[String(i.id)].packed } : i);
+                    if (document.getElementById('note')) fresh.supplierNote = document.getElementById('note').value;
+                    const changed = before !== JSON.stringify(fresh.items.map(i => [i.id, i.qty]));
+                    check = fresh; render();
+                    if (changed) { const el = document.getElementById('saved'); el.innerText = '🔄 Fragatta actualizó el pedido'; el.classList.add('show'); setTimeout(() => { el.classList.remove('show'); el.innerText = 'Guardado ✓'; }, 2500); }
+                });
+            } catch (e) { app.innerHTML = '<p class="msg">No se pudo cargar el pedido. Revisa tu internet y recarga la página.</p>'; }
+        }
+        if (window.__fs) load(); else window.addEventListener('fs-ready', load);
+    </script>
+</body>
+</html>
