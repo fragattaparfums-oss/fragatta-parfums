@@ -1,7 +1,7 @@
 // Fragatta: permite instalar la tienda como app y abrirla aunque falle el internet.
 // Solo guarda las páginas de la tienda; los perfumes y pedidos siempre van en vivo a Firebase.
-const CACHE = 'fragatta-v1';
-const SHELL = ['./', './index.html', './catalogo.html', './logo-fragatta.png', './manifest.webmanifest'];
+const CACHE = 'fragatta-v2';
+const SHELL = ['./', './index.html', './catalogo.html', './logo-fragatta.png', './manifest.webmanifest', './estilos-tienda.css'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
 });
