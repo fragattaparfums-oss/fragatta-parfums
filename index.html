@@ -1127,6 +1127,11 @@
                         <label class="block font-semibold mb-1">Envío GRATIS llevando (perfumes) <span class="font-normal text-gray-500">(0 = desactivado)</span></label>
                         <input type="number" id="set-free-ship-items" min="0" class="w-full p-2 border rounded-lg">
                     </div>
+                    <div class="sm:col-span-2 p-3 bg-sky-50 border border-sky-300 rounded-xl space-y-2">
+                        <label class="font-bold block">🚚 Cotizador Envía.com <span class="font-normal text-gray-500">(dirección del puente de Cloudflare; vacío = usar el envío nacional fijo)</span></label>
+                        <input type="url" id="set-envia-url" placeholder="https://fragatta-envios.tu-usuario.workers.dev" class="w-full p-2 border rounded-lg">
+                        <label class="text-[11px] text-gray-600 block">Sumar a la tarifa de Envía ($, por empaque/manejo)<input type="number" id="set-envia-extra" min="0" class="w-full p-2 border rounded-lg"></label>
+                    </div>
                     <div class="sm:col-span-2 p-3 bg-amber-50 border border-amber-300 rounded-xl space-y-2">
                         <label class="font-bold flex items-center gap-2"><input type="checkbox" id="set-kit-on"> 🧪 Kit "Arma tu set de decants"</label>
                         <div class="grid grid-cols-3 gap-2">
@@ -1999,6 +2004,7 @@
                 filtered = visible.filter(passesFilters);
             }
             renderSearchNotice(query, filtered.length, searchFallback);
+            if (query && filtered.length === 0) trackSearchMiss(query);
             updateFilterSummary(filtered.length);
 
             if (sortVal === 'price-asc') {
@@ -2103,6 +2109,7 @@
         function addToCart(id) {
             const prod = products.find(p => p.id === id);
             if (!prod) return;
+            trackEvent('cart', id);
             const existing = cart.find(i => i.id === id);
             if (existing) existing.quantity += 1;
             else cart.push({ ...prod, images: undefined, quantity: 1 });
@@ -2219,6 +2226,17 @@
             document.getElementById('shipping-carrier-text').innerText = `Envía.com Express a ${city}`;
             document.getElementById('shipping-cost-text').innerText = formatPrice(storeSettings.shipNational);
             updatePaymentCalculations();
+            const dept = storeSettings.enviaUrl ? deptForCity(city) : '';
+            if (dept) {
+                document.getElementById('shipping-carrier-text').innerText = `Cotizando envío a ${city} con Envía.com...`;
+                enviaQuote(dept, city, cartUnits(), cart.reduce((a, i) => a + i.price * i.quantity, 0)).then(q => {
+                    if (document.getElementById('ship-city').value.trim() !== city) return;
+                    if (q) { calculatedShippingCost = q.cost; document.getElementById('shipping-carrier-text').innerText = enviaLabel(q, city); }
+                    else document.getElementById('shipping-carrier-text').innerText = `Envía.com Express a ${city}`;
+                    document.getElementById('shipping-cost-text').innerText = formatPrice(calculatedShippingCost);
+                    updatePaymentCalculations();
+                });
+            }
         }
 
         function updatePaymentCalculations() {
@@ -3019,6 +3037,8 @@
             if (typeof data.giftTitle === 'string' && data.giftTitle.trim()) out.giftTitle = data.giftTitle;
             if (typeof data.announcements === 'string' && data.announcements.trim()) out.announcements = data.announcements;
             if (data.decantKit && typeof data.decantKit === 'object') out.decantKit = data.decantKit;
+            if (typeof data.enviaUrl === 'string') out.enviaUrl = data.enviaUrl.trim();
+            if (data.enviaExtra !== undefined && !isNaN(Number(data.enviaExtra))) out.enviaExtra = Number(data.enviaExtra);
             if (data.monthPick !== undefined) out.monthPick = data.monthPick && data.monthPick.id ? data.monthPick : null;
             return out;
         }
@@ -3034,6 +3054,8 @@
             document.getElementById('set-free-ship').value = storeSettings.freeShippingMin;
             document.getElementById('set-free-ship-items').value = storeSettings.freeShippingMinItems;
             document.getElementById('set-gift-title').value = storeSettings.giftTitle;
+            document.getElementById('set-envia-url').value = storeSettings.enviaUrl || '';
+            document.getElementById('set-envia-extra').value = storeSettings.enviaExtra || '';
             const kit = storeSettings.decantKit || {};
             document.getElementById('set-kit-on').checked = !!kit.on;
             document.getElementById('set-kit-count').value = kit.count || 3;
@@ -3058,6 +3080,8 @@
                 freeShippingMinItems: Math.max(0, parseInt(document.getElementById('set-free-ship-items').value) || 0),
                 giftTitle: document.getElementById('set-gift-title').value.trim(),
                 announcements: document.getElementById('set-announcements').value.trim(),
+                enviaUrl: document.getElementById('set-envia-url').value.trim(),
+                enviaExtra: Math.max(0, Number(document.getElementById('set-envia-extra').value) || 0),
                 decantKit: {
                     on: document.getElementById('set-kit-on').checked,
                     count: Math.min(10, Math.max(2, parseInt(document.getElementById('set-kit-count').value) || 3)),
@@ -3114,6 +3138,7 @@
         function openDetailModal(id, fromHash) {
             const p = products.find(prod => prod.id === id);
             if (!p) return;
+            trackEvent('view', id);
             currentDetailId = id;
             detailImgIndex = 0;
             detailQty = 1;
@@ -3339,6 +3364,7 @@
         function addDetailToCart() {
             const prod = products.find(p => p.id === currentDetailId);
             if (!prod) return;
+            trackEvent('cart', prod.id);
             const item = cartItemForOption(prod, detailVariant, detailQty);
             const existing = cart.find(i => i.id === item.id);
             if (existing) existing.quantity += detailQty;
@@ -4281,6 +4307,31 @@
             return 0;
         }
 
+        // ===================== RADAR DE INTERÉS (anónimo: qué miran, guardan, agregan y buscan) =====================
+        // Sirve para que el sistema recomiende qué pedir. No guarda nombres, teléfonos ni nada del cliente.
+        function trackEvent(type, pid, q) {
+            try {
+                if (isAdmin || !window.addDoc || !window.db || !window.collection) return;
+                const key = 'fev:' + type + ':' + (pid || q || '');
+                if (sessionStorage.getItem(key)) return; // una vez por visita
+                sessionStorage.setItem(key, '1');
+                const ev = { t: new Date().toISOString(), type };
+                if (pid) ev.pid = String(pid).slice(0, 80);
+                if (q) ev.q = String(q).slice(0, 60);
+                window.addDoc(window.collection(window.db, 'web_events'), ev).catch(() => {});
+            } catch (e) {}
+        }
+        let searchMissTimer = null;
+        function trackSearchMiss(query) {
+            clearTimeout(searchMissTimer);
+            const q = normalizeTxt(query);
+            if (q.length < 3) return;
+            searchMissTimer = setTimeout(() => {
+                const cur = normalizeTxt(document.getElementById('search-input')?.value || '');
+                if (cur === q) trackEvent('search', null, q);
+            }, 2000);
+        }
+
         // ===================== KIT "ARMA TU SET DE DECANTS" =====================
         const KIT_SIZE_NAME = { S: 'pequeños', M: 'medianos', L: 'grandes' };
         function kitConfig() {
@@ -4369,6 +4420,7 @@
             const k = kitConfig(); if (!k || kitPicked.length !== k.count) return;
             const ps = kitPicked.map(id => products.find(p => p.id === id)).filter(Boolean);
             const kitItems = ps.map(p => ({ productId: p.id, title: p.title, ml: kitDecantOf(p, k.size).ml }));
+            ps.forEach(p => trackEvent('cart', p.id));
             const mls = [...new Set(kitItems.map(x => x.ml))];
             const label = `KIT ${k.count} DECANTS ${mls.length === 1 ? mls[0] + ' ML' : (KIT_SIZE_NAME[k.size] || '').toUpperCase()}`;
             cart.push({
@@ -4630,6 +4682,7 @@
             if (!id) return;
             id = String(id);
             const adding = !isFavorite(id);
+            if (adding) trackEvent('fav', id);
             favorites = adding ? [id, ...favorites] : favorites.filter(x => x !== id);
             saveFavorites();
             syncFavButtons();
@@ -4849,14 +4902,55 @@
 
         function closeCodCheckout() { document.getElementById('cod-modal').classList.add('hidden'); }
 
+        // ===================== COTIZACIÓN REAL CON ENVÍA.COM =====================
+        // La tienda le pregunta el precio al "puente" (Cloudflare), que tiene tu clave de Envía guardada.
+        // Si no responde, se usa el envío nacional fijo: la compra nunca se queda trabada.
+        const enviaCache = {};
+        function cartUnits(items) { return Math.max(1, (items || cart).reduce((a, i) => a + (Number(i.quantity) || 1), 0)); }
+        function enviaKey(dept, city, units) { return [normalizeTxt(dept), normalizeTxt(city), units].join('|'); }
+        function deptForCity(city) {
+            const c = normalizeTxt(city);
+            if (AREA_METRO.some(x => normalizeTxt(x) === c)) return 'Antioquia';
+            const hit = Object.entries(CAPITALES).find(([d, list]) => list.some(x => normalizeTxt(x) === c));
+            return hit ? hit[0] : (c === 'bogota' || c === 'bogota d.c.' ? 'Bogotá D.C.' : '');
+        }
+        function enviaQuote(dept, city, units, declared) {
+            const url = storeSettings.enviaUrl;
+            if (!url || !dept || !city) return Promise.resolve(null);
+            const k = enviaKey(dept, city, units);
+            if (enviaCache[k] && enviaCache[k].done) return Promise.resolve(enviaCache[k].value);
+            if (enviaCache[k] && enviaCache[k].promise) return enviaCache[k].promise;
+            const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
+            const promise = fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dept: dept === 'Bogotá D.C.' ? 'Bogotá D.C.' : dept, city, units, declared: Math.round(declared || 0) }), signal: ctl.signal })
+                .then(r => r.json())
+                .then(j => (j && j.ok && Number(j.price) > 0) ? { cost: Math.ceil((Number(j.price) + (Number(storeSettings.enviaExtra) || 0)) / 100) * 100, carrier: j.carrier || 'Envía.com', days: j.days || '' } : null)
+                .catch(() => null)
+                .then(v => { clearTimeout(tm); enviaCache[k] = { done: true, value: v }; return v; });
+            enviaCache[k] = { promise };
+            return promise;
+        }
+        function enviaLabel(q, city) {
+            const carrier = String(q.carrier || 'Envía.com').replace(/^./, c => c.toUpperCase());
+            return `Envío a ${city} · ${carrier}${q.days ? ` (${q.days}${/\d$/.test(String(q.days)) ? ' días' : ''})` : ''}`;
+        }
+
         function computeCodShipping() {
             const dept = document.getElementById('cod-dept').value;
             const city = document.getElementById('cod-city').value.trim();
             if (!dept || !city) return null;
             const isMetro = dept === 'Antioquia' && AREA_METRO.some(c => normalizeTxt(c) === normalizeTxt(city));
-            return isMetro
-                ? { label: `Mensajería Medellín y Área Metropolitana`, cost: storeSettings.shipMedellin, metro: true }
-                : { label: `Envío nacional con transportadora a ${city}`, cost: storeSettings.shipNational, metro: false };
+            if (isMetro) return { label: `Mensajería Medellín y Área Metropolitana`, cost: storeSettings.shipMedellin, metro: true };
+            if (storeSettings.enviaUrl) {
+                const units = cartUnits(codItems);
+                const declared = codItems.reduce((a, i) => a + i.price * i.quantity, 0);
+                const k = enviaKey(dept, city, units);
+                const c = enviaCache[k];
+                if (c && c.done) return c.value ? { label: enviaLabel(c.value, city), cost: c.value.cost, metro: false, envia: true } : { label: `Envío nacional con transportadora a ${city}`, cost: storeSettings.shipNational, metro: false };
+                clearTimeout(window.__codQuoteTimer);
+                window.__codQuoteTimer = setTimeout(() => enviaQuote(dept, city, units, declared).then(() => renderCodSummary()), 500);
+                return { label: `Cotizando envío a ${city} con Envía.com...`, cost: storeSettings.shipNational, metro: false, pending: true };
+            }
+            return { label: `Envío nacional con transportadora a ${city}`, cost: storeSettings.shipNational, metro: false };
         }
 
         function onCodLocationChange() {
@@ -4927,8 +5021,14 @@
         async function submitCodOrder(e) {
             e.preventDefault();
             const v = (id) => document.getElementById(id).value.trim();
-            const ship = computeCodShipping();
+            let ship = computeCodShipping();
             if (!ship) return alert('Selecciona el departamento y la ciudad.');
+            if (ship.pending) {
+                // Espera la cotización real antes de enviar el pedido
+                await enviaQuote(v('cod-dept'), v('cod-city'), cartUnits(codItems), codItems.reduce((a, i) => a + i.price * i.quantity, 0));
+                renderCodSummary();
+                ship = computeCodShipping();
+            }
             const phone = v('cod-phone').replace(/\D/g, '');
             if (phone.length < 10) return alert('Escribe un número de WhatsApp válido de 10 dígitos.');
             const t = renderCodSummary();
