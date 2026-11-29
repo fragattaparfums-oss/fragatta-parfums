@@ -7,8 +7,10 @@
     <title>Fragatta Parfums - Sistema POS & Gestión Nube (Ultra Optimizado)</title>
 
     <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="estilos-sistema.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+        window.tailwind = window.tailwind || {};
         tailwind.config = {
             theme: {
                 extend: {
@@ -4944,6 +4946,7 @@
                         <td class="p-4 font-black ${pending > 0 ? 'text-rose-600' : 'text-slate-400'}">$${pending.toLocaleString('es-CO')}</td>
                         <td class="p-4 text-center space-x-1">
                             ${pending > 0 ? `<button onclick="openPayableAbonoModal('${p.id}')" class="px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold rounded-xl text-xs transition">+ Abonar</button>` : '<span class="text-xs font-bold text-emerald-600 px-2">PAGADO</span>'}
+                            ${p.orderId && purchaseOrders.some(o => o.id === p.orderId && o.status === 'RECIBIDO') ? `<button onclick="openSupplierInvoice('${p.orderId}')" class="p-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg transition" title="Ver factura: productos, precios y devoluciones"><i class="fa-solid fa-file-invoice"></i></button>` : ''}
                             ${isAdmin ? `<button onclick="editPayable('${p.id}')" class="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-600 rounded-lg transition" title="Editar Deuda (Admin)"><i class="fa-solid fa-pen"></i></button>` : ''}
                             ${isAdmin ? `<button onclick="deletePayable('${p.id}')" class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition" title="Eliminar Factura (Admin)"><i class="fa-solid fa-trash"></i></button>` : ''}
                         </td>
@@ -8708,7 +8711,8 @@
             o.supplier = document.getElementById('order-supplier')?.value || '';
             o.notes = document.getElementById('order-notes')?.value || '';
             clearTimeout(saveOrderSim._t);
-            saveOrderSim._t = setTimeout(() => { persistOrder(o); renderOrdersList(); }, 500);
+            saveOrderSim._t = setTimeout(() => { saveOrderSim._t = null; const cur = purchaseOrders.find(x => x.id === o.id); if (cur && cur !== o) return; persistOrder(o); renderOrdersList(); }, 500);
+            saveOrderSim._o = o;
         }
 
         function orderProducts() {
@@ -8758,7 +8762,8 @@
                         ? `<i class="fa-solid fa-pen"></i> <strong>Editando el pedido recibido.</strong> Quita, agrega o cambia cantidades y costos. Al guardar se ajusta el stock y la factura por la diferencia. <button onclick="cancelOrderEdit()" class="underline ml-1">Cancelar edición</button>`
                         : `<i class="fa-solid fa-circle-check"></i> Recibido el ${new Date(o.receivedAt).toLocaleDateString('es-CO')}${o.editedAt ? ` · editado el ${new Date(o.editedAt).toLocaleDateString('es-CO')}` : ''}.<br>${pay ? `Factura <strong>${pay.invoiceNum || 's/n'}</strong>: total ${moneySigned(pt)} · pagado ${moneySigned(pp)} · <strong>${pt - pp > 0.5 ? 'debes ' + moneySigned(pt - pp) : 'pagada ✓'}</strong>${dueBadge(pay)}` : '<span class="text-amber-700">La factura de este pedido fue eliminada.</span>'}${o.missing && o.missing.length ? `<span class="block text-amber-700 mt-1">Llegó incompleto: faltaron ${o.missing.reduce((a, x) => a + x.qty, 0)} unidad(es)${o.missingOrderId ? ` → <button onclick="selectOrder('${o.missingOrderId}')" class="underline">ver pedido de faltantes</button>` : ''}</span>` : ''}
                            <span class="flex flex-wrap gap-2 mt-2">
-                             <button onclick="startOrderEdit('${o.id}')" class="bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 rounded-lg"><i class="fa-solid fa-pen"></i> Editar pedido</button>
+                             <button onclick="openSupplierInvoice('${o.id}')" class="bg-purple-600 hover:bg-purple-700 text-white px-2.5 py-1 rounded-lg"><i class="fa-solid fa-file-invoice"></i> Ver factura · precios · devoluciones</button>
+                             <button onclick="startOrderEdit('${o.id}')" class="bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 rounded-lg"><i class="fa-solid fa-pen"></i> Agregar / quitar productos</button>
                              ${pay && pt - pp > 0.5 ? `<button onclick="openPayableAbonoModal('${pay.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg">Abonar al proveedor</button>` : ''}
                              <button onclick="deleteOrder('${o.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-trash"></i> Eliminar pedido</button>
                            </span>`;
@@ -8819,7 +8824,8 @@
             const it = o.items.find(x => String(x.id) === String(id)); if (!it) return;
             it.cost = Math.max(0, parseFloat(val) || 0);
             clearTimeout(setOrderCost._t);
-            setOrderCost._t = setTimeout(() => { persistOrder(o); renderOrdersList(); }, 500);
+            setOrderCost._t = setTimeout(() => { setOrderCost._t = null; const cur = purchaseOrders.find(x => x.id === o.id); if (cur && cur !== o) return; persistOrder(o); renderOrdersList(); }, 500);
+            setOrderCost._o = o;
             renderOrderItems(true);
         }
 
@@ -9066,7 +9072,7 @@
                     <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${st[1]}">${st[0]}</span></td>
                     <td class="p-3 text-center whitespace-nowrap">
                         <button onclick="selectOrder('${o.id}')" class="text-purple-700 font-bold text-[11px] hover:underline mr-2">${active ? 'Abierto' : 'Abrir'}</button>
-                        ${o.status === 'RECIBIDO' ? `<button onclick="startOrderEdit('${o.id}')" class="text-sky-700 font-bold text-[11px] hover:underline mr-2">Editar</button>` : ''}
+                        ${o.status === 'RECIBIDO' ? `<button onclick="openSupplierInvoice('${o.id}')" class="text-purple-700 font-bold text-[11px] hover:underline mr-2">Factura</button><button onclick="startOrderEdit('${o.id}')" class="text-sky-700 font-bold text-[11px] hover:underline mr-2">Editar</button>` : ''}
                         <button onclick="deleteOrder('${o.id}')" class="text-rose-600 font-bold text-[11px] hover:underline">Eliminar</button>
                     </td>
                 </tr>`;
@@ -9207,7 +9213,12 @@
             showToast(`${list.length} producto(s) sugeridos agregados al pedido #${o.number}`);
         }
 
+        // Guarda ya los cambios que estaban esperando (costo, proveedor, notas) para que no pisen cambios posteriores
+        function flushOrderTimers() {
+            [setOrderCost, saveOrderSim].forEach(f => { if (f._t) { clearTimeout(f._t); f._t = null; if (f._o) persistOrder(f._o); } });
+        }
         function openReceivePanel() {
+            flushOrderTimers();
             const o = getActiveOrder();
             if (o && o.status === 'EDITANDO') return saveOrderEdit();
             if (o && o.checking && o.status === 'BORRADOR') {
@@ -9238,6 +9249,7 @@
                 </div>
                 <label class="flex items-center gap-2 text-[11px] font-bold text-slate-700">Fecha límite para pagar la factura
                     <input type="date" id="order-due" value="${dayKey(new Date(Date.now() + 30 * 86400000))}" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs font-bold"></label>
+                <label class="flex items-center gap-2 text-[11px] font-bold text-sky-800 bg-sky-50 border border-sky-200 rounded-xl px-2 py-1.5"><input type="checkbox" id="order-returnable"> ↩️ A crédito: lo que no venda lo puedo devolver antes de pagar</label>
                 <div class="flex gap-2 justify-end">
                     <button onclick="closeReceivePanel()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Seguir editando</button>
                     <button onclick="confirmReceiveOrder()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"><i class="fa-solid fa-upload"></i> Cargar productos y crear la factura</button>
@@ -9286,6 +9298,7 @@
             payables.push(pay);
             if (isFirebaseConnected && db) db.collection("payables").doc(String(pay.id)).set(pay, { merge: true });
             o.status = 'RECIBIDO'; o.supplier = supplier; o.invoiceNum = invoiceNum; o.receivedAt = now.toISOString(); o.payableId = pay.id; o.total = total;
+            o.returnable = !!document.getElementById('order-returnable')?.checked; o.returns = []; o.priceLog = [];
             o.items = o.items.filter(it => rows.some(r => String(r.id) === String(it.id))).map(it => { const r = rows.find(x => String(x.id) === String(it.id)); return { ...it, qty: r.qty, name: r.name, sku: r.sku }; });
             o.receivedItems = o.items.map(it => ({ ...it }));
             if (missingItems.length) {
@@ -10131,6 +10144,7 @@
                     ${tile('🧾', 'Ventas de hoy', moneySigned(tSales), `${todays.length} venta(s)${isAdmin ? ` · ganancia ${moneySigned(tProfit)}` : ''}`, "switchTab('pos')", '')}
                     ${tile('🌐', 'Pedidos web', webPend, late.length ? `⏰ ${late.length} sin responder hace +${Math.round(lateMinutes() / 60 * 10) / 10} h` : (webPend ? 'por confirmar' : 'al día ✓'), "switchTab('web-orders')", late.length ? 'rose' : (webPend ? 'amber' : ''))}
                     ${tile('📦', 'Despachos pendientes', disp.length, disp.length ? 'ventas sin guía de envío' : 'todo despachado ✓', 'openDispatchPanel()', disp.length ? 'amber' : '')}
+                    ${(() => { const r = returnableSoon(); return r.length ? tile('↩️', 'Puedes devolver', r.reduce((a, x) => a + x.units, 0) + ' u.', `${r[0].o.supplier || 'Proveedor'} · pagas el ${new Date(r[0].due + 'T00:00:00').toLocaleDateString('es-CO')}`, `openSupplierInvoice('${r[0].o.id}')`, 'sky') : ''; })()}
                     ${tile('🚚', 'Transportadoras', moneySigned(codAmt), cod.length ? `${cod.length} envío(s) por cobrar` : 'nada pendiente ✓', 'openCodPanel()', cod.length ? 'sky' : '')}
                     ${tile('💰', 'Clientes deben', moneySigned(oweAmt), owe.length ? `${owe.length} factura(s) con saldo` : 'nadie debe ✓', "switchTab('debts')", owe.length ? 'rose' : '')}
                     ${isAdmin ? tile('📦', 'Proveedores', dueCount, dueCount ? 'facturas vencen ya' : 'nada por vencer ✓', "switchTab('payables')", dueCount ? 'rose' : '') : ''}
@@ -10393,6 +10407,242 @@
                 w._bc = true; Object.keys(os).forEach(k => w[k] = os[k]); window.saveProduct = w;
             }
         })();
+
+        // =====================================================================
+        // ===================== FACTURA DEL PROVEEDOR (A CRÉDITO) =============
+        // =====================================================================
+        // Siempre editable: precios, devoluciones de lo que no se vendió y fecha de pago.
+        // Las ventas ya hechas NO cambian; el precio nuevo solo aplica a lo que queda de esa factura.
+        function invLines(o) {
+            const ret = {}; (o.returns || []).forEach(r => ret[String(r.id)] = (ret[String(r.id)] || 0) + (parseInt(r.qty) || 0));
+            const since = new Date(o.receivedAt || 0).getTime();
+            return (o.items || []).map(it => {
+                const p = products.find(x => String(x.id) === String(it.id)) || {};
+                const owner = p.id ? stockOwner(p) : null;
+                const recv = parseInt(it.qty) || 0, back = ret[String(it.id)] || 0;
+                const sold = sales.filter(s => new Date(s.rawDate || 0).getTime() >= since).reduce((a, s) => a + (s.items || []).reduce((b, i) => b + (String(i.id) === String(it.id) || (owner && String(stockOwner(products.find(x => String(x.id) === String(i.id)) || {}).id) === String(owner.id) && !i.decant) ? (parseInt(i.qty) || 0) : 0), 0), 0);
+                const stock = owner ? (parseInt(owner.stock) || 0) : 0;
+                const canReturn = Math.max(0, Math.min(stock, recv - back));
+                return { it, p, id: String(it.id), name: p.name || it.name || '(producto eliminado)', recv, back, sold, stock, canReturn, cost: parseFloat(it.cost) || 0, toPay: (recv - back) * (parseFloat(it.cost) || 0) };
+            });
+        }
+        function invTotal(o) { return invLines(o).reduce((a, l) => a + l.toPay, 0); }
+        function syncInvoicePayable(o) {
+            const pay = payables.find(x => x.id === o.payableId); if (!pay) return;
+            pay.total = Math.round(invTotal(o)); o.total = pay.total;
+            if (isFirebaseConnected && db) db.collection('payables').doc(String(pay.id)).set(pay, { merge: true });
+        }
+        function openSupplierInvoice(id) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            let m = document.getElementById('sinv-modal');
+            if (!m) { m = document.createElement('div'); m.id = 'sinv-modal'; m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3'; m.onclick = e => { if (e.target === m) m.classList.add('hidden'); }; document.body.appendChild(m); }
+            const lines = invLines(o); const pay = payables.find(x => x.id === o.payableId) || {};
+            const total = lines.reduce((a, l) => a + l.toPay, 0), paid = parseFloat(pay.paid) || 0;
+            const returnable = lines.reduce((a, l) => a + l.canReturn * l.cost, 0);
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-3xl shadow-2xl p-5 space-y-3 max-h-[94vh] overflow-y-auto text-xs">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900"><i class="fa-solid fa-file-invoice text-purple-600"></i> ${o.invoiceNum && !/^Pedido #/.test(o.invoiceNum) ? 'Factura ' + o.invoiceNum + ' · ' : 'Factura del '}Pedido #${o.number}</h3><p class="text-slate-500">${o.supplier || 'Proveedor'} · llegó el ${new Date(o.receivedAt).toLocaleDateString('es-CO')}</p></div><button onclick="document.getElementById('sinv-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="bg-purple-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-purple-700">Total factura</p><p class="text-base font-black text-purple-900">${moneySigned(total)}</p></div>
+                    <div class="bg-emerald-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-emerald-700">Abonado</p><p class="text-base font-black text-emerald-800">${moneySigned(paid)}</p></div>
+                    <div class="bg-rose-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-rose-700">${paid > total + 0.5 ? 'A tu favor' : 'Debes'}</p><p class="text-base font-black text-rose-800">${moneySigned(Math.abs(total - paid))}</p></div>
+                    <div class="bg-sky-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-sky-700">Sin vender (puedes devolver)</p><p class="text-base font-black text-sky-800">${moneySigned(returnable)}</p></div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="font-bold text-slate-600">Fecha de pago <input type="date" value="${pay.dueDate || ''}" onchange="setInvoiceDue('${o.id}', this.value)" class="ml-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-bold"></label>
+                    <label class="flex items-center gap-1.5 font-bold text-sky-800"><input type="checkbox" ${o.returnable ? 'checked' : ''} onchange="setInvoiceReturnable('${o.id}', this.checked)"> ↩️ Puedo devolver lo que no venda</label>
+                    <button onclick="document.getElementById('sinv-modal').classList.add('hidden'); startOrderEdit('${o.id}')" class="ml-auto bg-sky-50 border border-sky-200 text-sky-800 px-2.5 py-1.5 rounded-lg font-bold">+ Agregar / quitar productos</button>
+                </div>
+                <div class="overflow-x-auto"><table class="w-full text-left whitespace-nowrap">
+                    <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase"><tr><th class="p-2">Perfume</th><th class="p-2 text-center">Llegaron</th><th class="p-2 text-center">Vendidos*</th><th class="p-2 text-center">Devueltos</th><th class="p-2 text-center">Quedan</th><th class="p-2">Costo unit.</th><th class="p-2 text-right">A pagar</th><th class="p-2">Devolver</th></tr></thead>
+                    <tbody>${lines.map(l => `<tr class="border-t border-slate-100">
+                        <td class="p-2"><div class="flex items-center gap-2">${productThumb(l.p.id ? l.p : { name: l.name }, 'w-8 h-8')}<span class="font-bold text-slate-800">${l.name}</span></div></td>
+                        <td class="p-2 text-center font-bold">${l.recv}</td>
+                        <td class="p-2 text-center text-emerald-700 font-bold">${l.sold}</td>
+                        <td class="p-2 text-center ${l.back ? 'text-rose-600 font-bold' : 'text-slate-400'}">${l.back || '—'}</td>
+                        <td class="p-2 text-center font-bold ${l.canReturn ? 'text-sky-700' : 'text-slate-400'}">${l.canReturn}</td>
+                        <td class="p-2"><input type="number" min="0" value="${l.cost}" onchange="setInvoicePrice('${o.id}', '${l.id}', this.value)" class="w-24 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-right" title="Cambia el precio que te cobra el proveedor"></td>
+                        <td class="p-2 text-right font-black text-purple-700">${moneySigned(l.toPay)}</td>
+                        <td class="p-2">${l.canReturn ? `<div class="flex items-center gap-1"><input type="checkbox" class="ret-chk" data-pid="${l.id}" ${o.returnable ? 'checked' : ''} onchange="updateReturnSummary('${o.id}')"><input type="number" min="0" max="${l.canReturn}" value="${l.canReturn}" id="ret-${o.id}-${l.id}" oninput="updateReturnSummary('${o.id}')" class="w-12 bg-white border border-slate-200 rounded-lg px-1 py-1 text-center font-bold"><button onclick="returnToSupplier('${o.id}', '${l.id}')" title="Devolver solo este" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2 py-1 rounded-lg font-bold">↩️</button></div>` : '<span class="text-slate-300">—</span>'}</td>
+                    </tr>`).join('')}</tbody>
+                </table></div>
+                <p class="text-[10px] text-slate-400">* Vendidos desde que llegó la factura (pueden incluir unidades que ya tenías antes). "Quedan" = lo máximo que puedes devolver hoy. Al devolver se descuenta del stock y de la factura. Al cambiar un precio, las ventas que ya hiciste no cambian: solo lo que queda y la factura.</p>
+                ${(o.returns || []).length || (o.priceLog || []).length ? `<details class="text-[11px] text-slate-600"><summary class="cursor-pointer font-bold">Historial de esta factura</summary><div class="mt-1 space-y-0.5">${[...(o.returns || []).map(r => [r.date, `↩️ Devolviste ${r.qty} × ${r.name} (${moneySigned(r.qty * r.cost)})`]), ...(o.priceLog || []).map(r => [r.date, `💲 ${r.name}: ${moneySigned(r.from)} → ${moneySigned(r.to)}`])].sort((a, b) => String(a[0]).localeCompare(String(b[0]))).map(x => `<p>${new Date(x[0]).toLocaleDateString('es-CO')} · ${x[1]}</p>`).join('')}</div></details>` : ''}
+                ${returnable > 0 ? `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex flex-wrap items-center gap-2"><p class="font-black text-rose-800 mr-auto">↩️ Devolución en bloque</p>
+                        <button onclick="setAllReturn('${o.id}', true)" class="bg-white border border-rose-200 text-rose-700 px-2 py-1 rounded-lg font-bold">Marcar todo</button>
+                        <button onclick="setAllReturn('${o.id}', false)" class="bg-white border border-slate-200 text-slate-600 px-2 py-1 rounded-lg font-bold">Desmarcar todo</button></div>
+                    <p class="text-[11px] text-rose-800">Marca lo que vas a devolver (ya viene puesta la cantidad que te queda; cámbiala si te quedas con alguno) y devuelve todo con un solo botón.</p>
+                    <p id="ret-summary-${o.id}" class="font-bold text-rose-900"></p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button onclick="returnBulk('${o.id}')" class="bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-black">↩️ Devolver lo marcado</button>
+                        <button onclick="sendReturnList('${o.id}')" class="bg-emerald-500 hover:bg-emerald-600 text-white py-2.5 rounded-xl font-black"><i class="fa-brands fa-whatsapp"></i> Enviar lista al proveedor</button>
+                    </div>
+                </div>` : ''}
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <button onclick="printSupplierInvoice('${o.id}', 'cost')" class="bg-slate-900 hover:bg-black text-white py-2 rounded-xl font-bold"><i class="fa-solid fa-print"></i> Imprimir con costos y total</button>
+                    <button onclick="printSupplierInvoice('${o.id}', 'nocost')" class="bg-white border border-slate-300 text-slate-800 py-2 rounded-xl font-bold"><i class="fa-solid fa-print"></i> Imprimir sin costos</button>
+                    <button onclick="printSupplierInvoice('${o.id}', 'return')" class="bg-white border border-rose-300 text-rose-700 py-2 rounded-xl font-bold"><i class="fa-solid fa-print"></i> Imprimir lista de devolución</button>
+                </div>
+            </div>`;
+            m.classList.remove('hidden');
+            try { updateReturnSummary(id); } catch (e) {}
+        }
+        // ===== Devolución en bloque =====
+        function markedReturns(id) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return [];
+            const lines = invLines(o);
+            return [...document.querySelectorAll('#sinv-modal .ret-chk')].filter(c => c.checked).map(c => {
+                const l = lines.find(x => x.id === c.dataset.pid); if (!l) return null;
+                const q = Math.max(0, Math.min(l.canReturn, parseInt(document.getElementById(`ret-${id}-${l.id}`)?.value) || 0));
+                return q > 0 ? { l, q } : null;
+            }).filter(Boolean);
+        }
+        function updateReturnSummary(id) {
+            const el = document.getElementById('ret-summary-' + id); if (!el) return;
+            const list = markedReturns(id);
+            el.innerText = list.length ? `Vas a devolver ${list.reduce((a, x) => a + x.q, 0)} unidad(es) de ${list.length} perfume(s) · la factura baja ${moneySigned(list.reduce((a, x) => a + x.q * x.l.cost, 0))}` : 'No hay nada marcado para devolver.';
+        }
+        function setAllReturn(id, on) { document.querySelectorAll('#sinv-modal .ret-chk').forEach(c => c.checked = on); updateReturnSummary(id); }
+        function returnBulk(id) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            const list = markedReturns(id);
+            if (!list.length) return showToast('Marca lo que vas a devolver', 'error');
+            const units = list.reduce((a, x) => a + x.q, 0), money = list.reduce((a, x) => a + x.q * x.l.cost, 0);
+            if (!confirm(`¿Devolver al proveedor ${units} unidad(es)?\n\n${list.map(x => `• ${x.q} × ${x.l.name}`).join('\n')}\n\nSe descuentan del stock y la factura baja ${moneySigned(money)}.`)) return;
+            let done = 0;
+            list.forEach(({ l, q }) => {
+                const p = products.find(x => String(x.id) === String(l.id)); if (!p) return;
+                const owner = stockOwner(p);
+                const r = removeStockLayer(owner, q, l.cost); if (r <= 0) return;
+                pushProductStock(owner);
+                (o.returns = o.returns || []).push({ date: new Date().toISOString(), id: String(l.id), name: l.name, qty: r, cost: l.cost });
+                done += r;
+            });
+            syncInvoicePayable(o); persistOrder(o); saveDataLocalOnly();
+            try { renderInventoryTable(); renderPosProducts(); renderPayablesTable(); updateDashboard(); } catch (e) {}
+            openSupplierInvoice(id);
+            showToast(`Devueltas ${done} unidad(es) · la factura quedó en ${moneySigned(invTotal(o))}`);
+        }
+        // ===== Imprimir la factura del proveedor =====
+        function printSupplierInvoice(id, mode) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            const lines = invLines(o); const pay = payables.find(x => x.id === o.payableId) || {};
+            const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            let rows = lines, head = '', body = '', foot = '';
+            const ret = mode === 'return';
+            if (ret) {
+                const marked = document.querySelector('#sinv-modal .ret-chk') ? markedReturns(id) : [];
+                rows = marked.length ? marked.map(x => ({ ...x.l, qtyOut: x.q })) : lines.filter(l => l.canReturn > 0).map(l => ({ ...l, qtyOut: l.canReturn }));
+                head = '<tr><th>#</th><th style="text-align:left">Perfume</th><th>Cantidad a devolver</th><th>Revisado</th></tr>';
+                body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${esc(l.name)}</td><td><b>${l.qtyOut}</b></td><td>☐</td></tr>`).join('');
+                foot = `<tr><td></td><td style="text-align:right"><b>Total unidades</b></td><td><b>${rows.reduce((a, l) => a + l.qtyOut, 0)}</b></td><td></td></tr>`;
+            } else if (mode === 'nocost') {
+                head = '<tr><th>#</th><th style="text-align:left">Perfume</th><th>Llegaron</th><th>Devueltos</th><th>Quedan en factura</th></tr>';
+                body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${esc(l.name)}</td><td>${l.recv}</td><td>${l.back || '—'}</td><td><b>${l.recv - l.back}</b></td></tr>`).join('');
+                foot = `<tr><td></td><td style="text-align:right"><b>Total unidades</b></td><td><b>${rows.reduce((a, l) => a + l.recv, 0)}</b></td><td><b>${rows.reduce((a, l) => a + l.back, 0) || '—'}</b></td><td><b>${rows.reduce((a, l) => a + l.recv - l.back, 0)}</b></td></tr>`;
+            } else {
+                const total = lines.reduce((a, l) => a + l.toPay, 0), paid = parseFloat(pay.paid) || 0;
+                head = '<tr><th>#</th><th style="text-align:left">Perfume</th><th>Cant.</th><th>Devueltos</th><th>Costo unit.</th><th style="text-align:right">Subtotal</th></tr>';
+                body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${esc(l.name)}</td><td>${l.recv}</td><td>${l.back || '—'}</td><td>${moneySigned(l.cost)}</td><td style="text-align:right">${moneySigned(l.toPay)}</td></tr>`).join('');
+                foot = `<tr><td colspan="5" style="text-align:right"><b>TOTAL FACTURA</b></td><td style="text-align:right"><b>${moneySigned(total)}</b></td></tr>
+                        <tr><td colspan="5" style="text-align:right">Abonado</td><td style="text-align:right">${moneySigned(paid)}</td></tr>
+                        <tr><td colspan="5" style="text-align:right"><b>${paid > total + 0.5 ? 'A favor' : 'Saldo por pagar'}</b></td><td style="text-align:right"><b>${moneySigned(Math.abs(total - paid))}</b></td></tr>`;
+            }
+            const title = ret ? 'Lista de devolución' : (mode === 'nocost' ? 'Factura del proveedor (sin costos)' : 'Factura del proveedor');
+            const w = window.open('', '_blank');
+            if (!w) return showToast('Permite las ventanas emergentes para imprimir', 'error');
+            w.document.write(`<html><head><meta charset="utf-8"><title>${title} · Pedido #${o.number}</title><style>
+                body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;font-size:12px}
+                .hd{display:flex;align-items:center;gap:12px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px}
+                .hd img{width:56px;height:56px;border-radius:10px;object-fit:cover}
+                h1{font-size:18px;margin:0}.muted{color:#555}
+                table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #ccc;padding:6px;text-align:center}th{background:#f2f2f2;font-size:11px;text-transform:uppercase}
+                .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}.sign{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.sign div{border-top:1px solid #111;padding-top:4px;text-align:center}
+                @media print{button{display:none}}
+            </style></head><body>
+                <div class="hd"><img src="${new URL('logo-fragatta.png', location.href).href}" onerror="this.style.display='none'"><div><h1>FRAGATTA PARFUMS</h1><div class="muted">Medellín, Colombia · ${title}</div></div></div>
+                <div class="meta">
+                    <div><b>Proveedor:</b> ${esc(o.supplier || '—')}</div><div><b>Pedido:</b> #${o.number}${o.invoiceNum && !/^Pedido #/.test(o.invoiceNum) ? ' · Factura ' + esc(o.invoiceNum) : ''}</div>
+                    <div><b>Llegó:</b> ${o.receivedAt ? new Date(o.receivedAt).toLocaleDateString('es-CO') : '—'}</div><div><b>Fecha de pago:</b> ${pay.dueDate ? new Date(pay.dueDate + 'T00:00:00').toLocaleDateString('es-CO') : '—'}</div>
+                    <div><b>Impreso:</b> ${new Date().toLocaleString('es-CO')}</div>
+                </div>
+                <table><thead>${head}</thead><tbody>${body || '<tr><td colspan="6">Sin productos</td></tr>'}</tbody><tfoot>${foot}</tfoot></table>
+                ${ret ? '<div class="sign"><div>Entrega (Fragatta Parfums)</div><div>Recibe (proveedor)</div></div>' : ''}
+                <p style="margin-top:16px"><button onclick="window.print()">Imprimir</button></p>
+                <script>window.onload=function(){setTimeout(function(){window.print();},300);}<\/script>
+            </body></html>`);
+            w.document.close();
+        }
+        function setInvoiceDue(id, v) {
+            const o = purchaseOrders.find(x => x.id === id); const pay = o && payables.find(x => x.id === o.payableId); if (!pay) return;
+            pay.dueDate = v; if (isFirebaseConnected && db) db.collection('payables').doc(String(pay.id)).set({ dueDate: v }, { merge: true });
+            saveDataLocalOnly(); try { renderPayablesTable(); renderDueAlerts(); updateDashboard(); } catch (e) {}
+            showToast('Fecha de pago guardada');
+        }
+        function setInvoiceReturnable(id, v) { const o = purchaseOrders.find(x => x.id === id); if (!o) return; o.returnable = !!v; persistOrder(o); openSupplierInvoice(id); try { updateDashboard(); } catch (e) {} }
+        function setInvoicePrice(id, pid, val) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            const it = o.items.find(x => String(x.id) === String(pid)); if (!it) return;
+            const from = parseFloat(it.cost) || 0, to = Math.max(0, parseFloat(val) || 0);
+            if (Math.abs(from - to) < 0.5) return;
+            const l = invLines(o).find(x => x.id === String(pid));
+            // Cambia el costo SOLO de las unidades que quedan de esta factura (las ventas ya hechas no se tocan)
+            const p = products.find(x => String(x.id) === String(pid));
+            let moved = 0;
+            if (p && l) {
+                const owner = stockOwner(p); const layers = costLayers(owner); let left = l.canReturn;
+                for (let i = layers.length - 1; i >= 0 && left > 0; i--) {
+                    const ly = layers[i]; if (Math.abs(ly.cost - from) >= 0.5 || ly.qty <= 0) continue;
+                    const n = Math.min(left, ly.qty);
+                    if (n === ly.qty) ly.cost = to; else { ly.qty -= n; layers.splice(i + 1, 0, { qty: n, cost: to }); }
+                    left -= n; moved += n;
+                }
+                applyCostLayers(owner, layers, to); pushProductStock(owner);
+            }
+            it.cost = to; (o.receivedItems || []).forEach(r => { if (String(r.id) === String(pid)) r.cost = to; });
+            (o.priceLog = o.priceLog || []).push({ date: new Date().toISOString(), id: String(pid), name: l ? l.name : pid, from, to, units: moved });
+            syncInvoicePayable(o); persistOrder(o); saveDataLocalOnly();
+            try { renderInventoryTable(); renderPayablesTable(); updateDashboard(); } catch (e) {}
+            openSupplierInvoice(id);
+            showToast(`Precio cambiado: ${moved} unidad(es) en stock toman el costo nuevo; las ventas hechas no cambian`);
+        }
+        function returnToSupplier(id, pid) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            const l = invLines(o).find(x => x.id === String(pid)); if (!l || !l.canReturn) return;
+            const q = Math.min(l.canReturn, Math.max(1, parseInt(document.getElementById(`ret-${id}-${pid}`)?.value) || 0));
+            if (!confirm(`¿Devolver ${q} × ${l.name} al proveedor?\n\nSe descuentan del stock y se restan ${moneySigned(q * l.cost)} de la factura.`)) return;
+            const p = products.find(x => String(x.id) === String(pid)); if (!p) return;
+            const owner = stockOwner(p);
+            const r = removeStockLayer(owner, q, l.cost);
+            if (r <= 0) return showToast('No hay unidades en stock para devolver', 'error');
+            pushProductStock(owner);
+            (o.returns = o.returns || []).push({ date: new Date().toISOString(), id: String(pid), name: l.name, qty: r, cost: l.cost });
+            syncInvoicePayable(o); persistOrder(o); saveDataLocalOnly();
+            try { renderInventoryTable(); renderPosProducts(); renderPayablesTable(); updateDashboard(); } catch (e) {}
+            openSupplierInvoice(id);
+            showToast(`Devueltos ${q} × ${l.name} · la factura bajó ${moneySigned(q * l.cost)}`);
+        }
+        function sendReturnList(id) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            const lines = invLines(o).filter(l => l.canReturn > 0);
+            if (!lines.length) return showToast('No queda nada sin vender para devolver');
+            const txt = `Hola${o.supplier ? ' ' + o.supplier : ''}, de la factura ${o.invoiceNum || '#' + o.number} te voy a devolver lo que no se vendió:\n\n${lines.map(l => `• ${l.canReturn} × ${l.name}`).join('\n')}\n\n¿Cuándo te lo puedo entregar? Gracias.`;
+            window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+        }
+        // Si después editas el pedido (agregar/quitar), la factura sigue descontando lo devuelto
+        (function wrapSaveOrderEditReturns() {
+            const orig = window.saveOrderEdit; if (typeof orig !== 'function' || orig._ret) return;
+            const w = function () { const o = getActiveOrder(); const r = orig.apply(this, arguments); try { if (o && (o.returns || []).length && o.status === 'RECIBIDO') { syncInvoicePayable(o); persistOrder(o); renderPayablesTable(); } } catch (e) {} return r; };
+            w._ret = true; window.saveOrderEdit = w;
+        })();
+        function returnableSoon() {
+            return purchaseOrders.filter(o => o.status === 'RECIBIDO' && o.returnable).map(o => {
+                const pay = payables.find(x => x.id === o.payableId); if (!pay || payPending(pay) <= 0.5 || !pay.dueDate) return null;
+                const days = dueDays(pay); if (days === null || days > 10) return null;
+                const units = invLines(o).reduce((a, l) => a + l.canReturn, 0);
+                return units ? { o, due: pay.dueDate, units } : null;
+            }).filter(Boolean).sort((a, b) => a.due.localeCompare(b.due));
+        }
 
         // =====================================================================
         // ===================== DESPACHOS DEL DÍA =============================
