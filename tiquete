@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script>(function () { try { if (localStorage.getItem('fragatta_theme') === 'dark') document.documentElement.classList.add('dk'); } catch (e) {} })();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Tiquete de compra · Fragatta Parfums</title>
+    <meta property="og:title" content="🧾 Tiquete de compra · Fragatta Parfums">
+    <meta property="og:description" content="Mira el resumen y el estado de tu pedido.">
+    <meta property="og:image" content="logo-fragatta.png">
+    <link rel="icon" href="logo-fragatta.png">
+    <style>
+        :root { --gold: #d4af37; --gold-dark: #b89228; --dark: #111315; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f5f7; color: var(--dark); }
+        main { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
+        .ticket { background: #fff; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.08); overflow: hidden; }
+        .top { background: var(--dark); color: #fff; padding: 18px; display: flex; align-items: center; gap: 12px; }
+        .top img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); background: #000; }
+        .top h1 { margin: 0; font-size: 15px; letter-spacing: .12em; }
+        .top p { margin: 3px 0 0; font-size: 12px; color: var(--gold); font-weight: 700; }
+        .sec { padding: 16px 18px; border-bottom: 1px dashed #e5e7eb; }
+        .num { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+        .num b { font-size: 22px; }
+        .muted { color: #6b7280; font-size: 12px; }
+        .steps { display: flex; gap: 6px; margin-top: 14px; }
+        .step { flex: 1; text-align: center; font-size: 11px; font-weight: 700; color: #9ca3af; }
+        .step i { display: block; height: 6px; border-radius: 6px; background: #e5e7eb; margin-bottom: 6px; }
+        .step.on { color: var(--dark); }
+        .step.on i { background: var(--gold); }
+        .cancel { background: #fff1f2; color: #be123c; border-radius: 12px; padding: 10px; font-weight: 800; font-size: 13px; margin-top: 12px; text-align: center; }
+        .ship { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 14px; padding: 12px; margin-top: 12px; font-size: 13px; }
+        .ship a { color: #0369a1; font-weight: 800; }
+        .item { display: flex; gap: 12px; align-items: center; padding: 8px 0; }
+        .item img, .item .ph { width: 58px; height: 58px; border-radius: 12px; object-fit: cover; background: #f3f4f6; flex-shrink: 0; }
+        .item .ph { display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .item .n { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; line-height: 1.25; }
+        .item .q { font-size: 12px; color: #6b7280; font-weight: 600; }
+        .item .p { font-weight: 800; font-size: 14px; white-space: nowrap; }
+        .row { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; }
+        .row.total { font-size: 19px; font-weight: 900; padding-top: 8px; margin-top: 6px; border-top: 1px solid #e5e7eb; }
+        .row.disc { color: #059669; }
+        .btns { display: grid; gap: 10px; margin-top: 16px; }
+        .btn { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; text-decoration: none; }
+        .b-wa { background: #10b981; color: #fff; }
+        .b-img { background: var(--dark); color: #fff; }
+        .b-got { width: 100%; margin-top: 12px; background: #10b981; color: #fff; }
+        .b-shop { background: #fff; color: var(--dark); border: 2px solid var(--gold); }
+        .note { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 14px; line-height: 1.4; }
+        .msg { text-align: center; padding: 60px 20px; color: #6b7280; }
+
+        /* Modo oscuro (botón 🌙) */
+        html.dk body { background:#0e0f11; color:#f1f5f9; }
+        html.dk .ticket, html.dk .intro, html.dk .card, html.dk textarea, html.dk .b-shop, html.dk .bottom { background:#1a1c20 !important; color:#f1f5f9; }
+        html.dk .sec { border-color:#2e3238; }
+        html.dk .muted, html.dk .item .q, html.dk .qty, html.dk .note { color:#a1a6ae !important; }
+        html.dk .item img, html.dk .item .ph, html.dk .card img, html.dk .card .ph { background:#24272c; }
+        html.dk .ship { background:#0f2530; border-color:#164e63; }
+        html.dk .ship a { color:#7dd3fc; }
+        html.dk .row.total { border-color:#2e3238; }
+        html.dk .card.si { background:#10291f; } html.dk .card.no { background:#2e1519; }
+        html.dk .btns button, html.dk .b-pack { background:#1a1c20; color:#e5e7eb; }
+        html.dk .step i { background:#2e3238; } html.dk .step { color:#6b7280; } html.dk .step.on { color:#f1f5f9; }
+        .okbox { background:#ecfdf5 !important; border-color:#a7f3d0 !important; }
+        html.dk .okbox { background:#10291f !important; border-color:#065f46 !important; color:#d1fae5; }
+        html.dk .step.on i { background:#d4af37; }
+        .theme-fab { position:fixed; right:14px; bottom:14px; width:42px; height:42px; border-radius:50%; border:1px solid #d4af37; background:#fff; font-size:18px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.15); z-index:20; }
+        html.dk .theme-fab { background:#1a1c20; }
+        @media print { .theme-fab { display:none; } }
+    </style>
+</head>
+<body>
+    <main>
+        <div id="app"><p class="msg">Cargando tu tiquete…</p></div>
+    </main>
+    <script type="module">
+        // Tiquete de compra de la tienda: el cliente solo puede VERLO (los datos salen del sistema, no se pueden editar).
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        const app = initializeApp({
+            apiKey: "AIzaSyBod9P6gjzM2_gKlO7Q5_c8INLVmmw5Qu0",
+            authDomain: "fragattaweb.firebaseapp.com",
+            projectId: "fragattaweb",
+            storageBucket: "fragattaweb.firebasestorage.app",
+            messagingSenderId: "664676301597",
+            appId: "1:664676301597:web:3c704ebc6c21fd50553ff4"
+        });
+        const db = getFirestore(app);
+        window.__fs = { db, doc, onSnapshot, updateDoc };
+        window.dispatchEvent(new Event('fs-ready'));
+    </script>
+    <button id="theme-btn" class="theme-fab" onclick="toggleTheme()" title="Modo oscuro">🌙</button>
+    <script>
+        const token = new URLSearchParams(location.search).get('t') || '';
+        let tk = null;
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const money = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
+        const PAY = { wompi: 'Pago en línea (Wompi)', cod: 'Contra entrega', transfer: 'Transferencia bancaria' };
+        const STEP = { POR_CONFIRMAR: 1, CONFIRMADO: 2, VENDIDO: 2, ENVIADO: 3, ENTREGADO: 4 };
+        const safeImg = u => /^(https:\/\/|data:image\/)/i.test(String(u || '')) ? String(u) : '';
+        const fmtDate = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }); };
+
+        function render() {
+            const el = document.getElementById('app');
+            if (!tk) return;
+            const st = STEP[tk.status] || 1, canceled = tk.status === 'CANCELADO';
+            const items = Array.isArray(tk.items) ? tk.items : [];
+            const wa = String(tk.wa || '573105390115').replace(/\D/g, '');
+            const waText = encodeURIComponent(`Hola 👋 Te escribo por mi pedido *#${tk.number}* de la tienda web.\n🧾 ${location.href}`);
+            el.innerHTML = `<div class="ticket" id="ticket">
+                <div class="top"><img src="logo-fragatta.png" alt=""><div><h1>FRAGATTA PARFUMS</h1><p>TIQUETE DE COMPRA</p></div></div>
+                <div class="sec">
+                    <div class="num"><div><div class="muted">Pedido</div><b>#${esc(tk.number)}</b></div><div class="muted" style="text-align:right">${esc(fmtDate(tk.createdAt))}</div></div>
+                    ${tk.name ? `<div class="muted" style="margin-top:6px">${esc(tk.name)}${tk.city ? ' · ' + esc(tk.city) : ''}</div>` : ''}
+                    ${canceled ? '<div class="cancel">Este pedido fue cancelado</div>' : `<div class="steps">
+                        <div class="step ${st >= 1 ? 'on' : ''}"><i></i>Recibido</div>
+                        <div class="step ${st >= 2 ? 'on' : ''}"><i></i>Confirmado</div>
+                        <div class="step ${st >= 3 ? 'on' : ''}"><i></i>Enviado</div>
+                        <div class="step ${st >= 4 ? 'on' : ''}"><i></i>Entregado</div></div>`}
+                    ${tk.status === 'ENTREGADO' ? `<div class="ship okbox">✅ ¡Recibido${tk.deliveredAt ? ' el ' + esc(new Date(tk.deliveredAt).toLocaleDateString('es-CO')) : ''}! Gracias por tu compra, disfruta tu perfume 💛</div>` : ''}
+                    ${!canceled && (tk.status === 'ENVIADO' || ((tk.status === 'CONFIRMADO' || tk.status === 'VENDIDO') && tk.guide)) ? `<button class="btn b-got" onclick="confirmDelivered()">✅ Ya me llegó</button>` : ''}
+                    ${!canceled && tk.guide ? `<div class="ship">🚚 Va en camino${tk.carrierName ? ' con <b>' + esc(tk.carrierName) + '</b>' : ''}<br>Guía: <b>${esc(tk.guide)}</b>${/^https:\/\//.test(tk.trackUrl || '') ? `<br><a href="${esc(tk.trackUrl)}" target="_blank" rel="noopener">Rastrear mi envío →</a>` : ''}</div>` : ''}
+                </div>
+                <div class="sec">
+                    ${items.map(i => `<div class="item">${safeImg(i.image) ? `<img src="${esc(safeImg(i.image))}" alt="" crossorigin="anonymous" onerror="this.outerHTML='<div class=ph>🧴</div>'">` : '<div class="ph">🧴</div>'}
+                        <div class="n">${esc(i.title)}<div class="q">${Number(i.qty) || 1} × ${money(i.price)}</div></div><div class="p">${money((Number(i.price) || 0) * (Number(i.qty) || 1))}</div></div>`).join('')}
+                </div>
+                <div class="sec">
+                    <div class="row"><span>Subtotal</span><span>${money(tk.subtotal)}</span></div>
+                    <div class="row"><span>Envío</span><span>${Number(tk.shipping) > 0 ? money(tk.shipping) : 'GRATIS'}</span></div>
+                    ${Number(tk.codFee) > 0 ? `<div class="row"><span>Recargo contra entrega</span><span>${money(tk.codFee)}</span></div>` : ''}
+                    ${Number(tk.discount) > 0 ? `<div class="row disc"><span>Descuento${tk.coupon ? ' (' + esc(tk.coupon) + ')' : ''}</span><span>−${money(tk.discount)}</span></div>` : ''}
+                    <div class="row total"><span>Total</span><span>${money(tk.total)}</span></div>
+                    <div class="muted" style="margin-top:6px">Forma de pago: ${esc(PAY[tk.paymentMethod] || tk.paymentMethod || '')}</div>
+                </div>
+            </div>
+            <div class="btns">
+                <a class="btn b-wa" href="https://wa.me/${wa}?text=${waText}" target="_blank" rel="noopener">💬 Escribir por WhatsApp</a>
+                <button class="btn b-img" onclick="saveImage()">📸 Guardar tiquete como imagen</button>
+                <a class="btn b-shop" href="./">Volver a la tienda</a>
+            </div>
+            <p class="note">Este tiquete sale directamente de nuestro sistema y no se puede modificar.<br>Guarda este enlace para seguir tu pedido.</p>`;
+        }
+
+        // El cliente confirma que recibió su pedido (solo cambia el estado a Entregado)
+        async function confirmDelivered() {
+            if (!tk || !confirm('¿Confirmas que ya recibiste tu pedido?')) return;
+            try {
+                const { db, doc, updateDoc } = window.__fs;
+                await updateDoc(doc(db, 'order_tickets', token), { status: 'ENTREGADO', deliveredAt: new Date().toISOString() });
+            } catch (e) { alert('No se pudo guardar. Revisa tu internet e inténtalo otra vez.'); }
+        }
+
+        // Dibuja el tiquete en una imagen (para guardarla o compartirla)
+        function loadImg(src) {
+            return new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+        }
+        async function saveImage() {
+            if (!tk) return;
+            const items = Array.isArray(tk.items) ? tk.items : [];
+            const W = 1080, P = 60, rowH = 150;
+            const extra = (Number(tk.codFee) > 0 ? 1 : 0) + (Number(tk.discount) > 0 ? 1 : 0);
+            const H = 430 + items.length * rowH + 260 + extra * 52 + (tk.guide ? 90 : 0) + 120;
+            const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+            const F = (w, s) => `${w} ${s}px -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+            g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+            g.fillStyle = '#111315'; g.fillRect(0, 0, W, 200);
+            const logo = await loadImg('logo-fragatta.png');
+            if (logo) { g.save(); g.beginPath(); g.arc(P + 60, 100, 60, 0, Math.PI * 2); g.clip(); g.drawImage(logo, P, 40, 120, 120); g.restore(); }
+            g.fillStyle = '#ffffff'; g.font = F('800', 44); g.fillText('FRAGATTA PARFUMS', P + 150, 95);
+            g.fillStyle = '#d4af37'; g.font = F('700', 30); g.fillText('TIQUETE DE COMPRA', P + 150, 140);
+            let y = 270;
+            g.fillStyle = '#6b7280'; g.font = F('600', 28); g.fillText('Pedido', P, y - 40);
+            g.fillStyle = '#111315'; g.font = F('900', 56); g.fillText('#' + tk.number, P, y + 15);
+            g.fillStyle = '#6b7280'; g.font = F('500', 28); g.textAlign = 'right'; g.fillText(fmtDate(tk.createdAt), W - P, y + 10); g.textAlign = 'left';
+            y += 70;
+            const stLabel = tk.status === 'CANCELADO' ? 'Cancelado' : ({ 1: 'Recibido', 2: 'Confirmado', 3: 'Enviado', 4: 'Entregado' })[STEP[tk.status] || 1];
+            g.fillStyle = '#6b7280'; g.font = F('600', 28); g.fillText(`${tk.name || ''}${tk.city ? ' · ' + tk.city : ''}   ·   Estado: ${stLabel}`, P, y);
+            y += 30;
+            if (tk.guide) { y += 20; g.fillStyle = '#0369a1'; g.font = F('700', 30); g.fillText(`🚚 ${tk.carrierName || 'Envío'} · Guía ${tk.guide}`, P, y + 30); y += 70; }
+            g.strokeStyle = '#e5e7eb'; g.setLineDash([12, 10]); g.beginPath(); g.moveTo(P, y + 10); g.lineTo(W - P, y + 10); g.stroke(); g.setLineDash([]);
+            y += 40;
+            for (const i of items) {
+                const im = await loadImg(safeImg(i.image));
+                g.fillStyle = '#f3f4f6'; g.fillRect(P, y, 120, 120);
+                if (im) { try { const s = Math.min(im.width, im.height); g.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, P, y, 120, 120); } catch (e) {} }
+                g.fillStyle = '#111315'; g.font = F('700', 32);
+                let t = String(i.title || ''); while (g.measureText(t).width > 620 && t.length > 4) t = t.slice(0, -2); if (t !== String(i.title || '')) t += '…';
+                g.fillText(t, P + 150, y + 50);
+                g.fillStyle = '#6b7280'; g.font = F('600', 28); g.fillText(`${Number(i.qty) || 1} × ${money(i.price)}`, P + 150, y + 95);
+                g.fillStyle = '#111315'; g.font = F('800', 32); g.textAlign = 'right'; g.fillText(money((Number(i.price) || 0) * (Number(i.qty) || 1)), W - P, y + 70); g.textAlign = 'left';
+                y += rowH;
+            }
+            g.strokeStyle = '#e5e7eb'; g.setLineDash([12, 10]); g.beginPath(); g.moveTo(P, y); g.lineTo(W - P, y); g.stroke(); g.setLineDash([]);
+            y += 60;
+            const line = (a, b, bold, color) => { g.fillStyle = color || '#111315'; g.font = F(bold ? '900' : '600', bold ? 44 : 32); g.fillText(a, P, y); g.textAlign = 'right'; g.fillText(b, W - P, y); g.textAlign = 'left'; y += bold ? 70 : 52; };
+            line('Subtotal', money(tk.subtotal));
+            line('Envío', Number(tk.shipping) > 0 ? money(tk.shipping) : 'GRATIS');
+            if (Number(tk.codFee) > 0) line('Recargo contra entrega', money(tk.codFee));
+            if (Number(tk.discount) > 0) line('Descuento', '−' + money(tk.discount), false, '#059669');
+            y += 10; line('TOTAL', money(tk.total), true);
+            g.fillStyle = '#6b7280'; g.font = F('600', 28); g.fillText('Forma de pago: ' + (PAY[tk.paymentMethod] || tk.paymentMethod || ''), P, y - 10);
+            g.fillStyle = '#9ca3af'; g.font = F('500', 24); g.textAlign = 'center'; g.fillText('Tiquete generado por el sistema de Fragatta Parfums', W / 2, H - 40); g.textAlign = 'left';
+            let blob = null;
+            try { blob = await new Promise(r => c.toBlob(r, 'image/png')); } catch (e) { blob = null; }
+            if (!blob) return alert('No se pudo crear la imagen. Puedes tomar una captura de pantalla.');
+            const name = `tiquete-${tk.number}.png`;
+            const file = new File([blob], name, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try { await navigator.share({ files: [file], title: 'Tiquete ' + tk.number, text: `Mi pedido #${tk.number} · Fragatta Parfums` }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+            }
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        }
+
+        function start() {
+            const el = document.getElementById('app');
+            if (!/^[A-Za-z0-9]{16,40}$/.test(token)) { el.innerHTML = '<p class="msg">Este enlace no es válido. Revisa que lo hayas copiado completo.</p>'; return; }
+            const { db, doc, onSnapshot } = window.__fs;
+            onSnapshot(doc(db, 'order_tickets', token), snap => {
+                if (!snap.exists()) { el.innerHTML = '<p class="msg">No encontramos este tiquete. Si acabas de hacer el pedido, espera unos segundos y recarga la página.</p>'; return; }
+                tk = snap.data(); render();
+            }, () => { el.innerHTML = '<p class="msg">No se pudo cargar el tiquete. Revisa tu conexión y recarga la página.</p>'; });
+        }
+        if (!/^[A-Za-z0-9]{16,40}$/.test(token)) document.getElementById('app').innerHTML = '<p class="msg">Este enlace no es válido. Revisa que lo hayas copiado completo.</p>';
+        else if (window.__fs) start();
+        else {
+            window.addEventListener('fs-ready', start, { once: true });
+            setTimeout(() => { if (!window.__fs) document.getElementById('app').innerHTML = '<p class="msg">No se pudo conectar. Revisa tu internet y recarga la página.</p>'; }, 15000);
+        }
+    
+        // ===================== MODO OSCURO =====================
+        function toggleTheme() {
+            const dark = !document.documentElement.classList.contains('dk');
+            document.documentElement.classList.toggle('dk', dark);
+            try { localStorage.setItem('fragatta_theme', dark ? 'dark' : 'light'); } catch (e) {}
+            paintThemeBtn();
+        }
+        function paintThemeBtn() { const b = document.getElementById('theme-btn'); if (b) { const d = document.documentElement.classList.contains('dk'); b.innerHTML = d ? '☀️' : '🌙'; b.title = d ? 'Pasar a modo claro' : 'Pasar a modo oscuro'; } }
+        document.addEventListener('DOMContentLoaded', paintThemeBtn);
+    </script>
+</body>
+</html>
