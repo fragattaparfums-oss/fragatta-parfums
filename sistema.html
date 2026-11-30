@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <script>(function () { try { if (localStorage.getItem('fragatta_theme_sis') === 'dark') document.documentElement.classList.add('dk'); } catch (e) {} })();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Fragatta Parfums - Sistema POS & Gestión Nube (Ultra Optimizado)</title>
@@ -53,6 +54,35 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* ===== Modo oscuro del sistema (botón 🌙 en el menú; se recuerda en cada equipo). No afecta lo que se imprime. ===== */
+        @media screen {
+        html.dk { color-scheme: dark; }
+        html.dk body, html.dk main, html.dk .bg-slate-50, html.dk .bg-slate-50\/90, html.dk .bg-slate-50\/80, html.dk .bg-slate-50\/50, html.dk .bg-gray-50 { background-color:#0f1115 !important; }
+        html.dk .bg-white, html.dk aside, html.dk input, html.dk select, html.dk textarea, html.dk #bottom-nav { background-color:#181b21 !important; }
+        html.dk .bg-slate-100, html.dk .bg-gray-100, html.dk .hover\:bg-slate-50:hover, html.dk .hover\:bg-slate-100:hover { background-color:#222630 !important; }
+        html.dk .bg-slate-200, html.dk .hover\:bg-slate-200:hover { background-color:#2b303b !important; }
+        html.dk .bg-purple-50, html.dk .bg-purple-50\/50, html.dk .bg-purple-100, html.dk .bg-purple-100\/70, html.dk .hover\:bg-purple-50:hover, html.dk .from-purple-50\/50 { background-color:#241b36 !important; background-image:none !important; }
+        html.dk .bg-emerald-50, html.dk .bg-emerald-50\/50, html.dk .bg-emerald-50\/60, html.dk .bg-emerald-100 { background-color:#10291f !important; }
+        html.dk .bg-rose-50, html.dk .bg-rose-50\/60, html.dk .bg-rose-100 { background-color:#2e1519 !important; }
+        html.dk .bg-amber-50, html.dk .bg-amber-50\/50, html.dk .bg-amber-100 { background-color:#2c2312 !important; }
+        html.dk .bg-sky-50, html.dk .bg-sky-100 { background-color:#0f2530 !important; }
+        html.dk .bg-indigo-100, html.dk .bg-lime-50 { background-color:#1d2140 !important; }
+        html.dk .text-slate-900, html.dk .text-slate-800, html.dk .text-gray-900, html.dk h1, html.dk h2, html.dk h3, html.dk h4, html.dk input, html.dk select, html.dk textarea { color:#f1f5f9 !important; }
+        html.dk .text-slate-700, html.dk .text-slate-600, html.dk .text-gray-700 { color:#cbd5e1 !important; }
+        html.dk .text-slate-500 { color:#94a3b8 !important; }
+        html.dk .text-slate-400 { color:#7c8798 !important; }
+        html.dk .text-purple-900, html.dk .text-purple-800, html.dk .text-purple-700 { color:#d8b4fe !important; }
+        html.dk .text-emerald-900, html.dk .text-emerald-800, html.dk .text-emerald-700 { color:#6ee7b7 !important; }
+        html.dk .text-rose-700, html.dk .text-rose-600 { color:#fda4af !important; }
+        html.dk .text-sky-900, html.dk .text-sky-800, html.dk .text-sky-700 { color:#7dd3fc !important; }
+        html.dk .text-amber-900, html.dk .text-amber-800, html.dk .text-amber-700 { color:#fcd34d !important; }
+        html.dk .border-slate-100, html.dk .border-slate-200, html.dk .border-slate-200\/80, html.dk .border-slate-200\/60, html.dk .border-gray-200, html.dk .divide-slate-100 > * + *, html.dk .border-purple-200, html.dk .border-emerald-200, html.dk .border-rose-200, html.dk .border-amber-200, html.dk .border-sky-200, html.dk .border-sky-100 { border-color:#2b303b !important; }
+        html.dk .bg-slate-900, html.dk .bg-slate-900:hover { background-color:#2d3446 !important; }
+        html.dk .shadow-sm, html.dk .shadow, html.dk .shadow-md, html.dk .shadow-xl, html.dk .shadow-2xl { box-shadow:0 1px 4px rgba(0,0,0,.6) !important; }
+        html.dk ::placeholder { color:#6b7484; }
+        html.dk img { opacity:.95; }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
@@ -93,7 +123,8 @@
     <div id="app-content" class="hidden min-h-screen flex flex-col md:flex-row">
 
         <!-- BARRA LATERAL -->
-        <aside class="w-full md:w-64 bg-white text-slate-700 flex-shrink-0 no-print flex flex-col justify-between border-r border-slate-200/80 shadow-sm md:h-screen md:sticky md:top-0">
+        <div id="nav-backdrop" onclick="closeNavDrawer()" class="hidden fixed inset-0 bg-slate-900/50 z-[64] md:hidden no-print"></div>
+        <aside id="side-nav" class="fixed inset-y-0 left-0 z-[65] w-72 -translate-x-full transition-transform duration-200 md:translate-x-0 md:static md:w-64 bg-white text-slate-700 flex-shrink-0 no-print flex flex-col justify-between border-r border-slate-200/80 shadow-sm h-screen md:sticky md:top-0">
             <div class="overflow-y-auto">
                 <div class="p-5 flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-purple-50/50 to-fuchsia-50/50">
                     <div class="flex items-center gap-3">
@@ -114,74 +145,93 @@
                     </button>
                 </div>
                 <nav class="p-3 space-y-1">
-                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-chart-pie w-4 text-center"></i>
-                        <span>Inicio · Hoy y cortes</span>
+                    <button onclick="switchTab('dashboard'); closeNavDrawer()" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-house w-4 text-center "></i>
+                        <span>Inicio · Hoy</span>
                     </button>
-                    <p class="nav-group px-3.5 pt-3 pb-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Vender</p>
-                    <button onclick="switchTab('pos')" id="nav-pos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-cash-register w-4 text-center"></i>
-                        <span>Facturación & POS</span>
+                    <button onclick="toggleNavGroup('vender')" class="nav-group w-full flex items-center justify-between px-3.5 pt-3 pb-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400"><span>Vender</span><i id="navg-ico-vender" class="fa-solid fa-chevron-down text-[9px]"></i></button>
+                    <div id="navg-vender" class="space-y-1">
+                    <button onclick="switchTab('pos'); closeNavDrawer()" id="nav-pos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-cash-register w-4 text-center "></i>
+                        <span>Facturar</span>
                     </button>
-                    <button onclick="switchTab('web-orders')" id="nav-web-orders" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-globe w-4 text-center"></i>
-                        <span>Pedidos de la Web</span>
+                    <button onclick="closeNavDrawer(); switchTab('pos'); openQuickSell()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">⚡</span><span>Venta rápida (celular)</span></button>
+                    <button onclick="closeNavDrawer(); openQuotesPanel()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">📋</span><span>Cotizaciones</span></button>
+                    <button onclick="switchTab('web-orders'); closeNavDrawer()" id="nav-web-orders" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-globe w-4 text-center "></i>
+                        <span>Pedidos de la web</span>
                         <span id="web-orders-badge" class="hidden ml-auto bg-rose-500 text-white text-[10px] font-black px-1.5 rounded-full">0</span>
                         <span id="waitlist-badge" class="hidden bg-emerald-500 text-white text-[10px] font-black px-1.5 rounded-full" title="Clientes para avisar que llegó su perfume">0</span>
                     </button>
-                    <button onclick="switchTab('clientes')" id="nav-clientes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-address-book w-4 text-center"></i>
+                    <button onclick="switchTab('clientes'); closeNavDrawer()" id="nav-clientes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-address-book w-4 text-center "></i>
                         <span>Clientes</span>
                     </button>
-                    <button onclick="switchTab('debts')" id="nav-debts" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-hand-holding-dollar w-4 text-center"></i>
-                        <span>Abonos de Clientes</span>
+                    <button onclick="switchTab('debts'); closeNavDrawer()" id="nav-debts" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-hand-holding-dollar w-4 text-center "></i>
+                        <span>Cobros y abonos</span>
                         <span id="reminders-badge" class="hidden ml-auto bg-amber-500 text-white text-[10px] font-black px-1.5 rounded-full" title="Recordatorios de cobro para hoy">0</span>
                     </button>
-                    <button onclick="openCashClose()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-emerald-700 bg-emerald-50 hover:bg-emerald-100">
-                        <i class="fa-solid fa-cash-register w-4 text-center"></i>
-                        <span>Cierre de Caja del Día</span>
+                    </div>
+                    <button onclick="toggleNavGroup('inv')" class="nav-group w-full flex items-center justify-between px-3.5 pt-3 pb-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400"><span>Inventario</span><i id="navg-ico-inv" class="fa-solid fa-chevron-down text-[9px]"></i></button>
+                    <div id="navg-inv" class="space-y-1">
+                    <button onclick="switchTab('inventory'); closeNavDrawer()" id="nav-inventory" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-boxes-stacked w-4 text-center "></i>
+                        <span>Perfumes e inventario</span>
                     </button>
-                    <p class="nav-group px-3.5 pt-3 pb-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Inventario</p>
-                    <button onclick="switchTab('inventory')" id="nav-inventory" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-boxes-stacked w-4 text-center"></i>
-                        <span>Catálogo & Inventario</span>
-                    </button>
-                    <button onclick="switchTab('wholesale')" id="nav-wholesale" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                    <button onclick="switchTab('wholesale'); closeNavDrawer()" id="nav-wholesale" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
                         <i class="fa-solid fa-box-open w-4 text-center text-amber-500"></i>
-                        <span>Módulo Por Mayor</span>
+                        <span>Por mayor</span>
                     </button>
-                    <button onclick="switchTab('pedidos')" id="nav-pedidos" class="admin-only hidden nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-cart-flatbed w-4 text-center"></i>
-                        <span>Pedidos a Proveedores</span>
+                    <button onclick="switchTab('pedidos'); closeNavDrawer()" id="nav-pedidos" class="admin-only hidden nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-cart-flatbed w-4 text-center "></i>
+                        <span>Pedidos a proveedores</span>
                     </button>
-                    <p class="nav-group px-3.5 pt-3 pb-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Dinero</p>
-                    <button onclick="switchTab('mes-actual')" id="nav-mes-actual" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-calendar-day w-4 text-center"></i>
-                        <span>Mes Actual</span>
+                    <button onclick="closeNavDrawer(); openSuppliersPanel()" class="admin-only hidden tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">🤝</span><span>Mis proveedores</span></button>
+                    <button onclick="closeNavDrawer(); switchTab('inventory'); openSeasonPanel()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">📅</span><span>Fechas fuertes</span></button>
+                    <button onclick="closeNavDrawer(); switchTab('inventory'); openPriceListPanel()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">📄</span><span>Lista de precios</span></button>
+                    <button onclick="closeNavDrawer(); switchTab('inventory'); openLabelsPanel()" class="admin-only hidden tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">🏷️</span><span>Etiquetas</span></button>
+                    <button onclick="closeNavDrawer(); switchTab('inventory'); openSampleModal()" class="admin-only hidden tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">🎁</span><span>Tester / muestra</span></button>
+                    </div>
+                    <button onclick="toggleNavGroup('dinero')" class="nav-group w-full flex items-center justify-between px-3.5 pt-3 pb-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400"><span>Dinero</span><i id="navg-ico-dinero" class="fa-solid fa-chevron-down text-[9px]"></i></button>
+                    <div id="navg-dinero" class="space-y-1">
+                    <button onclick="closeNavDrawer(); openAccountsPanel()" class="admin-only hidden tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">🏦</span><span>Mis cuentas</span></button>
+                    <button onclick="closeNavDrawer(); openTransitPanel()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">💸</span><span>Dinero en camino</span></button>
+                    <button onclick="closeNavDrawer(); openCashClose()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">🧮</span><span>Cierre de caja del día</span></button>
+                    <button onclick="switchTab('accounting'); closeNavDrawer()" id="nav-accounting" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-wallet w-4 text-center "></i>
+                        <span>Gastos y ajustes</span>
                     </button>
-                    <button onclick="switchTab('historico-completo')" id="nav-historico-completo" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-clock-rotate-left w-4 text-center"></i>
-                        <span>Histórico Completo</span>
-                    </button>
-                    <button onclick="switchTab('ganancias-mes')" id="nav-ganancias-mes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-chart-column w-4 text-center"></i>
-                        <span>Ganancias Mes a Mes</span>
-                    </button>
-                    <button onclick="switchTab('payables')" id="nav-payables" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-file-invoice-dollar w-4 text-center"></i>
-                        <span>Facturas x Pagar (Prov.)</span>
+                    <button onclick="switchTab('payables'); closeNavDrawer()" id="nav-payables" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-file-invoice-dollar w-4 text-center "></i>
+                        <span>Facturas de proveedores</span>
                         <span id="due-badge" class="hidden ml-auto bg-rose-500 text-white text-[10px] font-black px-1.5 rounded-full" title="Facturas vencidas o por vencer">0</span>
                     </button>
-                    <button onclick="switchTab('accounting')" id="nav-accounting" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-wallet w-4 text-center"></i>
-                        <span>Gastos Operativos</span>
+                    <button onclick="switchTab('mes-actual'); closeNavDrawer()" id="nav-mes-actual" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-calendar-day w-4 text-center "></i>
+                        <span>Reporte del mes</span>
                     </button>
-                    <p class="nav-group px-3.5 pt-3 pb-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Equipo</p>
-                    <button onclick="switchTab('equipo')" id="nav-equipo" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-users w-4 text-center"></i>
-                        <span>Vendedores y Comisiones</span>
+                    <button onclick="switchTab('ganancias-mes'); closeNavDrawer()" id="nav-ganancias-mes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-chart-column w-4 text-center "></i>
+                        <span>Ganancias mes a mes</span>
                     </button>
+                    <button onclick="switchTab('historico-completo'); closeNavDrawer()" id="nav-historico-completo" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-clock-rotate-left w-4 text-center "></i>
+                        <span>Histórico completo</span>
+                    </button>
+                    <button onclick="closeNavDrawer(); exportForAccountant()" class="admin-only hidden tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">📒</span><span>Informe para el contador</span></button>
+                    </div>
+                    <button onclick="toggleNavGroup('equipo')" class="nav-group w-full flex items-center justify-between px-3.5 pt-3 pb-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400"><span>Equipo y ajustes</span><i id="navg-ico-equipo" class="fa-solid fa-chevron-down text-[9px]"></i></button>
+                    <div id="navg-equipo" class="space-y-1">
+                    <button onclick="switchTab('equipo'); closeNavDrawer()" id="nav-equipo" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-users w-4 text-center "></i>
+                        <span>Vendedores y comisiones</span>
+                    </button>
+                    <button onclick="closeNavDrawer(); openAuditPanel()" class="admin-only hidden tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">🕵️</span><span>Historial de cambios</span></button>
+                    <button onclick="closeNavDrawer(); switchTab('web-orders'); openPushPanel()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">🔔</span><span>Avisos al celular</span></button>
+                    <button onclick="closeNavDrawer(); switchTab('equipo')" class="admin-only hidden tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">💾</span><span>Copia de seguridad y nube</span></button>
+                    <button onclick="toggleSisTheme()" id="sis-theme-btn" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">🌙</span><span>Modo oscuro</span></button>
+                    </div>
                 </nav>
             </div>
             <div class="p-3 border-t border-slate-100 bg-slate-50/50">
@@ -191,9 +241,17 @@
             </div>
         </aside>
 
+        <nav id="bottom-nav" class="md:hidden no-print fixed bottom-0 inset-x-0 z-[60] bg-white border-t border-slate-200 grid grid-cols-5 text-[10px] font-bold text-slate-500" style="padding-bottom:env(safe-area-inset-bottom)">
+            <button onclick="switchTab('dashboard')" data-bn="dashboard" class="bn-btn py-2 flex flex-col items-center gap-0.5"><span class="text-lg leading-none">🏠</span>Inicio</button>
+            <button onclick="switchTab('pos')" data-bn="pos" class="bn-btn py-2 flex flex-col items-center gap-0.5"><span class="text-lg leading-none">🧾</span>Facturar</button>
+            <button onclick="switchTab('inventory')" data-bn="inventory" class="bn-btn py-2 flex flex-col items-center gap-0.5"><span class="text-lg leading-none">📦</span>Inventario</button>
+            <button onclick="switchTab('web-orders')" data-bn="web-orders" class="bn-btn py-2 flex flex-col items-center gap-0.5 relative"><span class="text-lg leading-none">🌐</span>Pedidos<span id="bn-web-badge" class="hidden absolute top-1 right-[22%] bg-rose-500 text-white text-[9px] font-black px-1 rounded-full">0</span></button>
+            <button onclick="openNavDrawer()" class="py-2 flex flex-col items-center gap-0.5"><span class="text-lg leading-none">☰</span>Más</button>
+        </nav>
+
         <!-- ÁREA PRINCIPAL CON SCROLL INDEPENDIENTE -->
         <main class="flex-1 flex flex-col h-screen overflow-y-auto bg-slate-50 pb-32">
-            <div id="toast" class="fixed top-5 right-5 z-50 transform transition-all duration-300 translate-y-[-100px] opacity-0 pointer-events-none">
+            <div id="toast" class="fixed left-4 right-4 bottom-24 md:left-auto md:bottom-auto md:top-5 md:right-5 z-[90] transform transition-all duration-300 translate-y-[-100px] opacity-0 pointer-events-none">
                 <div id="toast-content" class="bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-800">
                     <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
                     <span id="toast-message" class="text-xs font-bold">Operación exitosa</span>
@@ -201,16 +259,19 @@
             </div>
             <div class="p-4 md:p-8 flex-1 space-y-6">
                 <div id="gsearch-wrap" class="sticky top-0 z-40 -mx-4 md:-mx-8 -mt-4 md:-mt-8 px-4 md:px-8 py-2.5 bg-slate-50/90 backdrop-blur border-b border-slate-200/60">
-                    <div class="relative max-w-2xl">
+                    <div class="flex items-center gap-2 max-w-2xl">
+                    <button onclick="openNavDrawer()" class="md:hidden shrink-0 w-11 h-11 rounded-2xl bg-slate-900 text-white text-lg" aria-label="Menú">☰</button>
+                    <div class="relative flex-1">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                        <input id="gsearch" type="search" autocomplete="off" oninput="renderGSearch()" onfocus="renderGSearch()" placeholder="Buscar cliente, factura o perfume…  (tecla /)" class="w-full pl-10 pr-24 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <input id="gsearch" type="search" autocomplete="off" oninput="renderGSearch()" onfocus="renderGSearch()" placeholder="Buscar perfume, cliente, factura o sección…" class="w-full pl-10 pr-24 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
                         <button onclick="openScanner('pos')" class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-xl" title="Escanear código de barras"><i class="fa-solid fa-barcode"></i> Escanear</button>
                         <div id="gsearch-results" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-2xl max-h-[70vh] overflow-y-auto z-50"></div>
                     </div>
+                    </div>
                 </div>
 
-                <!-- CONFIGURACIÓN DE FIREBASE (MODO ADMIN) -->
-                <div class="admin-only hidden bg-white border border-purple-200 rounded-3xl p-5 shadow-sm space-y-3">
+                <!-- CONFIGURACIÓN DE FIREBASE (MODO ADMIN): ahora solo se ve en "Equipo y ajustes" para no estorbar -->
+                <div id="fb-config-card" class="admin-only hidden bg-white border border-purple-200 rounded-3xl p-5 shadow-sm space-y-3">
                     <div class="flex justify-between items-center border-b pb-2">
                         <h3 class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
                             <i class="fa-solid fa-fire text-amber-500"></i> Conexión a Nube Firebase (Tiempo Real)
@@ -726,6 +787,7 @@
                                         <span id="pos-total" class="text-2xl font-black text-emerald-600">$0</span>
                                     </div>
                                     <p id="pos-margin-note"></p>
+                                    <button onclick="openQuickSell()" class="w-full bg-slate-900 hover:bg-black text-white font-bold py-2.5 rounded-xl text-xs">⚡ Venta rápida (modo celular)</button>
                                     <button onclick="processSale('confirm_only')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl text-xs transition shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2">
                                         <i class="fa-solid fa-circle-check text-base"></i> VENDIDO / CONFIRMAR VENTA
                                     </button>
@@ -733,6 +795,8 @@
                                         <button onclick="previewSaleDraft('invoice')" class="bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
                                             <i class="fa-solid fa-print"></i> Ver/Imprimir Factura
                                         </button>
+                                        <button onclick="saveQuoteFromCart()" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">📝 Guardar cotización</button>
+                                        <button onclick="openQuotesPanel()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">📋 Cotizaciones <span id="quotes-count" class="text-[10px] bg-sky-600 text-white rounded-full px-1.5 hidden"></span></button>
                                         <button onclick="previewSaleDraft('label')" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
                                             <i class="fa-solid fa-truck-fast"></i> Guía Fragatta
                                         </button>
@@ -867,6 +931,8 @@
                                 <i class="fa-solid fa-file-excel"></i> Importar Excel
                             </button>
                             <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" onchange="importExcelCatalog(event)" class="hidden">
+                            <button onclick="openLabelsPanel()" class="admin-only hidden bg-slate-900 hover:bg-black text-white px-3.5 py-2.5 rounded-xl font-bold text-xs transition flex items-center gap-2">🏷️ Etiquetas</button>
+                            <button onclick="openSampleModal()" class="admin-only hidden bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs transition flex items-center gap-2">🎁 Tester / muestra</button>
                             <button onclick="openLossModal()" class="admin-only hidden bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs transition flex items-center gap-2 shadow-md shadow-rose-600/20">
                                 <i class="fa-solid fa-heart-crack"></i> Registrar Pérdida
                             </button>
@@ -907,7 +973,7 @@
                     <details class="admin-only hidden bg-white border border-rose-200 rounded-3xl shadow-sm">
                         <summary class="cursor-pointer p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
                             <span class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-heart-crack text-rose-500"></i> Pérdidas de stock</span>
-                            <span class="text-[11px] font-bold text-slate-500">Este mes: <span id="losses-month" class="text-rose-600 font-black">$0</span> · Total: <span id="losses-all" class="text-rose-600 font-black">$0</span></span>
+                            <span class="text-[11px] font-bold text-slate-500">🎁 Testers y muestras este mes: <span id="losses-mkt" class="text-purple-700 font-black">$0</span> · Pérdidas este mes: <span id="losses-month" class="text-rose-600 font-black">$0</span> · Total: <span id="losses-all" class="text-rose-600 font-black">$0</span></span>
                         </summary>
                         <div class="px-4 pb-4 sm:px-5 sm:pb-5 space-y-2">
                             <p class="text-[11px] text-slate-500">Productos dañados, perdidos o usados como tester. Se descuentan del stock al costo real. No sacan dinero de la caja, pero sí aparecen en el reporte del contador.</p>
@@ -1008,6 +1074,8 @@
                                     <option value="30" selected>Últimos 30 días</option>
                                     <option value="60">Últimos 60 días</option>
                                 </select>
+                                <button onclick="openPriceListPanel()" class="bg-slate-900 hover:bg-black text-white px-3 py-2 rounded-xl font-bold text-xs">📄 Lista de precios</button>
+                                <button onclick="openSeasonPanel()" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-xl font-bold text-xs">📅 Fechas fuertes</button>
                                 <button onclick="sendRadarOrder()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-xl font-bold text-xs"><i class="fa-brands fa-whatsapp"></i> Lista para el proveedor</button>
                             </div>
                         </div>
@@ -1270,6 +1338,7 @@
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <button onclick="newOrder()" class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-md"><i class="fa-solid fa-plus"></i> Nuevo pedido</button>
+                            <button onclick="openSuppliersPanel()" class="bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-md">🤝 Mis proveedores</button>
                             <button onclick="addSuggestedToOrder()" class="bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-md"><i class="fa-solid fa-wand-magic-sparkles"></i> Agregar sugeridos</button>
                             <button onclick="exportOrderSim()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-md"><i class="fa-solid fa-file-excel"></i> Exportar a Excel</button>
                         </div>
@@ -1360,6 +1429,7 @@
                             <h2 class="text-2xl font-black text-slate-900 tracking-tight">Pedidos de la Página Web</h2>
                             <p class="text-xs text-slate-500">Cada pedido que hacen en la tienda llega aquí con su número. Confirma la disponibilidad, marca si ya pagó y pásalo a venta: se descuenta el stock y se aplica la comisión del método de pago.</p>
                         </div>
+                        <button onclick="openPushPanel()" class="bg-slate-900 hover:bg-black text-white px-3 py-2 rounded-xl font-bold text-xs">🔔 Avisos al celular</button>
                         <select id="web-orders-filter" onchange="renderWebOrders()" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700">
                             <option value="open">Pendientes</option><option value="all">Todos</option>
                         </select>
@@ -1481,7 +1551,7 @@
                             </div>
                             <p class="text-[11px] text-slate-500">Lo que te cobra cada plataforma (Wompi, Bold, etc.). Se descuenta solo para ti como un gasto automático: <strong>el cliente no lo ve en la factura</strong>. Revisa en tu contrato las tarifas exactas.</p>
                             <div class="overflow-x-auto"><table class="w-full text-left text-xs whitespace-nowrap">
-                                <thead class="text-[10px] uppercase text-slate-500"><tr><th class="p-2">Método</th><th class="p-2">%</th><th class="p-2">Fijo</th><th class="p-2 text-center">+IVA</th><th class="p-2">Ejemplo</th><th></th></tr></thead>
+                                <thead class="text-[10px] uppercase text-slate-500"><tr><th class="p-2">Método</th><th class="p-2">%</th><th class="p-2">Fijo</th><th class="p-2 text-center">+IVA</th><th class="p-2 text-center" title="La plata no entra de una vez a tu cuenta (Wompi, transportadoras, Bold...)">Llega después</th><th class="p-2">Ejemplo</th><th></th></tr></thead>
                                 <tbody id="pay-methods-config"></tbody>
                             </table></div>
                         </div>
@@ -2039,8 +2109,9 @@
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div><label class="block mb-1">Cantidad</label><input type="number" id="loss-qty" min="1" value="1" required oninput="updateLossPreview()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"></div>
-                    <div><label class="block mb-1">Motivo</label><select id="loss-reason" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"><option>Daño / rotura</option><option>Vencido / dañado</option><option>Robo / faltante</option><option>Muestra / tester</option><option>Otro</option></select></div>
+                    <div><label class="block mb-1">Motivo</label><select id="loss-reason" onchange="updateLossPreview()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"><option>Daño / rotura</option><option>Vencido / dañado</option><option>Robo / faltante</option><option>🧪 Tester (frasco para probar)</option><option>🎁 Muestra / decant regalado</option><option>📣 Regalo / publicidad</option><option>Otro</option></select></div>
                 </div>
+                <div id="loss-unit-box" class="hidden"><label class="block mb-1">¿En qué?</label><select id="loss-unit" onchange="updateLossPreview()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"><option value="u">Frascos completos (unidades)</option><option value="ml">Mililitros (decant sacado de un frasco abierto)</option></select></div>
                 <div><label class="block mb-1">Observaciones (opcional)</label><input type="text" id="loss-notes" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"></div>
                 <p id="loss-preview" class="text-[11px] text-slate-600"></p>
                 <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-black text-xs">Registrar y descontar del stock</button>
@@ -3139,6 +3210,22 @@
             const lossRows = losses.filter(l => inPeriod(new Date(l.rawDate))).map(l => ({ 'Fecha': l.date, 'SKU': l.sku, 'Producto': l.name, 'Cantidad': l.qty, 'Costo Unit.': Math.round(l.unitCost), 'Valor Pérdida': Math.round(l.total), 'Motivo': l.reason, 'Observaciones': l.notes || '' }));
             if (lossRows.length) lossRows.push({ 'Fecha': '', 'SKU': '', 'Producto': 'TOTAL PÉRDIDAS', 'Cantidad': lossRows.reduce((a, r) => a + r['Cantidad'], 0), 'Costo Unit.': '', 'Valor Pérdida': lossRows.reduce((a, r) => a + r['Valor Pérdida'], 0), 'Motivo': '', 'Observaciones': '' });
             XLSX.utils.book_append_sheet(wb, makeSheet(lossRows), 'Perdidas_Stock');
+            // ---------- Para el contador: por dónde entró la plata, comisiones, traslados y saldos ----------
+            try {
+                const mim = moneyInByMethod(isAll ? '' : targetKey);
+                const medRows = Object.keys(mim).map(k => ({ 'Medio de pago': payMethodName(k), 'Entró': r0(mim[k].in), 'Comisiones plataforma': r0(mim[k].fees), 'Devoluciones': r0(mim[k].refunds || 0), 'Neto': r0(mim[k].in - mim[k].fees - (mim[k].refunds || 0)), 'Llega después': isDelayedMethod(k) ? 'Sí' : 'No' }));
+                if (medRows.length) medRows.push({ 'Medio de pago': 'TOTAL', 'Entró': medRows.reduce((a, r) => a + r['Entró'], 0), 'Comisiones plataforma': medRows.reduce((a, r) => a + r['Comisiones plataforma'], 0), 'Devoluciones': medRows.reduce((a, r) => a + r['Devoluciones'], 0), 'Neto': medRows.reduce((a, r) => a + r['Neto'], 0), 'Llega después': '' });
+                XLSX.utils.book_append_sheet(wb, makeSheet(medRows), 'Ingresos_por_Medio');
+                const feeRows = expenses.filter(e => e.auto === 'fee' && inPeriod(parseEsDate(e.date))).map(e => ({ 'Fecha': e.date, 'Medio': payMethodName(e.method), 'Detalle': e.desc, 'Comisión': r0(num(e.amount)) }));
+                XLSX.utils.book_append_sheet(wb, makeSheet(feeRows), 'Comisiones');
+                const mvRows = cashMoves.filter(m => inPeriod(new Date(m.date + 'T12:00:00'))).map(m => ({ 'Fecha': m.date, 'Tipo': m.type === 'transfer' ? 'Traslado' : m.type === 'in' ? 'Entrada (aporte)' : 'Salida', 'Sale de': m.from ? payMethodName(m.from) : '', 'Entra a': m.to ? payMethodName(m.to) : '', 'Valor': r0(num(m.amount)), 'Nota': m.note || '', 'Registró': m.by || '' }));
+                XLSX.utils.book_append_sheet(wb, makeSheet(mvRows), 'Traslados_Cuentas');
+                const setRows = [...sales, ...debts].filter(x => x.settledAt && inPeriod(new Date(x.settledAt))).map(x => ({ 'Fecha entró': new Date(x.settledAt).toLocaleDateString('es-CO'), 'Factura': x.saleId || x.id, 'De': payMethodName(x.paymentMethod), 'Entró a': payMethodName(x.settledTo), 'Valor neto': r0(num(x.settledNet)) }));
+                XLSX.utils.book_append_sheet(wb, makeSheet(setRows), 'Wompi_y_Transport');
+                const balRows = accountBalances().map(b => ({ 'Cuenta': b.name, 'Tipo': b.personal ? 'Personal' : 'Negocio', 'Saldo hoy': r0(b.balance), 'Saldo inicial': b.opening ? r0(num(b.opening.amount)) : '', 'Desde': b.opening ? new Date(b.opening.at).toLocaleDateString('es-CO') : '' }));
+                try { balRows.push({ 'Cuenta': 'Dinero en camino (Wompi, transportadoras)', 'Tipo': 'Por recibir', 'Saldo hoy': r0(transitTotals().amount), 'Saldo inicial': '', 'Desde': '' }); } catch (err) {}
+                XLSX.utils.book_append_sheet(wb, makeSheet(balRows), 'Saldos_Cuentas');
+            } catch (err) { console.warn('hojas contador', err); }
             const fileTag = isAll ? 'Historico_Completo' : targetKey;
             XLSX.writeFile(wb, `Reporte_Contable_Fragatta_${fileTag}.xlsx`);
             showToast('Reporte contable detallado descargado');
@@ -4040,7 +4127,9 @@
         }
 
         function computeTopSellers(periodDays) {
-            const since = periodDays === 'ALL' ? 0 : Date.now() - (parseInt(periodDays) || 90) * 86400000;
+            const range = (periodDays && typeof periodDays === 'object') ? periodDays : null;
+            const since = range ? range.from : (periodDays === 'ALL' ? 0 : Date.now() - (parseInt(periodDays) || 90) * 86400000);
+            const until = range ? range.to : Infinity;
             const map = {};
             const add = (itemId, name, qty, revenue, cost, viaCombo) => {
                 const base = resolveBaseProduct(itemId, name);
@@ -4053,7 +4142,7 @@
             };
             sales.forEach(s => {
                 const d = new Date(s.rawDate || 0);
-                if (isNaN(d) || d.getTime() < since) return;
+                if (isNaN(d) || d.getTime() < since || d.getTime() >= until) return;
                 if (!Array.isArray(s.items)) return;
                 s.items.forEach(item => {
                     const qty = parseInt(item.qty) || 0;
@@ -4079,7 +4168,7 @@
                     }
                 });
             });
-            let days = periodDays === 'ALL' ? 0 : (parseInt(periodDays) || 90);
+            let days = range ? Math.max(1, Math.round((range.to - range.from) / 86400000)) : (periodDays === 'ALL' ? 0 : (parseInt(periodDays) || 90));
             if (periodDays === 'ALL') {
                 const first = sales.reduce((min, s) => { const t = new Date(s.rawDate || 0).getTime(); return (t > 0 && t < min) ? t : min; }, Date.now());
                 days = Math.max(1, Math.ceil((Date.now() - first) / 86400000));
@@ -4788,6 +4877,8 @@
                             <span class="font-black px-2 py-0.5 rounded-full ${tag}">${x.days} días</span>
                             <span class="font-black text-rose-600">$${Math.round(x.pend).toLocaleString('es-CO')}</span>
                             ${waPhone.length >= 10 ? `<a href="${waLink(waPhone, decodeURIComponent(msg))}" target="_blank" rel="noopener" class="px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold rounded-lg" title="Cobrar por WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
+                            <button onclick="createWompiLink('sale', '${x.s.id}')" class="px-2.5 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold rounded-lg" title="Enviar link de pago Wompi">💳</button>
+                            ${(x.s.wompiLinks || []).length ? `<button onclick="checkWompiPayment('sale', '${x.s.id}')" class="px-2.5 py-1 bg-white border border-indigo-300 text-indigo-700 font-bold rounded-lg" title="¿Ya pagó por Wompi?">🔎</button>` : ''}
                             <button onclick="openDebtModal('${x.s.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg">+ Abonar</button>
                         </div>
                     </div>`;
@@ -5655,7 +5746,7 @@
         function updatePayMethod(id, field, val) {
             const list = paymentMethods.map(m => ({ ...m }));
             const m = list.find(x => x.id === id); if (!m) return;
-            if (field === 'iva') m.iva = !!val; else if (field === 'name') m.name = String(val || '').trim() || m.name; else m[field] = Math.max(0, parseFloat(val) || 0);
+            if (field === 'iva' || field === 'delayed') m[field] = !!val; else if (field === 'name') m.name = String(val || '').trim() || m.name; else m[field] = Math.max(0, parseFloat(val) || 0);
             savePayMethods(list);
         }
 
@@ -5708,6 +5799,7 @@
                     <td class="p-2"><input type="number" step="0.01" min="0" value="${m.pct}" onchange="updatePayMethod('${m.id}','pct',this.value)" class="w-16 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-right font-bold"> %</td>
                     <td class="p-2">+ $<input type="number" min="0" value="${m.fixed}" onchange="updatePayMethod('${m.id}','fixed',this.value)" class="w-20 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-right font-bold"></td>
                     <td class="p-2 text-center"><input type="checkbox" ${m.iva ? 'checked' : ''} onchange="updatePayMethod('${m.id}','iva',this.checked)"></td>
+                    <td class="p-2 text-center"><input type="checkbox" ${isDelayedMethod(m.id) ? 'checked' : ''} onchange="updatePayMethod('${m.id}','delayed',this.checked)" title="Marca si esta plata tarda en entrar a tu cuenta"></td>
                     <td class="p-2 text-[10px] text-slate-500">${paymentFee(100000, m.id) ? `En $100.000 te quitan ${moneySigned(paymentFee(100000, m.id))}` : 'Sin comisión'}</td>
                     <td class="p-2 text-center">${m.id === 'efectivo' ? '' : `<button onclick="removePayMethod('${m.id}')" class="text-rose-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button>`}</td>
                 </tr>`).join('');
@@ -6369,9 +6461,27 @@
         const WEB_ORDER_STATUS = { POR_CONFIRMAR: ['Por confirmar', 'bg-amber-100 text-amber-800'], CONFIRMADO: ['Confirmado', 'bg-sky-100 text-sky-800'], VENDIDO: ['Vendido en el POS', 'bg-emerald-100 text-emerald-800'], CANCELADO: ['Cancelado', 'bg-slate-200 text-slate-600'] };
         const WEB_PAY_MAP = { wompi: 'wompi', cod: 'contraentrega', transfer: 'bancolombia' };
 
+        // Tiquete que ve el cliente (tiquete.html): solo se actualiza el estado y la guía, nunca los productos ni el total
+        function updateOrderTicket(o, data) {
+            if (!o || !o.ticketToken || !isFirebaseConnected || !db) return;
+            db.collection('order_tickets').doc(String(o.ticketToken)).set({ ...data, updatedAt: new Date().toISOString() }, { merge: true }).catch(err => console.warn('tiquete', err));
+        }
+        function applyDeliveredTickets(got) {
+            let changed = false;
+            (typeof webOrders !== 'undefined' ? webOrders : []).forEach(o => {
+                const at = o.ticketToken && got[o.ticketToken]; if (!at || o.deliveredAt) return;
+                o.deliveredAt = at; changed = true;
+                if (isFirebaseConnected && db) db.collection('web_orders').doc(String(o.id)).set({ deliveredAt: at }, { merge: true });
+                const s = sales.find(x => x.webOrderId === o.id);
+                if (s && !s.deliveredAt) { s.deliveredAt = at; if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ deliveredAt: at }, { merge: true }); }
+            });
+            if (changed) { saveDataLocalOnly(); try { renderWebOrders(); } catch (err) {} }
+        }
+        function ticketUrl(o) { return o && o.ticketToken ? new URL('tiquete.html?t=' + o.ticketToken, location.href).href : ''; }
         function markWebOrder(id, data) {
             const o = webOrders.find(x => x.id === id); if (o) Object.assign(o, data);
             if (isFirebaseConnected && db) db.collection("web_orders").doc(String(id)).set({ ...data, updatedAt: new Date().toISOString() }, { merge: true });
+            if (o && data.status) updateOrderTicket(o, { status: data.status });
             renderWebOrders();
         }
 
@@ -6414,6 +6524,10 @@
                     ${o.status !== 'VENDIDO' && o.status !== 'CANCELADO' ? `<div class="flex flex-wrap gap-2 justify-end">
                         ${o.status === 'POR_CONFIRMAR' ? `<button onclick="markWebOrder('${o.id}', { status: 'CONFIRMADO' })" class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-1.5 rounded-lg font-bold text-[11px]"><i class="fa-solid fa-check"></i> Confirmar disponibilidad</button>` : ''}
                         <a href="${waLink(c.phone, `Hola ${c.name || ''}, te escribimos de Fragatta Parfums por tu pedido #${o.number || ''}.`)}" target="_blank" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold text-[11px]"><i class="fa-brands fa-whatsapp"></i> Escribir</a>
+ ${o.status !== 'VENDIDO' && o.status !== 'CANCELADO' && !o.paid ? `<button onclick="createWompiLink('web', '${o.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg font-bold text-[11px]">💳 Link Wompi</button>` : ''}
+                        ${(o.wompiLinks || []).length ? `<button onclick="checkWompiPayment('web', '${o.id}')" class="bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-lg font-bold text-[11px]">${o.wompiPaid ? '✅ Pagó con Wompi' : '🔎 ¿Ya pagó?'}</button>` : ''}
+                        ${o.deliveredAt ? `<span class="bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-lg font-bold text-[11px]">✅ Le llegó (${new Date(o.deliveredAt).toLocaleDateString('es-CO')})</span>` : ''}
+                        ${o.ticketToken ? `<a href="${ticketUrl(o)}" target="_blank" class="bg-slate-900 hover:bg-black text-white px-3 py-1.5 rounded-lg font-bold text-[11px]">🧾 Tiquete</a>` : ''}
                         <button onclick="webOrderToSale('${o.id}')" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-lg font-bold text-[11px]"><i class="fa-solid fa-cash-register"></i> Pasar a venta</button>
                         <button onclick="if(confirm('¿Cancelar este pedido?')) markWebOrder('${o.id}', { status: 'CANCELADO' })" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg font-bold text-[11px]">Cancelar</button>
                     </div>` : ''}
@@ -7030,12 +7144,41 @@
             }, err => console.warn('cash_closings', err)));
             firebaseUnsubs.push(db.collection("settings").doc("app_config").onSnapshot(doc => {
                 const d = doc.exists ? (doc.data() || {}) : {};
+                workerUrl = String(d.enviaUrl || '');
                 if (d.freeShippingMinItems !== undefined && !isNaN(Number(d.freeShippingMinItems))) { freeShipMinItems = Math.max(0, parseInt(d.freeShippingMinItems) || 0); try { renderCart(); } catch (err) {} }
             }, err => console.warn('settings', err)));
             firebaseUnsubs.push(db.collection("admin_config").doc("business").onSnapshot(doc => {
                 if (doc.exists) { bizContact = { ...bizContact, ...(doc.data() || {}) }; try { localStorage.setItem('fragatta_biz', JSON.stringify(bizContact)); } catch (err) {} }
                 renderBizContact();
             }, err => console.warn('business', err)));
+            try {
+                const ac = db.collection("audit_log");
+                firebaseUnsubs.push((typeof ac.orderBy === 'function' ? ac.orderBy('at', 'desc').limit(300) : ac).onSnapshot(snap => {
+                    const list = []; snap.forEach(d => list.push({ ...d.data(), id: d.id }));
+                    list.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+                    if (list.length) { auditLog = list.slice(0, 300); try { localStorage.setItem('fragatta_audit', JSON.stringify(auditLog)); } catch (err) {} }
+                    if (!document.getElementById('audit-modal')?.classList.contains('hidden')) try { renderAuditPanel(); } catch (err) {}
+                }, err => console.warn('audit_log', err)));
+            } catch (err) { console.warn('audit_log', err); }
+            // Clientes que confirmaron "Ya me llegó" en su tiquete
+            try {
+                const tq = db.collection('order_tickets');
+                firebaseUnsubs.push((typeof tq.where === 'function' ? tq.where('status', '==', 'ENTREGADO') : tq).onSnapshot(snap => {
+                    const got = {}; snap.forEach(d => { const x = d.data() || {}; if (x.status === 'ENTREGADO') got[d.id] = x.deliveredAt || new Date().toISOString(); });
+                    applyDeliveredTickets(got);
+                }, err => console.warn('order_tickets', err)));
+            } catch (err) { console.warn('order_tickets', err); }
+            firebaseUnsubs.push(db.collection("quotes").onSnapshot(snap => {
+                const list = []; snap.forEach(d => list.push({ ...d.data(), id: d.id }));
+                if (list.length || !quotes.length) quotes = list;
+                try { localStorage.setItem('fragatta_quotes', JSON.stringify(quotes)); } catch (err) {}
+                updateQuotesCount();
+                if (!document.getElementById('quotes-modal')?.classList.contains('hidden')) try { renderQuotesPanel(); } catch (err) {}
+            }, err => console.warn('quotes', err)));
+            firebaseUnsubs.push(db.collection("admin_config").doc("accounts").onSnapshot(doc => {
+                if (doc.exists) { accountsCfg = { opening: {}, personal: [], ...(doc.data() || {}) }; try { localStorage.setItem('fragatta_accounts', JSON.stringify(accountsCfg)); } catch (err) {} }
+                if (!document.getElementById('accounts-modal')?.classList.contains('hidden')) try { renderAccountsPanel(); } catch (err) {}
+            }, err => console.warn('accounts', err)));
             firebaseUnsubs.push(db.collection("admin_config").doc("payments").onSnapshot(doc => {
                 const m = doc.exists ? (doc.data() || {}).methods : null;
                 if (Array.isArray(m) && m.length) { paymentMethods = m; try { localStorage.setItem('fragatta_pay_methods', JSON.stringify(m)); } catch (err) {} }
@@ -7309,28 +7452,39 @@
         try { cashClosings = JSON.parse(localStorage.getItem('fragatta_closings') || '[]') || []; } catch (err) { cashClosings = []; }
         function dayKey(d) { return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; }
 
+        // Hora exacta de un registro: los ids llevan la hora en milisegundos (ABO-, EXP-, WIT-...); si no, la fecha guardada
+        function exactTime(x) { const d = parseEsDateTime(x && x.date); const m = String(x && x.id || '').match(/(\d{13})/); if (m && d) { const t = new Date(+m[1]); if (!isNaN(t) && dayKey(t) === dayKey(d)) return t; } return d; }
+        function moveTime(mv) { const c = mv.createdAt ? new Date(mv.createdAt) : null; return c && !isNaN(c) && dayKey(c) === mv.date ? c : new Date(mv.date + 'T12:00:00'); }
         function dayMovesByMethod(key) {
             const map = {};
+            const hit = d => typeof key === 'function' ? (!!d && !isNaN(d) && key(d)) : dayKey(d) === key;
             const row = k => (map[k || 'sin'] = map[k || 'sin'] || { in: 0, fees: 0, out: 0, refunds: 0, detail: [] });
             const debtBySale = {};
             debts.forEach(d => { if (d.saleId && d.saleId !== 'Gral' && d.saleId !== 'General') debtBySale[d.saleId] = (debtBySale[d.saleId] || 0) + (parseFloat(d.amount) || 0); });
             sales.forEach(s => {
                 const initial = saleCashPaid(s) + (parseFloat(s.favorOut) || 0) + (parseFloat(s.refundOut) || 0) - (parseFloat(s.favorIn) || 0) - (debtBySale[s.id] || 0);
-                if (initial > 0.5 && dayKey(new Date(s.rawDate || 0)) === key) { const r = row(s.paymentMethod); r.in += initial; r.detail.push(`+ Venta ${s.id} ${moneySigned(initial)}`); }
-                (s.returns || []).forEach(rt => { if (rt.refund > 0 && dayKey(new Date(rt.rawDate)) === key) { const r = row(rt.refundMethod); r.refunds += rt.refund; r.detail.push(`− Devolución ${s.id} ${moneySigned(rt.refund)}`); } });
+                if (initial > 0.5 && hit(new Date(s.rawDate || 0))) { const r = row(s.paymentMethod); r.in += initial; r.detail.push(`+ Venta ${s.id} ${moneySigned(initial)}`); }
+                (s.returns || []).forEach(rt => { if (rt.refund > 0 && hit(new Date(rt.rawDate))) { const r = row(rt.refundMethod); r.refunds += rt.refund; r.detail.push(`− Devolución ${s.id} ${moneySigned(rt.refund)}`); } });
             });
-            debts.forEach(d => { const amt = parseFloat(d.amount) || 0; if (amt <= 0 || d.applied) return; if (dayKey(parseEsDateTime(d.date)) !== key) return; const r = row(d.paymentMethod); r.in += amt; r.detail.push(`+ Abono ${d.saleId && d.saleId !== 'Gral' ? d.saleId : 'general'} ${moneySigned(amt)}`); });
+            debts.forEach(d => { const amt = parseFloat(d.amount) || 0; if (amt <= 0 || d.applied) return; if (!hit(exactTime(d))) return; const r = row(d.paymentMethod); r.in += amt; r.detail.push(`+ Abono ${d.saleId && d.saleId !== 'Gral' ? d.saleId : 'general'} ${moneySigned(amt)}`); });
             expenses.forEach(e => {
-                const amt = parseFloat(e.amount) || 0; if (amt <= 0 || dayKey(parseEsDateTime(e.date)) !== key) return;
+                const amt = parseFloat(e.amount) || 0; if (amt <= 0 || !hit(exactTime(e))) return;
                 if (e.auto === 'fee') { const r = row(e.method); r.fees += amt; return; }
                 const r = row(e.payMethod); r.out += amt; r.detail.push(`− ${e.desc || 'Gasto'} ${moneySigned(amt)}`);
             });
-            withdrawals.forEach(w => { const amt = parseFloat(w.amount) || 0; if (amt <= 0 || dayKey(parseEsDateTime(w.date)) !== key) return; const r = row(w.payMethod); r.out += amt; r.detail.push(`− Retiro ${w.partner === 'socio2' ? 'Socio 2' : 'Socio 1'} ${moneySigned(amt)}`); });
-            cashMoves.filter(mv => mv.date === key).forEach(mv => {
+            withdrawals.forEach(w => { const amt = parseFloat(w.amount) || 0; if (amt <= 0 || !hit(exactTime(w))) return; const r = row(w.payMethod); r.out += amt; r.detail.push(`− Retiro ${w.partner === 'socio2' ? 'Socio 2' : 'Socio 1'} ${moneySigned(amt)}`); });
+            cashMoves.filter(mv => typeof key === 'function' ? hit(moveTime(mv)) : mv.date === key).forEach(mv => {
                 const amt = parseFloat(mv.amount) || 0; if (amt <= 0) return;
                 const note = mv.note ? ` (${mv.note})` : '';
                 if (mv.type === 'transfer' || mv.type === 'out') { const r = row(mv.from); r.out += amt; r.detail.push(`− ${mv.type === 'transfer' ? 'Pasó a ' + payMethodName(mv.to) : 'Salió dinero'}${note} ${moneySigned(amt)}`); }
                 if (mv.type === 'transfer' || mv.type === 'in') { const r = row(mv.to); r.in += amt; r.detail.push(`+ ${mv.type === 'transfer' ? 'Llegó de ' + payMethodName(mv.from) : 'Entró dinero'}${note} ${moneySigned(amt)}`); }
+            });
+            // Pagos que "llegan después" (Wompi, transportadoras...) cuando entran a una cuenta
+            [...sales, ...debts].forEach(x => {
+                if (!x.settledAt || !x.settledTo) return;
+                const net = parseFloat(x.settledNet) || 0; if (net <= 0 || !hit(new Date(x.settledAt))) return;
+                const src = row(x.paymentMethod); src.out += net; src.detail.push(`− Pasó a ${payMethodName(x.settledTo)} ${moneySigned(net)}`);
+                const dst = row(x.settledTo); dst.in += net; dst.detail.push(`+ Entró de ${payMethodName(x.paymentMethod)} (${x.saleId || x.id}) ${moneySigned(net)}`);
             });
             return map;
         }
@@ -9343,7 +9497,10 @@
         // ===================== PÉRDIDAS DE STOCK =====================
         let losses = [];
         try { losses = JSON.parse(localStorage.getItem('fragatta_losses') || '[]') || []; } catch (err) { losses = []; }
-        const LOSS_REASONS = ['Daño / rotura', 'Vencido / dañado', 'Robo / faltante', 'Muestra / tester', 'Otro'];
+        const LOSS_REASONS = ['Daño / rotura', 'Vencido / dañado', 'Robo / faltante', '🧪 Tester (frasco para probar)', '🎁 Muestra / decant regalado', '📣 Regalo / publicidad', 'Otro'];
+        // Testers, muestras y regalos no son "pérdidas": son inversión en publicidad (se ven aparte)
+        function isMarketingLoss(l) { return l && (l.kind === 'marketing' || /tester|muestra|regalo|publicidad/i.test(String(l.reason || ''))); }
+        function openSampleModal() { openLossModal(); const r = document.getElementById('loss-reason'); if (r) r.value = '🎁 Muestra / decant regalado'; updateLossPreview(); }
 
         function saveLossesLocal() { try { localStorage.setItem('fragatta_losses', JSON.stringify(losses)); } catch (err) {} }
 
@@ -9371,7 +9528,17 @@
             const p = products.find(x => String(x.id) === String(document.getElementById('loss-product')?.value));
             const qty = parseInt(document.getElementById('loss-qty')?.value) || 0;
             if (!p || qty <= 0) { el.innerText = ''; return; }
+            const reason = document.getElementById('loss-reason')?.value || '';
+            const mk = /tester|muestra|regalo|publicidad/i.test(reason);
+            document.getElementById('loss-unit-box')?.classList.toggle('hidden', !/muestra|regalo/i.test(reason));
+            if (!/muestra|regalo/i.test(reason)) { const u = document.getElementById('loss-unit'); if (u) u.value = 'u'; }
+            if (document.getElementById('loss-unit')?.value === 'ml') {
+                const o = stockOwner(p); const bm = bottleMlOf(o); const perMl = parseFloat(o.openMlCost) || ((parseFloat(o.cost) || 0) / bm);
+                el.innerHTML = `Valor a costo: <strong class="text-purple-700">${moneySigned(perMl * qty)}</strong> (${qty} ml). Frasco abierto: ${parseFloat(o.openMl) || 0} ml; si no alcanza, se abre otro frasco.`;
+                return;
+            }
             const stock = parseInt(p.stock) || 0;
+            if (mk) { el.innerHTML = `Valor a costo: <strong class="text-purple-700">${moneySigned(estimateStockCost(p, qty))}</strong> · se cuenta como <b>publicidad</b>, no como pérdida.${qty > stock ? ` <span class="text-amber-600">· Solo hay ${stock} en stock</span>` : ''}`; return; }
             el.innerHTML = `Valor de la pérdida (a costo): <strong class="text-rose-600">${moneySigned(estimateStockCost(p, qty))}</strong>${qty > stock ? ` <span class="text-amber-600">· Solo hay ${stock} en stock</span>` : ''}`;
         }
 
@@ -9382,10 +9549,13 @@
             if (!p || qty <= 0) return showToast('Elige el producto y la cantidad', 'error');
             const reason = document.getElementById('loss-reason')?.value || 'Otro';
             const notes = document.getElementById('loss-notes')?.value.trim() || '';
-            const total = consumeStockCost(p, qty);
-            pushProductStock(p);
+            const byMl = document.getElementById('loss-unit')?.value === 'ml' && /muestra|regalo/i.test(reason);
+            const total = byMl ? consumeDecantMl(p, qty) : consumeStockCost(p, qty);
+            if (!byMl) pushProductStock(p);
             const now = new Date();
             const loss = { id: 'LOSS-' + Date.now(), date: now.toLocaleDateString('es-CO') + ' ' + now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }), rawDate: now.toISOString(), productId: p.id, sku: p.sku || '', name: p.name, qty, unitCost: qty ? total / qty : 0, total, reason, notes };
+            if (byMl) { loss.unit = 'ml'; loss.total = Math.round(total); loss.unitCost = qty ? total / qty : 0; }
+            if (/tester|muestra|regalo|publicidad/i.test(reason)) loss.kind = 'marketing';
             losses.push(loss);
             saveLossesLocal();
             if (isFirebaseConnected && db) db.collection("losses").doc(loss.id).set(loss);
@@ -9400,7 +9570,7 @@
             const l = losses.find(x => x.id === id); if (!l) return;
             const p = products.find(x => String(x.id) === String(l.productId));
             if (!confirm(`¿Eliminar esta pérdida?${p ? `\n\nSe devolverán ${l.qty} u. de ${l.name} al stock.` : ''}`)) return;
-            if (p) { restoreStockCost(p, l.qty, l.unitCost); pushProductStock(p); saveDataLocalOnly(); }
+            if (p) { if (l.unit === 'ml') restoreDecantMl(p, l.qty, l.unitCost); else { restoreStockCost(p, l.qty, l.unitCost); pushProductStock(p); } saveDataLocalOnly(); }
             losses = losses.filter(x => x.id !== id);
             saveLossesLocal();
             if (isFirebaseConnected && db) db.collection("losses").doc(id).delete();
@@ -9411,17 +9581,20 @@
         function renderLosses() {
             const box = document.getElementById('losses-body'); if (!box) return;
             const mk = getMonthKey(new Date());
-            const monthTotal = losses.filter(l => getMonthKey(new Date(l.rawDate)) === mk).reduce((a, l) => a + (parseFloat(l.total) || 0), 0);
-            const allTotal = losses.reduce((a, l) => a + (parseFloat(l.total) || 0), 0);
+            const real = losses.filter(l => !isMarketingLoss(l)), mkt = losses.filter(isMarketingLoss);
+            const monthTotal = real.filter(l => getMonthKey(new Date(l.rawDate)) === mk).reduce((a, l) => a + (parseFloat(l.total) || 0), 0);
+            const allTotal = real.reduce((a, l) => a + (parseFloat(l.total) || 0), 0);
+            const mktMonth = mkt.filter(l => getMonthKey(new Date(l.rawDate)) === mk);
             const set = (id, t) => { const el = document.getElementById(id); if (el) el.innerText = t; };
             set('losses-month', moneySigned(monthTotal));
             set('losses-all', moneySigned(allTotal));
+            set('losses-mkt', `${moneySigned(mktMonth.reduce((a, l) => a + (parseFloat(l.total) || 0), 0))} (${mktMonth.length})`);
             const list = losses.slice().sort((a, b) => String(b.rawDate).localeCompare(String(a.rawDate))).slice(0, 20);
             box.innerHTML = list.length ? list.map(l => `<tr class="hover:bg-slate-50">
                 <td class="p-3 text-slate-500">${l.date}</td>
                 <td class="p-3 font-bold text-slate-800">${l.name}<span class="block text-[10px] text-slate-400">${l.sku}</span></td>
-                <td class="p-3 font-bold">${l.qty}</td>
-                <td class="p-3"><span class="bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full text-[10px] font-bold">${l.reason}</span>${l.notes ? `<span class="block text-[10px] text-slate-400">${l.notes}</span>` : ''}</td>
+                <td class="p-3 font-bold">${l.qty}${l.unit === 'ml' ? ' ml' : ''}</td>
+                <td class="p-3"><span class="${isMarketingLoss(l) ? 'bg-purple-50 text-purple-700' : 'bg-rose-50 text-rose-700'} px-2 py-0.5 rounded-full text-[10px] font-bold">${l.reason}</span>${l.notes ? `<span class="block text-[10px] text-slate-400">${l.notes}</span>` : ''}</td>
                 <td class="p-3 font-black text-rose-600">${moneySigned(l.total)}</td>
                 <td class="p-3 text-center"><button onclick="deleteLoss('${l.id}')" class="text-rose-500 hover:text-rose-700" title="Eliminar y devolver al stock"><i class="fa-solid fa-trash"></i></button></td>
             </tr>`).join('') : '<tr><td colspan="6" class="p-5 text-center text-slate-400 font-bold">Sin pérdidas registradas</td></tr>';
@@ -9486,7 +9659,7 @@
                             <td class="p-2.5 font-bold">${s.id}${s.legacy ? ' <span class="text-[9px] font-black text-amber-600">ANTERIOR</span>' : ''}</td><td class="p-2.5 text-slate-500">${String(s.date || '').split(' ')[0]}</td>
                             <td class="p-2.5">${moneySigned(parseFloat(s.total) || 0)}</td><td class="p-2.5 text-emerald-600 font-bold">${moneySigned(parseFloat(s.paid) || 0)}</td>
                             <td class="p-2.5 font-black ${pend > 0.5 ? 'text-rose-600' : 'text-emerald-600'}">${pend > 0.5 ? moneySigned(pend) : 'Pagada'}</td>
-                            <td class="p-2.5 text-right">${pend > 0.5 ? `<button onclick="openDebtModal('${s.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Abonar</button>` : ''}</td>
+                            <td class="p-2.5 text-right">${pend > 0.5 ? `<button onclick="createWompiLink('sale', '${s.id}')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-800 px-2.5 py-1 rounded-lg font-bold text-[10px] mr-1" title="Enviar link de pago Wompi">💳 Wompi</button>${(s.wompiLinks || []).length ? `<button onclick="checkWompiPayment('sale', '${s.id}')" class="bg-white border border-indigo-300 text-indigo-700 px-2.5 py-1 rounded-lg font-bold text-[10px] mr-1">🔎</button>` : ''}<button onclick="openDebtModal('${s.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Abonar</button>` : ''}</td>
                         </tr>`; }).join('')}</tbody>
                     </table>
                 </div>
@@ -10072,7 +10245,8 @@
             };
             w._cod = true; Object.keys(orig).forEach(k => w[k] = orig[k]); window.processSale = w;
         })();
-        function openCodPanel() {
+        function openCodPanel() { return openTransitPanel(); }
+        function openCodPanelOld() {
             let m = document.getElementById('cod-panel-modal');
             if (!m) {
                 m = document.createElement('div'); m.id = 'cod-panel-modal';
@@ -10101,6 +10275,7 @@
             const pend = salePending(s);
             const got = Math.max(0, parseFloat(document.getElementById('codamt-' + id)?.value) || 0);
             const method = document.getElementById('codmeth-' + id)?.value || 'efectivo';
+            try { localStorage.setItem('fragatta_cod_dest', method); } catch (err) {}
             if (!got) return showToast('Escribe cuánto te llegó', 'error');
             const now = new Date();
             const fullDateTime = now.toLocaleDateString('es-CO') + " " + now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
@@ -10116,8 +10291,281 @@
             }
             setSaleStatus(s); pushSale(s); saveDataLocalOnly();
             try { renderDebtsTable(); updateDashboard(); renderTablesViews(); } catch (err) {}
-            openCodPanel();
+            openTransitPanel();
             showToast(`Cobro de ${s.id} confirmado`);
+        }
+
+
+        // =====================================================================
+        // ===================== DINERO EN CAMINO (aún no entra a tu cuenta) ===
+        // =====================================================================
+        // Wompi, transportadoras (contraentrega), Bold... te pagan días después. Aquí ves lo que falta por entrar
+        // y lo confirmas con "Entró a mi cuenta" (uno por uno o varios juntos, como llegan las consignaciones).
+        const DELAYED_DEFAULT = ['wompi', 'contraentrega', 'bold', 'addi', 'sistecredito', 'datafono', 'mercadopago', 'payu'];
+        const TRANSIT_DAYS = 45;
+        function isDelayedMethod(id) { const m = payMethodById(id); return m && m.delayed !== undefined ? !!m.delayed : DELAYED_DEFAULT.includes(String(id || '')); }
+        function transitEntries() {
+            const since = Date.now() - TRANSIT_DAYS * 86400000;
+            const out = [];
+            const debtBySale = {};
+            debts.forEach(d => { if (d.saleId && d.saleId !== 'Gral' && d.saleId !== 'General') debtBySale[d.saleId] = (debtBySale[d.saleId] || 0) + (parseFloat(d.amount) || 0); });
+            sales.forEach(s => {
+                if (s.status === 'ANULADA' || s.settledAt || !isDelayedMethod(s.paymentMethod)) return;
+                const t = new Date(s.rawDate || 0).getTime(); if (!(t >= since)) return;
+                const initial = saleCashPaid(s) + (parseFloat(s.favorOut) || 0) + (parseFloat(s.refundOut) || 0) - (parseFloat(s.favorIn) || 0) - (debtBySale[s.id] || 0);
+                if (initial > 0.5) out.push({ kind: 'sale', id: s.id, saleId: s.id, client: s.clientName || '', amount: initial, method: s.paymentMethod, t });
+            });
+            debts.forEach(d => {
+                if (d.applied || d.settledAt || !isDelayedMethod(d.paymentMethod)) return;
+                const amt = parseFloat(d.amount) || 0; if (amt <= 0.5) return;
+                const dt = parseEsDateTime(d.date); const t = dt ? dt.getTime() : 0; if (!(t >= since)) return;
+                out.push({ kind: 'debt', id: d.id, saleId: d.saleId, client: d.client || '', amount: amt, method: d.paymentMethod, t });
+            });
+            return out.map(e => ({ ...e, fee: paymentFee(e.amount, e.method), days: Math.floor((Date.now() - e.t) / 86400000) })).sort((a, b) => a.t - b.t);
+        }
+        function transitTotals() {
+            const tr = transitEntries(), cod = codPendingSales();
+            return { tr, cod, amount: tr.reduce((a, e) => a + e.amount - e.fee, 0) + cod.reduce((a, s) => a + salePending(s), 0), count: tr.length + cod.length };
+        }
+        function openTransitPanel() {
+            let m = document.getElementById('transit-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'transit-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            const { tr, cod, amount } = transitTotals();
+            const groups = {};
+            tr.forEach(e => { (groups[e.method] = groups[e.method] || []).push(e); });
+            const codList = cod.slice().sort((a, b) => String(a.rawDate).localeCompare(String(b.rawDate)));
+            let codDefault = ''; try { codDefault = localStorage.getItem('fragatta_cod_dest') || ''; } catch (err) {}
+            if (!payMethodById(codDefault)) codDefault = (paymentMethods.find(x => !isDelayedMethod(x.id) && x.id !== 'efectivo') || { id: 'bancolombia' }).id;
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl p-5 space-y-4 max-h-[92vh] overflow-y-auto text-xs">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">💸 Dinero en camino</h3><p class="text-[11px] text-slate-500">Plata que ya te pagaron pero todavía no ha entrado a tu cuenta. Cuando la veas en el banco, toca <b>Entró a mi cuenta</b>.</p></div><button onclick="document.getElementById('transit-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3 flex justify-between items-center"><span class="font-bold text-sky-800">Por entrar a tu cuenta</span><span class="text-xl font-black text-sky-900">${moneySigned(amount)}</span></div>
+
+                <div class="space-y-2">
+                    <h4 class="font-black text-slate-800">🚚 Contraentrega (transportadoras) <span class="font-bold text-slate-400">· ${codList.length}</span></h4>
+                    ${codList.map(s => { const days = Math.floor((Date.now() - new Date(s.codSince || s.rawDate).getTime()) / 86400000); return `<div class="border border-slate-200 rounded-2xl p-3 space-y-2">
+                        <div class="flex justify-between gap-2"><div><p class="font-black text-slate-800">${s.id} · ${s.clientName || ''}</p><p class="text-[10px] text-slate-500">${[(CARRIERS[s.shipCarrier] || [s.shipCarrier || ''])[0], s.shipGuide ? 'guía ' + s.shipGuide : '', `hace ${days} día(s)`].filter(Boolean).join(' · ')}${days > 10 ? ' <span class="text-rose-600 font-bold">· revisa con la transportadora</span>' : ''}</p></div><p class="font-black text-slate-900">${moneySigned(salePending(s))}</p></div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <input type="number" id="codamt-${s.id}" value="${Math.round(salePending(s))}" class="w-28 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-bold" title="Lo que te entró">
+                            <select id="codmeth-${s.id}" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-bold" title="¿A qué cuenta entró?">${payMethodOptions(codDefault)}</select>
+                            <button onclick="confirmCodCollection('${s.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded-lg font-black">✓ Entró a mi cuenta</button>
+                        </div></div>`; }).join('') || '<p class="text-slate-400">Nada pendiente de transportadoras ✓</p>'}
+                </div>
+
+                ${Object.keys(groups).map(k => { const list = groups[k]; const net = list.reduce((a, e) => a + e.amount - e.fee, 0); return `<div class="space-y-2">
+                    <div class="flex justify-between items-center gap-2"><h4 class="font-black text-slate-800">💳 ${payMethodName(k)} <span class="font-bold text-slate-400">· ${list.length}</span></h4>
+                        <label class="text-[11px] font-bold text-slate-500 flex items-center gap-1"><input type="checkbox" onchange="document.querySelectorAll('.trs-${k}').forEach(c => c.checked = this.checked); updateTransitSel('${k}')"> Todos</label></div>
+                    ${list.map(e => `<label class="flex items-center gap-2 border border-slate-200 rounded-xl p-2.5 cursor-pointer hover:bg-slate-50">
+                        <input type="checkbox" class="trs-${k}" data-kind="${e.kind}" data-id="${e.id}" data-net="${e.amount - e.fee}" onchange="updateTransitSel('${k}')">
+                        <span class="flex-1 min-w-0"><b class="text-slate-800">${e.saleId || ''}</b> · ${e.client}<span class="block text-[10px] text-slate-500">${new Date(e.t).toLocaleDateString('es-CO')} · hace ${e.days} día(s)${e.fee ? ` · comisión ≈ ${moneySigned(e.fee)}` : ''}</span></span>
+                        <span class="text-right"><b class="text-slate-900">${moneySigned(e.amount - e.fee)}</b>${e.fee ? `<span class="block text-[10px] text-slate-400">de ${moneySigned(e.amount)}</span>` : ''}</span>
+                    </label>`).join('')}
+                    <div class="flex flex-wrap items-center gap-2 bg-slate-50 rounded-xl p-2">
+                        <span class="text-[11px] font-bold text-slate-600">Te entró:</span>
+                        <input type="number" id="trs-amt-${k}" placeholder="${Math.round(net)}" class="w-28 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold">
+                        <input type="date" id="trs-date-${k}" value="${dayKey(new Date())}" class="bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold">
+                        <select id="trs-dest-${k}" class="bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold" title="¿A qué cuenta entró?">${accountOptions(lastSettleDest())}</select>
+                        <button onclick="settleTransit('${k}')" id="trs-btn-${k}" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-black">✓ Entró a mi cuenta</button>
+                    </div>
+                </div>`; }).join('')}
+                ${!tr.length ? '<p class="text-slate-400">Nada pendiente de Wompi ni de otras plataformas ✓</p>' : ''}
+                <p class="text-[10px] text-slate-400">Se muestran los pagos de los últimos ${TRANSIT_DAYS} días. En Configuración → Métodos de pago puedes marcar qué métodos "llegan después".</p>
+            </div>`;
+            m.classList.remove('hidden');
+            Object.keys(groups).forEach(updateTransitSel);
+        }
+        function updateTransitSel(k) {
+            const sel = [...document.querySelectorAll('.trs-' + k)].filter(c => c.checked);
+            const net = sel.reduce((a, c) => a + (parseFloat(c.dataset.net) || 0), 0);
+            const amt = document.getElementById('trs-amt-' + k); if (amt) { amt.placeholder = String(Math.round(net)); amt.value = sel.length ? Math.round(net) : ''; }
+            const b = document.getElementById('trs-btn-' + k); if (b) { b.disabled = !sel.length; b.classList.toggle('opacity-50', !sel.length); b.innerText = sel.length ? `✓ Entró a mi cuenta (${sel.length})` : 'Marca los que entraron'; }
+        }
+        function settleTransit(k) {
+            const sel = [...document.querySelectorAll('.trs-' + k)].filter(c => c.checked);
+            if (!sel.length) return showToast('Marca los pagos que entraron', 'error');
+            const expected = sel.reduce((a, c) => a + (parseFloat(c.dataset.net) || 0), 0);
+            const got = parseFloat(document.getElementById('trs-amt-' + k)?.value);
+            const received = isNaN(got) ? expected : got;
+            const dStr = document.getElementById('trs-date-' + k)?.value || dayKey(new Date());
+            const when = new Date(dStr + 'T12:00:00').toISOString();
+            const batch = 'LIQ-' + Date.now();
+            const dest = document.getElementById('trs-dest-' + k)?.value || lastSettleDest();
+            try { localStorage.setItem('fragatta_settle_dest', dest); } catch (err) {}
+            sel.forEach(c => {
+                const data = { settledAt: when, settledBatch: batch, settledTo: dest, settledNet: Math.round(parseFloat(c.dataset.net) || 0) };
+                if (c.dataset.kind === 'sale') { const s = saleById(c.dataset.id); if (s) { Object.assign(s, data); pushSale(s); } }
+                else { const d = debts.find(x => String(x.id) === c.dataset.id); if (d) { Object.assign(d, data); pushDebt(d); } }
+            });
+            const diff = Math.round(expected - received);
+            if (diff > 0.5 && confirm(`Esperabas ${moneySigned(expected)} y te entraron ${moneySigned(received)}.\n\n¿Registrar los ${moneySigned(diff)} de diferencia como gasto (comisión/retención de ${payMethodName(k)})?`)) {
+                const now = new Date();
+                const e = { id: 'EXP-' + batch, date: now.toLocaleDateString('es-CO') + ' ' + now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }), desc: `Diferencia al recibir pagos de ${payMethodName(k)} (${sel.length})`, amount: diff, notes: 'Retenciones o comisiones extra descontadas al consignar.', expType: 'Otro', payMethod: dest };
+                expenses.push(e); if (isFirebaseConnected && db) db.collection('expenses').doc(e.id).set(e);
+            }
+            saveDataLocalOnly();
+            try { updateDashboard(); renderTablesViews(); } catch (err) {}
+            openTransitPanel();
+            showToast(`${sel.length} pago(s) de ${payMethodName(k)} confirmados en tu cuenta`);
+        }
+
+
+        // =====================================================================
+        // ===================== MIS CUENTAS: SALDO POR CUENTA =================
+        // =====================================================================
+        // Cuánto hay en efectivo, en cada banco/billetera y en tu cuenta personal. Parte de un "saldo inicial"
+        // (lo que tienes hoy) y suma/resta todo lo que pase después: ventas, abonos, gastos, pagos a proveedores,
+        // retiros, traslados (sacar del banco, consignar) y lo que entra de Wompi/transportadoras.
+        let accountsCfg = { opening: {}, personal: [] };
+        try { accountsCfg = { opening: {}, personal: [], ...(JSON.parse(localStorage.getItem('fragatta_accounts') || 'null') || {}) }; } catch (err) {}
+        function saveAccountsCfg() {
+            try { localStorage.setItem('fragatta_accounts', JSON.stringify(accountsCfg)); } catch (err) {}
+            if (isFirebaseConnected && db) db.collection('admin_config').doc('accounts').set(JSON.parse(JSON.stringify(accountsCfg)));
+        }
+        function accountList() { return paymentMethods.filter(m => !isDelayedMethod(m.id)); }
+        function accountOptions(sel) { return accountList().map(m => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${m.name}${(accountsCfg.personal || []).includes(m.id) ? ' (personal)' : ''}</option>`).join(''); }
+        function lastSettleDest() { let d = ''; try { d = localStorage.getItem('fragatta_settle_dest') || ''; } catch (err) {} return accountList().some(m => m.id === d) ? d : ((accountList().find(m => m.id !== 'efectivo') || {}).id || 'efectivo'); }
+        function accountBalances() {
+            const cache = {};
+            return accountList().map(m => {
+                const op = (accountsCfg.opening || {})[m.id] || null;
+                const since = op ? new Date(op.at).getTime() : 0;
+                if (!cache[since]) cache[since] = dayMovesByMethod(d => d.getTime() > since);
+                const r = cache[since][m.id] || { in: 0, fees: 0, out: 0, refunds: 0, detail: [] };
+                const moves = r.in - r.fees - r.out - r.refunds;
+                return { id: m.id, name: m.name, personal: (accountsCfg.personal || []).includes(m.id), opening: op, balance: (op ? parseFloat(op.amount) || 0 : 0) + moves, moves, detail: r.detail };
+            });
+        }
+        function openAccountsPanel() {
+            let m = document.getElementById('accounts-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'accounts-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            m.classList.remove('hidden');
+            renderAccountsPanel();
+        }
+        let accDetailOpen = '';
+        function renderAccountsPanel() {
+            const m = document.getElementById('accounts-modal'); if (!m) return;
+            const bal = accountBalances();
+            const biz = bal.filter(b => !b.personal), per = bal.filter(b => b.personal);
+            const sum = l => l.reduce((a, b) => a + b.balance, 0);
+            let transit = 0; try { transit = transitTotals().amount; } catch (err) {}
+            const card = b => `<div class="border ${b.balance < -0.5 ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-white'} rounded-2xl p-3 space-y-1">
+                <div class="flex justify-between items-start gap-2">
+                    <div><p class="font-black text-slate-800">${b.id === 'efectivo' ? '💵' : b.personal ? '👤' : '🏦'} ${b.name}</p>
+                    <p class="text-[10px] text-slate-400">${b.opening ? `Desde ${new Date(b.opening.at).toLocaleDateString('es-CO')}: inicial ${moneySigned(b.opening.amount)} · movimientos ${moneySigned(b.moves)}` : 'Sin saldo inicial: toca "Ajustar" y escribe cuánto tienes hoy'}</p></div>
+                    <p class="text-lg font-black ${b.balance < -0.5 ? 'text-rose-600' : 'text-slate-900'}">${moneySigned(b.balance)}</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="adjustAccount('${b.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-bold text-[10px]">✏️ Ajustar</button>
+                    <button onclick="accDetailOpen = accDetailOpen === '${b.id}' ? '' : '${b.id}'; renderAccountsPanel()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-bold text-[10px]">📜 Movimientos</button>
+                    <label class="text-[10px] font-bold text-slate-500 flex items-center gap-1 ml-auto"><input type="checkbox" ${b.personal ? 'checked' : ''} onchange="togglePersonalAccount('${b.id}', this.checked)"> Es mi cuenta personal</label>
+                </div>
+                ${accDetailOpen === b.id ? `<div class="bg-slate-50 rounded-xl p-2 max-h-48 overflow-y-auto text-[10px] text-slate-600 space-y-0.5">${b.detail.slice(-40).reverse().map(t => `<p>${t}</p>`).join('') || '<p>Sin movimientos todavía.</p>'}</div>` : ''}
+            </div>`;
+            const opts = accountOptions;
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl p-5 space-y-4 max-h-[92vh] overflow-y-auto text-xs">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">🏦 Mis cuentas</h3><p class="text-[11px] text-slate-500">Cuánta plata hay en cada lugar. Si un número no cuadra con tu banco, toca <b>Ajustar</b> y escribe lo real.</p></div><button onclick="document.getElementById('accounts-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3"><p class="text-[10px] font-bold uppercase text-emerald-700">💼 Negocio</p><p class="text-base font-black text-emerald-900">${moneySigned(sum(biz))}</p></div>
+                    <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3"><p class="text-[10px] font-bold uppercase text-purple-700">👤 En tu cuenta personal</p><p class="text-base font-black text-purple-900">${moneySigned(sum(per))}</p></div>
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3 cursor-pointer" onclick="openTransitPanel()"><p class="text-[10px] font-bold uppercase text-sky-700">💸 En camino</p><p class="text-base font-black text-sky-900">${moneySigned(transit)}</p></div>
+                </div>
+                <div class="space-y-2">${biz.map(card).join('')}</div>
+                ${per.length ? `<div class="space-y-2"><h4 class="font-black text-purple-800">👤 Cuenta personal <span class="font-normal text-slate-500">(plata del negocio que entró a tu cuenta)</span></h4>${per.map(card).join('')}</div>` : ''}
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
+                    <h4 class="font-black text-slate-800">Mover plata</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                        <button onclick="setAccMove('bank2cash')" class="acc-mv bg-white border border-slate-200 rounded-xl p-2 font-bold" data-k="bank2cash">🏧 Saqué del banco</button>
+                        <button onclick="setAccMove('cash2bank')" class="acc-mv bg-white border border-slate-200 rounded-xl p-2 font-bold" data-k="cash2bank">🏦 Consigné al banco</button>
+                        <button onclick="setAccMove('mine')" class="acc-mv bg-white border border-slate-200 rounded-xl p-2 font-bold" data-k="mine">👤 Me llevo para mí</button>
+                        <button onclick="setAccMove('put')" class="acc-mv bg-white border border-slate-200 rounded-xl p-2 font-bold" data-k="put">➕ Puse plata mía</button>
+                    </div>
+                    <div id="acc-mv-form" class="hidden flex flex-wrap items-end gap-1.5">
+                        <label id="acc-from-box" class="text-[10px] font-bold text-slate-500">Sale de<select id="acc-from" class="block bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-xs">${opts('')}</select></label>
+                        <label id="acc-to-box" class="text-[10px] font-bold text-slate-500">Entra a<select id="acc-to" class="block bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-xs">${opts('')}</select></label>
+                        <label class="text-[10px] font-bold text-slate-500">Valor<input type="number" id="acc-amt" class="block w-28 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-xs"></label>
+                        <label class="text-[10px] font-bold text-slate-500 flex-1 min-w-[120px]">Nota<input id="acc-note" class="block w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs"></label>
+                        <button onclick="saveAccMove()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-black">Guardar</button>
+                    </div>
+                    <p id="acc-mv-help" class="text-[10px] text-slate-500">Toca qué hiciste con la plata.</p>
+                </div>
+                <button onclick="exportForAccountant()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-black">📒 Informe para el contador (Excel del mes)</button>
+                <p class="text-[10px] text-slate-400">"Me llevo para mí" queda como retiro del dueño (no es gasto del negocio). Si un cliente te paga a tu cuenta personal, marca esa cuenta como personal: verás cuánta plata del negocio tienes ahí.</p>
+            </div>`;
+        }
+        let accMoveKind = '';
+        function setAccMove(k) {
+            accMoveKind = k;
+            document.querySelectorAll('.acc-mv').forEach(b => b.classList.toggle('ring-2', b.dataset.k === k));
+            document.querySelectorAll('.acc-mv').forEach(b => b.classList.toggle('ring-amber-500', b.dataset.k === k));
+            document.getElementById('acc-mv-form')?.classList.remove('hidden');
+            const nonCash = accountList().filter(m => m.id !== 'efectivo' && !(accountsCfg.personal || []).includes(m.id));
+            const bank = (nonCash.find(m => /banc|davivienda|bbva|bogot|caja social|av villas|scotia/i.test(m.id + ' ' + m.name)) || nonCash[0] || {}).id || '';
+            const from = document.getElementById('acc-from'), to = document.getElementById('acc-to');
+            document.getElementById('acc-from-box').classList.toggle('hidden', k === 'put');
+            document.getElementById('acc-to-box').classList.toggle('hidden', k === 'mine');
+            if (k === 'bank2cash') { from.value = bank; to.value = 'efectivo'; }
+            if (k === 'cash2bank') { from.value = 'efectivo'; to.value = bank; }
+            if (k === 'mine') from.value = 'efectivo';
+            if (k === 'put') to.value = 'efectivo';
+            const H = { bank2cash: 'Retiraste del banco y lo tienes en efectivo: baja el banco y sube el efectivo.', cash2bank: 'Consignaste efectivo: baja el efectivo y sube el banco.', mine: 'Plata del negocio que te llevas para ti (retiro del dueño). No cuenta como gasto.', put: 'Plata tuya que metiste al negocio (aporte).' };
+            document.getElementById('acc-mv-help').innerText = H[k] || '';
+            document.getElementById('acc-amt')?.focus();
+        }
+        function saveAccMove() {
+            const k = accMoveKind; if (!k) return;
+            const amount = Math.max(0, parseFloat(document.getElementById('acc-amt')?.value) || 0);
+            if (!amount) return showToast('Escribe el valor', 'error');
+            const from = document.getElementById('acc-from')?.value || '', to = document.getElementById('acc-to')?.value || '';
+            const note = document.getElementById('acc-note')?.value.trim() || '';
+            const now = new Date();
+            if (k === 'mine') {
+                const w = { id: 'WIT-' + Date.now(), date: now.toLocaleDateString('es-CO') + ' ' + now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }), partner: 'dueño', concept: note || 'Me lo llevo para mí', amount, payMethod: from };
+                withdrawals.push(w); saveDataLocalOnly();
+                if (isFirebaseConnected && db) db.collection('withdrawals').doc(String(w.id)).set(w, { merge: true });
+            } else {
+                if ((k === 'bank2cash' || k === 'cash2bank') && from === to) return showToast('Escoge dos cuentas distintas', 'error');
+                const mv = { id: 'MOV-' + Date.now(), date: dayKey(now), type: k === 'put' ? 'in' : 'transfer', from: k === 'put' ? '' : from, to, amount, note: note || (k === 'put' ? 'Aporte del dueño' : k === 'bank2cash' ? 'Retiro del banco' : 'Consignación'), by: currentUser ? currentUser.name : (isAdmin ? 'Administrador' : 'Caja'), createdAt: now.toISOString() };
+                cashMoves.push(mv);
+                try { localStorage.setItem('fragatta_cash_moves', JSON.stringify(cashMoves)); } catch (err) {}
+                if (isFirebaseConnected && db) db.collection('cash_moves').doc(mv.id).set(mv);
+            }
+            accMoveKind = '';
+            try { updateDashboard(); } catch (err) {}
+            renderAccountsPanel();
+            showToast('Movimiento guardado');
+        }
+        function exportForAccountant() {
+            const cur = getMonthKey(new Date());
+            const prev = getMonthKey(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 15));
+            const v = prompt(`📒 Informe para el contador\n\n¿De qué mes? (AAAA-MM)\nMes pasado: ${prev} · Este mes: ${cur}`, prev);
+            if (!v) return;
+            if (!/^\d{4}-\d{2}$/.test(v.trim())) return showToast('Escribe el mes como 2026-11', 'error');
+            const sel = document.getElementById('dash-month-filter');
+            const old = sel ? sel.value : null;
+            if (sel) { if (![...sel.options].some(o => o.value === v.trim())) sel.add(new Option(v.trim(), v.trim())); sel.value = v.trim() === cur ? 'CURRENT' : v.trim(); }
+            try { exportExcelByMonth(); } finally { if (sel && old !== null) sel.value = old; }
+        }
+                function adjustAccount(id) {
+            const b = accountBalances().find(x => x.id === id); if (!b) return;
+            const v = prompt(`¿Cuánto hay HOY en ${b.name}?\n(Míralo en tu banco o cuenta el efectivo)\n\nEl sistema dice: ${moneySigned(b.balance)}`, String(Math.round(b.balance)));
+            if (v === null) return;
+            const amount = Number(String(v).replace(/[^\d-]/g, '')) || 0;
+            accountsCfg.opening = { ...(accountsCfg.opening || {}), [id]: { amount, at: new Date().toISOString(), prev: Math.round(b.balance) } };
+            saveAccountsCfg(); renderAccountsPanel();
+            showToast(`${b.name}: saldo ajustado a ${moneySigned(amount)}`);
+        }
+        function togglePersonalAccount(id, on) {
+            const set = new Set(accountsCfg.personal || []); if (on) set.add(id); else set.delete(id);
+            accountsCfg.personal = [...set]; saveAccountsCfg(); renderAccountsPanel();
         }
 
         // =====================================================================
@@ -10139,19 +10587,941 @@
             const tile = (icon, label, value, sub, onclick, tone) => `<button onclick="${onclick}" class="text-left bg-white border ${tone ? 'border-' + tone + '-200 hover:border-' + tone + '-400' : 'border-slate-200 hover:border-purple-400'} rounded-2xl p-3 shadow-sm transition">
                 <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${icon} ${label}</p><p class="text-lg font-black ${tone ? 'text-' + tone + '-700' : 'text-slate-900'}">${value}</p><p class="text-[10px] text-slate-500">${sub}</p></button>`;
             box.innerHTML = `<div class="space-y-2">
-                <h3 class="font-black text-slate-900">☀️ Hoy · ${new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                    ${[['🧾', 'Facturar', "switchTab('pos')"], ['⚡', 'Venta rápida', "switchTab('pos'); openQuickSell()"], ['📋', 'Cotizar', 'openQuotesPanel()'], ['💸', 'Gasto', "switchTab('accounting'); openExpenseModal()"], ...(isAdmin ? [['🛒', 'Pedir a proveedor', "switchTab('pedidos')"], ['🏦', 'Mis cuentas', 'openAccountsPanel()']] : [['💰', 'Cobrar', "switchTab('debts')"], ['📦', 'Inventario', "switchTab('inventory')"]])].map(([i, t, f]) => `<button onclick="${f}" class="bg-slate-900 hover:bg-black text-white rounded-2xl py-3 px-2 flex flex-col items-center gap-1 shadow-sm"><span class="text-xl leading-none">${i}</span><span class="text-[11px] font-bold">${t}</span></button>`).join('')}
+                </div>
+                <h3 class="font-black text-slate-900 pt-1">☀️ Hoy · ${new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
                     ${tile('🧾', 'Ventas de hoy', moneySigned(tSales), `${todays.length} venta(s)${isAdmin ? ` · ganancia ${moneySigned(tProfit)}` : ''}`, "switchTab('pos')", '')}
                     ${tile('🌐', 'Pedidos web', webPend, late.length ? `⏰ ${late.length} sin responder hace +${Math.round(lateMinutes() / 60 * 10) / 10} h` : (webPend ? 'por confirmar' : 'al día ✓'), "switchTab('web-orders')", late.length ? 'rose' : (webPend ? 'amber' : ''))}
                     ${tile('📦', 'Despachos pendientes', disp.length, disp.length ? 'ventas sin guía de envío' : 'todo despachado ✓', 'openDispatchPanel()', disp.length ? 'amber' : '')}
                     ${(() => { const r = returnableSoon(); return r.length ? tile('↩️', 'Puedes devolver', r.reduce((a, x) => a + x.units, 0) + ' u.', `${r[0].o.supplier || 'Proveedor'} · pagas el ${new Date(r[0].due + 'T00:00:00').toLocaleDateString('es-CO')}`, `openSupplierInvoice('${r[0].o.id}')`, 'sky') : ''; })()}
-                    ${tile('🚚', 'Transportadoras', moneySigned(codAmt), cod.length ? `${cod.length} envío(s) por cobrar` : 'nada pendiente ✓', 'openCodPanel()', cod.length ? 'sky' : '')}
+                    ${(() => { const e = nextSeason(); return e && e.days <= 60 ? tile(e.icon, e.name, e.days === 0 ? '¡Hoy!' : `en ${e.days} día${e.days === 1 ? '' : 's'}`, e.days <= 21 ? 'temporada fuerte: revisa tu stock' : 'mira qué pedir a tiempo', `openSeasonPanel('${e.key}')`, e.days <= 21 ? 'rose' : 'purple') : ''; })()}
+                    ${(() => { const t = transitTotals(); return tile('💸', 'Dinero en camino', moneySigned(t.amount), t.count ? `${t.count} pago(s) por entrar a tu cuenta` : 'todo entró ✓', 'openTransitPanel()', t.count ? 'sky' : ''); })()}
                     ${tile('💰', 'Clientes deben', moneySigned(oweAmt), owe.length ? `${owe.length} factura(s) con saldo` : 'nadie debe ✓', "switchTab('debts')", owe.length ? 'rose' : '')}
                     ${isAdmin ? tile('📦', 'Proveedores', dueCount, dueCount ? 'facturas vencen ya' : 'nada por vencer ✓', "switchTab('payables')", dueCount ? 'rose' : '') : ''}
                     ${tile('⚠️', 'Agotados que se venden', out.length, out.length ? out.slice(0, 2).map(r => r.name).join(', ') + (out.length > 2 ? '…' : '') : 'todo con stock ✓', "switchTab('inventory')", out.length ? 'amber' : '')}
                     ${tile('🔔', 'Avisar que llegó', waitReady, waitReady ? 'cliente(s) esperando' : 'nadie por avisar', "switchTab('web-orders')", waitReady ? 'emerald' : '')}
+                    ${isAdmin ? (() => { let t = 0; try { t = accountBalances().filter(b => !b.personal).reduce((a, b) => a + b.balance, 0); } catch (err) {} return tile('🏦', 'Mis cuentas', moneySigned(t), 'efectivo, bancos y tu cuenta', 'openAccountsPanel()', ''); })() : ''}
                     ${tile('🧮', 'Cierre de caja', '→', 'cuadrar efectivo y cuentas', 'openCashClose()', '')}
+                    ${isAdmin ? (() => { const n = auditLog.filter(e => dayKey(new Date(e.at)) === today).length; return tile('🕵️', 'Historial de cambios', n, n ? 'cambio(s) hoy' : 'sin cambios hoy', 'openAuditPanel()', ''); })() : ''}
                 </div></div>`;
+        }
+
+
+        // ===================== LINKS DE PAGO WOMPI =====================
+        // Confirmas disponibilidad y luego envías el link por el valor exacto. La firma la hace el intermediario de
+        // Cloudflare (el mismo de Envía): la clave secreta de Wompi NUNCA queda en la página.
+        let workerUrl = '';
+        function wompiBase() { return String(workerUrl || '').trim().replace(/\/+$/, ''); }
+        function wompiTarget(kind, id) {
+            if (kind === 'web') {
+                const o = webOrders.find(x => x.id === id); if (!o) return null;
+                const c = o.customer || {};
+                return { rec: o, amount: parseFloat(o.total) || 0, name: c.name || '', phone: c.phone || '', redirect: ticketUrl(o), label: `pedido #${o.number || o.id}`, refBase: o.number || o.id };
+            }
+            const s = saleById(id); if (!s) return null;
+            return { rec: s, amount: salePending(s), name: s.clientName || '', phone: s.clientPhone || '', redirect: '', label: `factura ${s.id}`, refBase: s.id };
+        }
+        function saveWompiField(kind, id, data) {
+            if (kind === 'web') return markWebOrder(id, data);
+            const s = saleById(id); if (!s) return;
+            Object.assign(s, data);
+            if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set(data, { merge: true });
+            saveDataLocalOnly();
+            try { renderTablesViews(); } catch (err) {}
+        }
+        async function createWompiLink(kind, id) {
+            const t = wompiTarget(kind, id); if (!t) return;
+            if (!wompiBase()) return alert('Falta conectar el intermediario de Cloudflare.\n\nEs el mismo enlace de Envía.com: ponlo en la tienda → Configuración → "🚚 Cotizador Envía.com".');
+            const v = prompt(`💳 Link de pago Wompi · ${t.label}\n\n¿Cuánto le vas a cobrar? (puedes cambiar el valor si ajustaste el pedido)`, String(Math.round(t.amount)));
+            if (v === null) return;
+            const amount = Math.round(Number(String(v).replace(/[^\d]/g, '')) || 0);
+            if (amount < 1500) return alert('Escribe un valor válido (mínimo $1.500).');
+            const reference = `${String(t.refBase).replace(/[^A-Za-z0-9]/g, '').slice(0, 20)}-${Date.now().toString(36).toUpperCase()}`;
+            showToast('Creando link de pago…');
+            let r;
+            try { r = await (await fetch(wompiBase() + '/wompi-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference, amount, redirect: t.redirect }) })).json(); }
+            catch (err) { r = { ok: false, error: 'No hay conexión con el intermediario de Cloudflare.' }; }
+            if (!r || !r.ok) return alert('No se pudo crear el link de pago:\n' + ((r && r.error) || 'error desconocido'));
+            const links = [...(t.rec.wompiLinks || []), { ref: r.reference, amount, url: r.url, createdAt: new Date().toISOString() }];
+            saveWompiField(kind, id, { wompiLinks: links });
+            try { await navigator.clipboard.writeText(r.url); } catch (err) {}
+            const first = String(t.name || '').trim().split(/\s+/)[0] || '';
+            const msg = kind === 'web'
+                ? `Hola ${first} 👋 ¡Buenas noticias! Confirmamos la disponibilidad de tu ${t.label} ✅\n\nTotal a pagar: *${moneySigned(amount)}*\nPaga aquí de forma segura con Wompi (tarjeta, PSE, Nequi o Bancolombia):\n${r.url}\n\nApenas se refleje el pago te enviamos tu pedido. ✨`
+                : `Hola ${first} 👋 Te compartimos el link para pagar tu ${t.label} de Fragatta Parfums.\n\nValor: *${moneySigned(amount)}*\nPaga aquí de forma segura con Wompi (tarjeta, PSE, Nequi o Bancolombia):\n${r.url}\n\n¡Gracias por tu compra! 💛`;
+            const ok = confirm(`✅ Link de pago creado por ${moneySigned(amount)} (también quedó copiado).\n\n¿Abrir WhatsApp para enviárselo a ${t.name || 'el cliente'}?`);
+            if (ok) window.open(waLink(t.phone, msg), '_blank');
+        }
+        async function checkWompiPayment(kind, id) {
+            const t = wompiTarget(kind, id); if (!t) return;
+            const refs = (t.rec.wompiLinks || []).map(l => l.ref).filter(Boolean);
+            if (!refs.length) return alert('Todavía no has enviado links de pago para este pedido.');
+            if (!wompiBase()) return alert('Falta conectar el intermediario de Cloudflare.');
+            showToast('Consultando Wompi…');
+            let r;
+            try { r = await (await fetch(wompiBase() + '/wompi-estado?ref=' + encodeURIComponent(refs.slice(-10).join(',')))).json(); }
+            catch (err) { r = { ok: false, error: 'No hay conexión con el intermediario de Cloudflare.' }; }
+            if (!r || !r.ok) return alert('No se pudo consultar Wompi:\n' + ((r && r.error) || '') + '\n\nPuedes revisarlo en tu panel de Wompi (comercios.wompi.co) buscando la referencia:\n' + refs.join('\n'));
+            const tx = r.transactions || [];
+            const ap = tx.filter(x => x.status === 'APPROVED');
+            if (!ap.length) {
+                const last = tx[tx.length - 1];
+                const ST = { PENDING: '⏳ El pago está en proceso (pendiente).', DECLINED: '❌ El pago fue rechazado. Puedes enviarle el link otra vez.', VOIDED: 'El pago fue anulado.', ERROR: '⚠️ Hubo un error en el pago.' };
+                return alert(last ? (ST[last.status] || 'Estado: ' + last.status) : 'Todavía no hay ningún pago con estos links.');
+            }
+            const sum = ap.reduce((a, x) => a + x.amount, 0);
+            const info = { ref: ap.map(x => x.reference).join(','), amount: sum, ids: ap.map(x => x.id), method: ap.map(x => x.method).join(','), at: ap[ap.length - 1].at };
+            if (kind === 'web') {
+                saveWompiField('web', id, { paid: true, wompiPaid: info });
+                return alert(`✅ ¡Pagó! ${moneySigned(sum)} con Wompi (${info.method}).\n\nEl pedido quedó marcado como pagado. Cuando lo pases a venta, elige "Wompi" como forma de pago.`);
+            }
+            const done = (t.rec.wompiApplied || []);
+            const fresh = ap.filter(x => !done.includes(x.id));
+            if (!fresh.length) return alert(`✅ Pago de ${moneySigned(sum)} con Wompi ya confirmado y registrado.`);
+            const amt = fresh.reduce((a, x) => a + x.amount, 0);
+            saveWompiField('sale', id, { wompiApplied: [...done, ...fresh.map(x => x.id)] });
+            alert(`✅ ¡Pagó! ${moneySigned(amt)} con Wompi (${fresh.map(x => x.method).join(', ')}).\n\nTe abro el abono con el valor listo: revísalo y guárdalo.`);
+            openDebtModal(id);
+            setTimeout(() => {
+                const a = document.getElementById('debt-amount'); if (a) { a.value = amt; a.dispatchEvent(new Event('input')); }
+                const m = document.getElementById('debt-pay-method'); if (m && [...m.options].some(o => o.value === 'wompi')) m.value = 'wompi';
+                const c = document.getElementById('debt-concept'); if (c) c.value = 'Pago Wompi ' + fresh.map(x => x.reference).join(', ');
+                try { updateDebtPreview(); } catch (err) {}
+            }, 50);
+        }
+
+
+        // =====================================================================
+        // ===================== COTIZACIONES (MAYORISTAS) =====================
+        // =====================================================================
+        let quotes = [];
+        try { quotes = JSON.parse(localStorage.getItem('fragatta_quotes') || '[]') || []; } catch (err) { quotes = []; }
+        const escH = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        function persistQuote(q) {
+            const i = quotes.findIndex(x => x.id === q.id); if (i >= 0) quotes[i] = q; else quotes.push(q);
+            try { localStorage.setItem('fragatta_quotes', JSON.stringify(quotes)); } catch (err) {}
+            if (isFirebaseConnected && db) db.collection('quotes').doc(q.id).set(JSON.parse(JSON.stringify(q)));
+            updateQuotesCount();
+        }
+        function updateQuotesCount() {
+            const el = document.getElementById('quotes-count'); if (!el) return;
+            const n = quotes.filter(q => q.status === 'ABIERTA').length;
+            el.innerText = n; el.classList.toggle('hidden', !n);
+        }
+        function quoteValidUntil(q) { const d = new Date(q.createdAt); d.setDate(d.getDate() + (parseInt(q.validDays) || 8)); return d; }
+        function saveQuoteFromCart() {
+            if (!cart.length) return showToast('Agrega perfumes al carrito para cotizar', 'error');
+            const name = document.getElementById('pos-client-name')?.value.trim() || '';
+            const phone = document.getElementById('pos-client-phone')?.value.trim() || '';
+            const v = prompt('📝 Cotización' + (name ? ' para ' + name : '') + '\n\n¿Cuántos días es válida?', '8');
+            if (v === null) return;
+            const shipping = parseFloat(document.getElementById('pos-shipping-cost')?.value) || 0;
+            const discount = parseFloat(document.getElementById('pos-discount-amount')?.value) || 0;
+            const items = cart.map(i => ({ id: i.id, name: i.name, sku: i.sku || '', price: parseFloat(i.price) || 0, qty: i.qty }));
+            const sub = items.reduce((a, i) => a + i.price * i.qty, 0);
+            const number = quotes.reduce((m, q) => Math.max(m, parseInt(q.number) || 0), 0) + 1;
+            const q = { id: 'COT-' + Date.now(), number, createdAt: new Date().toISOString(), validDays: Math.max(1, parseInt(v) || 8), client: name, phone, address: document.getElementById('pos-client-address')?.value.trim() || '', items, shipping, discount, subtotal: sub, total: Math.max(0, sub + shipping - discount), saleType: document.getElementById('pos-sale-type')?.value || 'DETAL', status: 'ABIERTA', by: currentUser ? currentUser.name : (isAdmin ? 'Administrador' : 'Caja') };
+            persistQuote(q);
+            if (confirm(`✅ Cotización #${q.number} guardada por ${moneySigned(q.total)}.\n\n¿Vaciar el carrito?`)) clearCart();
+            openQuotesPanel(q.id);
+        }
+        function openQuotesPanel(focusId) {
+            let m = document.getElementById('quotes-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'quotes-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            m.classList.remove('hidden'); m.dataset.focus = focusId || '';
+            renderQuotesPanel();
+        }
+        function renderQuotesPanel() {
+            const m = document.getElementById('quotes-modal'); if (!m) return;
+            const ST = { ABIERTA: ['Abierta', 'bg-sky-100 text-sky-800'], VENDIDA: ['Vendida', 'bg-emerald-100 text-emerald-800'], PERDIDA: ['No compró', 'bg-slate-200 text-slate-600'] };
+            const list = quotes.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 60);
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl p-5 space-y-3 max-h-[92vh] overflow-y-auto text-xs">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">📋 Cotizaciones</h3><p class="text-[11px] text-slate-500">Arma el carrito en <b>Vender</b> y toca <b>📝 Guardar cotización</b>. Si el cliente acepta, <b>Pasar a venta</b>.</p></div><button onclick="document.getElementById('quotes-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+                ${list.map(q => { const exp = quoteValidUntil(q) < new Date() && q.status === 'ABIERTA'; const st = ST[q.status] || ST.ABIERTA; return `<div class="border ${m.dataset.focus === q.id ? 'border-sky-400 ring-2 ring-sky-200' : 'border-slate-200'} rounded-2xl p-3 space-y-2">
+                    <div class="flex justify-between gap-2"><div><p class="font-black text-slate-800">#${q.number} · ${escH(q.client || 'Sin nombre')} <span class="px-2 py-0.5 rounded-full text-[10px] ${st[1]}">${st[0]}</span>${exp ? ' <span class="text-[10px] font-bold text-rose-600">vencida</span>' : ''}</p>
+                        <p class="text-[10px] text-slate-500">${new Date(q.createdAt).toLocaleDateString('es-CO')} · válida hasta ${quoteValidUntil(q).toLocaleDateString('es-CO')} · ${q.items.reduce((a, i) => a + i.qty, 0)} unidades${q.saleType === 'POR_MAYOR' ? ' · por mayor' : ''}</p>
+                        <p class="text-[10px] text-slate-500">${q.items.map(i => `${i.qty}× ${escH(i.name)}`).join(', ')}</p></div>
+                        <p class="font-black text-slate-900 text-sm">${moneySigned(q.total)}</p></div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="printQuote('${q.id}')" class="bg-slate-900 text-white px-2.5 py-1 rounded-lg font-bold">🖨️ PDF / Imprimir</button>
+                        <button onclick="sendQuoteWa('${q.id}')" class="bg-emerald-500 text-white px-2.5 py-1 rounded-lg font-bold"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+                        ${q.status === 'ABIERTA' ? `<button onclick="quoteToSale('${q.id}')" class="bg-purple-600 text-white px-2.5 py-1 rounded-lg font-bold">🛒 Pasar a venta</button>
+                        <button onclick="setQuoteStatus('${q.id}', 'PERDIDA')" class="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg font-bold">No compró</button>` : `<button onclick="setQuoteStatus('${q.id}', 'ABIERTA')" class="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg font-bold">Reabrir</button>`}
+                        <button onclick="deleteQuote('${q.id}')" class="text-rose-500 px-2 py-1 font-bold ml-auto">Borrar</button>
+                    </div></div>`; }).join('') || '<p class="text-center text-slate-400 py-8">Todavía no hay cotizaciones.</p>'}
+            </div>`;
+        }
+        function setQuoteStatus(id, st) { const q = quotes.find(x => x.id === id); if (!q) return; q.status = st; persistQuote(q); renderQuotesPanel(); }
+        function deleteQuote(id) {
+            if (!confirm('¿Borrar esta cotización?')) return;
+            quotes = quotes.filter(x => x.id !== id);
+            try { localStorage.setItem('fragatta_quotes', JSON.stringify(quotes)); } catch (err) {}
+            if (isFirebaseConnected && db) db.collection('quotes').doc(id).delete();
+            updateQuotesCount(); renderQuotesPanel();
+        }
+        function quoteToSale(id) {
+            const q = quotes.find(x => x.id === id); if (!q) return;
+            if (cart.length && !confirm('El carrito tiene productos. ¿Reemplazarlos por esta cotización?')) return;
+            const missing = [];
+            cart = [];
+            q.items.forEach(i => {
+                const p = products.find(x => String(x.id) === String(i.id));
+                if (!p) { missing.push(`${i.name} (ya no existe)`); return; }
+                const stock = isComboProduct(p) ? Infinity : (parseInt(stockOwner(p).stock) || 0);
+                const qty = Math.min(i.qty, stock);
+                if (qty < i.qty) missing.push(`${i.name}: pediste ${i.qty}, hay ${Math.max(0, stock)}`);
+                if (qty > 0) cart.push({ ...p, qty, price: i.price });
+            });
+            const set = (eid, v) => { const el = document.getElementById(eid); if (el) el.value = v; };
+            set('pos-client-name', q.client || ''); set('pos-client-phone', q.phone || ''); set('pos-client-address', q.address || '');
+            set('pos-shipping-cost', q.shipping || 0); set('pos-discount-amount', q.discount || 0);
+            const st = document.getElementById('pos-sale-type'); if (st && q.saleType) st.value = q.saleType;
+            pendingQuoteId = q.id;
+            document.getElementById('quotes-modal')?.classList.add('hidden');
+            try { switchTab('pos'); } catch (err) {}
+            renderCart();
+            if (missing.length) alert('⚠️ Ojo con el stock:\n\n' + missing.join('\n'));
+            showToast(`Cotización #${q.number} en el carrito: confirma la venta`);
+        }
+        let pendingQuoteId = '';
+        (function wrapQuoteSale() {
+            const orig = window.processSale;
+            if (typeof orig !== 'function' || orig._quote) return;
+            const w = function () {
+                const before = sales.length;
+                const r = orig.apply(this, arguments);
+                if (pendingQuoteId && sales.length > before) { const q = quotes.find(x => x.id === pendingQuoteId); if (q) { q.status = 'VENDIDA'; q.saleId = sales[sales.length - 1].id; persistQuote(q); } pendingQuoteId = ''; }
+                return r;
+            };
+            w._quote = true; Object.keys(orig).forEach(k => w[k] = orig[k]); window.processSale = w;
+        })();
+        function sendQuoteWa(id) {
+            const q = quotes.find(x => x.id === id); if (!q) return;
+            const first = String(q.client || '').split(/\s+/)[0];
+            const lines = [`Hola ${first} 👋 Esta es tu cotización *#${q.number}* de Fragatta Parfums:`, ''];
+            q.items.forEach(i => lines.push(`• ${i.qty} × ${i.name} — ${moneySigned(i.price)} c/u = ${moneySigned(i.price * i.qty)}`));
+            lines.push('');
+            if (q.shipping > 0) lines.push(`Envío: ${moneySigned(q.shipping)}`);
+            if (q.discount > 0) lines.push(`Descuento: -${moneySigned(q.discount)}`);
+            lines.push(`*Total: ${moneySigned(q.total)}*`, `Válida hasta el ${quoteValidUntil(q).toLocaleDateString('es-CO')} (sujeta a disponibilidad).`, '', '¿Te la confirmo? 😊');
+            window.open(waLink(q.phone, lines.join('\n')), '_blank');
+        }
+        function printHtmlDoc(title, inner, css) {
+            const w = window.open('', '_blank');
+            if (!w) return showToast('Permite las ventanas emergentes para imprimir', 'error');
+            w.document.write(`<html><head><meta charset="utf-8"><title>${escH(title)}</title><style>
+                body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;font-size:12px}
+                .hd{display:flex;align-items:center;gap:12px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px}
+                .hd img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#000}
+                h1{font-size:18px;margin:0;letter-spacing:.08em}.muted{color:#555}
+                table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #ddd;padding:6px;text-align:center}th{background:#f2f2f2;font-size:11px;text-transform:uppercase}
+                .ph{width:44px;height:44px;object-fit:cover;border-radius:6px;background:#f3f3f3}
+                @media print{.np{display:none}}${css || ''}
+            </style></head><body>
+                <div class="hd"><img src="${new URL('logo-fragatta.png', location.href).href}" onerror="this.style.display='none'"><div><h1>FRAGATTA PARFUMS</h1><div class="muted">Medellín, Colombia · ${escH(title)}</div></div></div>
+                ${inner}
+                <p class="np" style="margin-top:16px"><button onclick="window.print()">Imprimir / Guardar PDF</button></p>
+                <script>window.onload=function(){setTimeout(function(){window.print();},500);}<\/script>
+            </body></html>`);
+            w.document.close();
+        }
+        function printQuote(id) {
+            const q = quotes.find(x => x.id === id); if (!q) return;
+            const img = it => { const p = products.find(x => String(x.id) === String(it.id)); const u = p ? productRawImage(p) : ''; return u ? `<img class="ph" src="${u}">` : ''; };
+            const rows = q.items.map((i, n) => `<tr><td>${n + 1}</td><td>${img(i)}</td><td style="text-align:left">${escH(i.name)}</td><td>${i.qty}</td><td>${moneySigned(i.price)}</td><td style="text-align:right">${moneySigned(i.price * i.qty)}</td></tr>`).join('');
+            const foot = `<tr><td colspan="5" style="text-align:right">Subtotal</td><td style="text-align:right">${moneySigned(q.subtotal)}</td></tr>`
+                + (q.shipping > 0 ? `<tr><td colspan="5" style="text-align:right">Envío</td><td style="text-align:right">${moneySigned(q.shipping)}</td></tr>` : '')
+                + (q.discount > 0 ? `<tr><td colspan="5" style="text-align:right">Descuento</td><td style="text-align:right">-${moneySigned(q.discount)}</td></tr>` : '')
+                + `<tr><td colspan="5" style="text-align:right"><b>TOTAL</b></td><td style="text-align:right;font-size:15px"><b>${moneySigned(q.total)}</b></td></tr>`;
+            printHtmlDoc(`Cotización #${q.number}`, `
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px">
+                    <div><b>Cliente:</b> ${escH(q.client || '—')}</div><div><b>Fecha:</b> ${new Date(q.createdAt).toLocaleDateString('es-CO')}</div>
+                    <div><b>Teléfono:</b> ${escH(q.phone || '—')}</div><div><b>Válida hasta:</b> ${quoteValidUntil(q).toLocaleDateString('es-CO')}</div>
+                </div>
+                <table><thead><tr><th>#</th><th></th><th style="text-align:left">Perfume</th><th>Cant.</th><th>Precio unit.</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table>
+                <p class="muted" style="margin-top:12px">Precios sujetos a disponibilidad de inventario. Esta cotización no es una factura.</p>`);
+        }
+
+        // ===================== LISTA DE PRECIOS PARA REVENDEDORES =====================
+        function openPriceListPanel() {
+            let m = document.getElementById('pricelist-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'pricelist-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            const cats = [...new Set(products.filter(p => !isWholesaleCategory(p.category)).map(p => p.category || 'Sin categoría'))].sort();
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-md shadow-2xl p-5 space-y-3 text-xs">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">📄 Lista de precios</h3><p class="text-[11px] text-slate-500">Para tus revendedores: con fotos y precios, lista para PDF o WhatsApp. Se arma sola con tu inventario.</p></div><button onclick="document.getElementById('pricelist-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+                <label class="block font-bold text-slate-600">Precios<select id="pl-kind" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"><option value="mayor">Por mayor (revendedores)</option><option value="detal">Detal (clientes)</option></select></label>
+                <label class="block font-bold text-slate-600">Categoría<select id="pl-cat" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"><option value="">Todas</option>${cats.map(c => `<option>${escH(c)}</option>`).join('')}</select></label>
+                <label class="flex items-center gap-2 font-bold text-slate-600"><input type="checkbox" id="pl-stock" checked> Solo los que tengo en stock</label>
+                <label class="flex items-center gap-2 font-bold text-slate-600"><input type="checkbox" id="pl-photos" checked> Con fotos</label>
+                <label class="block font-bold text-slate-600">Nota al final<input id="pl-note" value="Pedido mínimo 6 unidades · Precios sujetos a disponibilidad" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="printPriceList()" class="bg-slate-900 text-white py-2.5 rounded-xl font-black">🖨️ PDF / Imprimir</button>
+                    <button onclick="sendPriceListWa()" class="bg-emerald-500 text-white py-2.5 rounded-xl font-black"><i class="fa-brands fa-whatsapp"></i> Texto para WhatsApp</button>
+                </div>
+            </div>`;
+            m.classList.remove('hidden');
+        }
+        function priceListRows() {
+            const kind = document.getElementById('pl-kind')?.value || 'mayor';
+            const cat = document.getElementById('pl-cat')?.value || '';
+            const onlyStock = !!document.getElementById('pl-stock')?.checked;
+            return products.filter(p => !isWholesaleCategory(p.category) && !isComboProduct(p) && (!cat || (p.category || 'Sin categoría') === cat))
+                .map(p => {
+                    const w = kind === 'mayor' ? products.find(x => isWholesaleCategory(x.category) && resolveBaseProduct(x.id, x.name) === p) : null;
+                    const price = kind === 'mayor' ? (w ? parseFloat(w.price) || 0 : 0) : parseFloat(p.price) || 0;
+                    return { p, name: p.name, cat: p.category || 'Sin categoría', price, stock: parseInt(stockOwner(p).stock) || 0 };
+                })
+                .filter(r => r.price > 0 && (!onlyStock || r.stock > 0))
+                .sort((a, b) => a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name));
+        }
+        function printPriceList() {
+            const rows = priceListRows();
+            if (!rows.length) return alert('No hay perfumes con precio para esa lista. Si es por mayor, revisa que tengan su versión "Por Mayor" con precio.');
+            const kind = document.getElementById('pl-kind')?.value || 'mayor';
+            const photos = !!document.getElementById('pl-photos')?.checked;
+            const note = document.getElementById('pl-note')?.value || '';
+            let html = '', cur = '';
+            rows.forEach(r => {
+                if (r.cat !== cur) { if (cur) html += '</div>'; cur = r.cat; html += `<h2>${escH(cur)}</h2><div class="grid">`; }
+                const u = photos ? productRawImage(r.p) : '';
+                html += `<div class="card">${photos ? (u ? `<img src="${u}">` : '<div class="noimg">🧴</div>') : ''}<div class="nm">${escH(r.name)}</div><div class="pr">${moneySigned(r.price)}</div></div>`;
+            });
+            if (cur) html += '</div>';
+            printHtmlDoc(kind === 'mayor' ? 'Lista de precios por mayor' : 'Lista de precios', `<p class="muted">Actualizada el ${new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })} · ${rows.length} referencias</p>${html}<p style="margin-top:14px;font-weight:bold">${escH(note)}</p><p class="muted">Pedidos por WhatsApp: ${escH(bizContact.whatsapp || bizContact.phone || '')}</p>`,
+                `h2{font-size:14px;margin:16px 0 6px;border-bottom:1px solid #d4af37;padding-bottom:3px;color:#b89228;text-transform:uppercase;letter-spacing:.06em}
+                 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.card{border:1px solid #e5e5e5;border-radius:10px;padding:6px;text-align:center;break-inside:avoid}
+                 .card img,.noimg{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:28px}
+                 .nm{font-weight:bold;font-size:11px;margin-top:4px;min-height:26px}.pr{font-size:14px;font-weight:900;color:#111;margin-top:2px}`);
+        }
+        function sendPriceListWa() {
+            const rows = priceListRows();
+            if (!rows.length) return alert('No hay perfumes con precio para esa lista.');
+            const kind = document.getElementById('pl-kind')?.value || 'mayor';
+            const lines = [`*FRAGATTA PARFUMS* · ${kind === 'mayor' ? 'Precios por mayor' : 'Lista de precios'}`, `_Actualizada ${new Date().toLocaleDateString('es-CO')}_`];
+            let cur = '';
+            rows.forEach(r => { if (r.cat !== cur) { cur = r.cat; lines.push('', `*${cur.toUpperCase()}*`); } lines.push(`• ${r.name}: ${moneySigned(r.price)}`); });
+            const note = document.getElementById('pl-note')?.value || ''; if (note) lines.push('', note);
+            const txt = lines.join('\n');
+            try { navigator.clipboard.writeText(txt); } catch (err) {}
+            window.open(waLink('', txt), '_blank');
+        }
+
+
+        // ===================== ETIQUETAS CON CÓDIGO DE BARRAS =====================
+        // Usa el código de barras del frasco o, si no tiene, el SKU (el escáner del sistema reconoce los dos).
+        let labelQty = {};
+        function openLabelsPanel() {
+            let m = document.getElementById('labels-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'labels-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            m.classList.remove('hidden');
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl p-5 space-y-3 max-h-[92vh] flex flex-col text-xs">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">🏷️ Etiquetas con código de barras</h3><p class="text-[11px] text-slate-500">Para los perfumes que no traen código. Usa el SKU, así el escáner del sistema los reconoce.</p></div><button onclick="document.getElementById('labels-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+                <div class="flex flex-wrap gap-2">
+                    <input id="lbl-search" oninput="renderLabelRows()" placeholder="Buscar perfume o SKU..." class="flex-1 min-w-[140px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <label class="flex items-center gap-1 font-bold text-slate-600"><input type="checkbox" id="lbl-nocode" checked onchange="renderLabelRows()"> Solo sin código de barras</label>
+                </div>
+                <div id="lbl-rows" class="flex-1 overflow-y-auto space-y-1 min-h-[160px]"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="font-bold text-slate-600">Tamaño<select id="lbl-format" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 font-bold"><option value="sheet">Hoja carta (3 por fila)</option><option value="roll">Rollo térmico 50 × 25 mm</option></select></label>
+                    <label class="font-bold text-slate-600 flex items-end gap-2 pb-2"><input type="checkbox" id="lbl-price" checked> Mostrar precio</label>
+                </div>
+                <button onclick="printLabels()" id="lbl-print" class="bg-slate-900 hover:bg-black text-white py-2.5 rounded-xl font-black">🖨️ Imprimir etiquetas</button>
+            </div>`;
+            renderLabelRows();
+        }
+        function renderLabelRows() {
+            const box = document.getElementById('lbl-rows'); if (!box) return;
+            const q = (document.getElementById('lbl-search')?.value || '').toLowerCase().trim();
+            const noCode = !!document.getElementById('lbl-nocode')?.checked;
+            const list = products.filter(p => !isWholesaleCategory(p.category) && !isComboProduct(p) && (!noCode || !p.barcode) && (!q || (p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q)))
+                .sort((a, b) => (a.name || '').localeCompare(b.name || '')).slice(0, 150);
+            box.innerHTML = list.map(p => `<div class="flex items-center gap-2 border border-slate-100 rounded-xl px-2 py-1.5">
+                <span class="flex-1 min-w-0"><b class="text-slate-800">${escH(p.name)}</b><span class="block text-[10px] text-slate-400">${p.barcode ? 'Código ' + escH(p.barcode) : 'SKU ' + escH(p.sku || '—')} · stock ${parseInt(p.stock) || 0}</span></span>
+                <button onclick="setLabelQty('${p.id}', ${Math.max(0, parseInt(p.stock) || 0)})" class="text-[10px] font-bold text-purple-700 px-1" title="Una por cada frasco">= stock</button>
+                <input type="number" min="0" value="${labelQty[p.id] || 0}" onchange="setLabelQty('${p.id}', this.value, true)" class="w-14 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-center font-bold">
+            </div>`).join('') || '<p class="text-center text-slate-400 py-6">No hay perfumes con ese filtro.</p>';
+            updateLabelCount();
+        }
+        function setLabelQty(id, v, quiet) { labelQty[id] = Math.max(0, parseInt(v) || 0); if (!quiet) renderLabelRows(); else updateLabelCount(); }
+        function updateLabelCount() { const n = Object.values(labelQty).reduce((a, b) => a + b, 0); const b = document.getElementById('lbl-print'); if (b) b.innerText = n ? `🖨️ Imprimir ${n} etiqueta(s)` : '🖨️ Elige cuántas etiquetas'; }
+        function loadJsBarcode() {
+            return new Promise((res, rej) => {
+                if (window.JsBarcode) return res(window.JsBarcode);
+                const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js';
+                sc.onload = () => res(window.JsBarcode); sc.onerror = () => rej(new Error('No se pudo cargar el generador de códigos')); document.head.appendChild(sc);
+            });
+        }
+        async function printLabels() {
+            const items = [];
+            Object.keys(labelQty).forEach(id => { const p = products.find(x => String(x.id) === String(id)); const n = labelQty[id] || 0; if (!p || !n) return; const code = String(p.barcode || p.sku || '').trim(); if (!code) return; for (let i = 0; i < n; i++) items.push({ name: p.name, code, price: parseFloat(p.price) || 0 }); });
+            if (!items.length) return alert('Escribe cuántas etiquetas quieres de cada perfume (los que no tengan SKU ni código no se pueden imprimir).');
+            if (items.length > 600) return alert('Máximo 600 etiquetas por vez.');
+            const roll = document.getElementById('lbl-format')?.value === 'roll';
+            const showPrice = !!document.getElementById('lbl-price')?.checked;
+            const w = window.open('', '_blank'); if (!w) return showToast('Permite las ventanas emergentes para imprimir', 'error');
+            w.document.write('<p style="font-family:Arial;padding:20px">Preparando etiquetas…</p>');
+            const svgs = {};
+            try {
+                const JB = await loadJsBarcode();
+                [...new Set(items.map(i => i.code))].forEach(c => { const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); try { JB(el, c, { format: 'CODE128', displayValue: true, fontSize: 12, height: 40, margin: 0, width: 2 }); el.setAttribute('viewBox', `0 0 ${parseFloat(el.getAttribute('width')) || 100} ${parseFloat(el.getAttribute('height')) || 60}`); el.removeAttribute('width'); el.removeAttribute('height'); svgs[c] = el.outerHTML; } catch (err) { svgs[c] = ''; } });
+            } catch (err) { w.close(); return alert('No se pudo crear el código de barras. Revisa tu internet e inténtalo de nuevo.'); }
+            w.document.open();
+            w.document.write(`<html><head><meta charset="utf-8"><title>Etiquetas</title><style>
+                body{margin:0;font-family:Arial,Helvetica,sans-serif}
+                ${roll ? '@page{size:50mm 25mm;margin:0}.lb{width:50mm;height:25mm;page-break-after:always;padding:1.5mm 2mm;box-sizing:border-box}' : '@page{size:letter;margin:8mm}.wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}.lb{height:25mm;border:1px dashed #bbb;padding:1.5mm 2mm;box-sizing:border-box;break-inside:avoid}'}
+                .lb{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}
+                .nm{font-size:8pt;font-weight:bold;line-height:1.1;max-height:2.2em;overflow:hidden}.pr{font-size:9pt;font-weight:900}
+                svg.bc{height:12mm;max-width:100%;width:auto;display:block;margin:1mm auto}.np{padding:10px}@media print{.np{display:none}}
+            </style></head><body><div class="np"><button onclick="window.print()">Imprimir</button> ${items.length} etiqueta(s)</div><div class="wrap">
+                ${items.map(i => `<div class="lb"><div class="nm">${escH(i.name)}</div>${(svgs[i.code] || '').replace('<svg', '<svg class="bc"')}${showPrice ? `<div class="pr">${moneySigned(i.price)}</div>` : ''}</div>`).join('')}
+            </div><script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>
+            </body></html>`);
+            w.document.close();
+        }
+
+
+        // =====================================================================
+        // ===================== HISTORIAL DE CAMBIOS ==========================
+        // =====================================================================
+        // Queda anotado quién cambió un precio o el stock, borró una venta, un abono o un gasto, ajustó un saldo...
+        let auditLog = [];
+        try { auditLog = JSON.parse(localStorage.getItem('fragatta_audit') || '[]') || []; } catch (err) { auditLog = []; }
+        function auditWho() { return currentUser ? currentUser.name : (isAdmin ? 'Administrador' : 'Caja'); }
+        function logAudit(action, target, detail, icon) {
+            const e = { id: 'AUD-' + Date.now() + '-' + Math.floor(Math.random() * 1000), at: new Date().toISOString(), by: auditWho(), action, target: String(target || ''), detail: String(detail || ''), icon: icon || '📝' };
+            auditLog.unshift(e); auditLog = auditLog.slice(0, 300);
+            try { localStorage.setItem('fragatta_audit', JSON.stringify(auditLog)); } catch (err) {}
+            if (isFirebaseConnected && db) db.collection('audit_log').doc(e.id).set(e).catch(() => {});
+        }
+        (function wrapAudit() {
+            const wrap = (name, fn) => { const o = window[name]; if (typeof o !== 'function' || o._audit) return; const w = function () { return fn.call(this, o, arguments); }; w._audit = true; Object.keys(o).forEach(k => w[k] = o[k]); window[name] = w; };
+            const money = v => moneySigned(parseFloat(v) || 0);
+            // Perfumes: precio, costo, stock y nombre
+            wrap('saveProduct', function (o, args) {
+                const id = document.getElementById('prod-id')?.value;
+                const before = id ? JSON.parse(JSON.stringify(products.find(p => String(p.id) === String(id)) || null)) : null;
+                const n0 = products.length;
+                const r = o.apply(this, args);
+                try {
+                    if (before) {
+                        const p = products.find(x => String(x.id) === String(id)); if (!p) return r;
+                        const ch = [];
+                        if ((parseFloat(before.price) || 0) !== (parseFloat(p.price) || 0)) ch.push(`precio ${money(before.price)} → ${money(p.price)}`);
+                        if ((parseFloat(before.cost) || 0) !== (parseFloat(p.cost) || 0)) ch.push(`costo ${money(before.cost)} → ${money(p.cost)}`);
+                        if ((parseInt(before.stock) || 0) !== (parseInt(p.stock) || 0)) ch.push(`stock ${parseInt(before.stock) || 0} → ${parseInt(p.stock) || 0}`);
+                        if ((before.name || '') !== (p.name || '')) ch.push(`nombre "${before.name}" → "${p.name}"`);
+                        if (ch.length) logAudit('Editó perfume', p.name, ch.join(' · '), /stock/.test(ch.join()) ? '📦' : '🏷️');
+                    } else if (products.length > n0) { const p = products[products.length - 1]; logAudit('Creó perfume', p.name, `precio ${money(p.price)} · stock ${parseInt(p.stock) || 0}`, '➕'); }
+                } catch (err) {}
+                return r;
+            });
+            const delWrap = (name, list, label, icon, desc) => wrap(name, function (o, args) {
+                const id = args[0]; const arr = list(); const x = arr.find(y => String(y.id) === String(id));
+                const snap = x ? JSON.parse(JSON.stringify(x)) : null;
+                const r = o.apply(this, args);
+                try { if (snap && !list().some(y => String(y.id) === String(id))) logAudit(label, desc(snap).t, desc(snap).d, icon); } catch (err) {}
+                return r;
+            });
+            delWrap('deleteSale', () => sales, 'Borró una venta', '🗑️', s => ({ t: s.id, d: `${s.clientName || ''} · ${moneySigned(parseFloat(s.total) || 0)} · ${(s.items || []).map(i => i.qty + '× ' + i.name).join(', ')}` }));
+            delWrap('deleteProduct', () => products, 'Borró un perfume', '🗑️', p => ({ t: p.name, d: `stock ${parseInt(p.stock) || 0} · precio ${money(p.price)}` }));
+            delWrap('deleteDebt', () => debts, 'Borró un abono', '🗑️', d => ({ t: d.saleId || d.id, d: `${d.client || ''} · ${money(d.amount)} · ${payMethodName(d.paymentMethod)}` }));
+            delWrap('deleteExpense', () => expenses, 'Borró un gasto', '🗑️', e => ({ t: e.desc || e.id, d: money(e.amount) }));
+            delWrap('deleteLoss', () => losses, 'Borró una pérdida/muestra', '🗑️', l => ({ t: l.name, d: `${l.qty}${l.unit === 'ml' ? ' ml' : ' u.'} · ${l.reason} · devuelto al stock` }));
+            delWrap('deletePayable', () => payables, 'Borró factura de proveedor', '🗑️', p => ({ t: p.supplier || p.id, d: money(p.total) }));
+            delWrap('deleteCashMove', () => cashMoves, 'Borró un movimiento de dinero', '🗑️', m => ({ t: m.note || m.type, d: money(m.amount) }));
+            // Venta editada
+            wrap('saveEditedSale', function (o, args) {
+                const id = document.getElementById('edit-sale-id')?.value; const b = JSON.parse(JSON.stringify(sales.find(s => s.id === id) || null));
+                const r = o.apply(this, args);
+                try { const s = sales.find(x => x.id === id); if (b && s) { const ch = []; if ((parseFloat(b.total) || 0) !== (parseFloat(s.total) || 0)) ch.push(`total ${money(b.total)} → ${money(s.total)}`); if ((parseFloat(b.paid) || 0) !== (parseFloat(s.paid) || 0)) ch.push(`pagado ${money(b.paid)} → ${money(s.paid)}`); if ((b.clientName || '') !== (s.clientName || '')) ch.push(`cliente "${b.clientName}" → "${s.clientName}"`); if (b.date !== s.date) ch.push(`fecha ${b.date} → ${s.date}`); if (ch.length) logAudit('Editó una venta', id, ch.join(' · '), '✏️'); } } catch (err) {}
+                return r;
+            });
+            // Conteo físico aplicado
+            wrap('decideCount', function (o, args) {
+                const p = products.find(x => String(x.id) === String(args[0])); const st = p ? parseInt(p.stock) || 0 : 0;
+                const r = o.apply(this, args);
+                try { if (p && (parseInt(p.stock) || 0) !== st) logAudit('Ajustó stock por conteo', p.name, `stock ${st} → ${parseInt(p.stock) || 0}`, '📦'); } catch (err) {}
+                return r;
+            });
+            // Saldos de cuentas y retiros
+            wrap('adjustAccount', function (o, args) {
+                const b = (accountBalances().find(x => x.id === args[0]) || {}).balance;
+                const r = o.apply(this, args);
+                try { const op = (accountsCfg.opening || {})[args[0]]; if (op && Math.abs((parseFloat(op.amount) || 0) - (b || 0)) > 0.5 && Date.now() - new Date(op.at).getTime() < 5000) logAudit('Ajustó saldo de cuenta', payMethodName(args[0]), `${moneySigned(b || 0)} → ${moneySigned(op.amount)}`, '🏦'); } catch (err) {}
+                return r;
+            });
+            wrap('saveAccMove', function (o, args) {
+                const k = accMoveKind; const amt = parseFloat(document.getElementById('acc-amt')?.value) || 0; const nW = withdrawals.length, nM = cashMoves.length;
+                const r = o.apply(this, args);
+                try { if (withdrawals.length > nW) logAudit('Se llevó plata para él', payMethodName(withdrawals[withdrawals.length - 1].payMethod), moneySigned(amt), '👤'); else if (cashMoves.length > nM) { const m = cashMoves[cashMoves.length - 1]; logAudit(k === 'put' ? 'Puso plata propia' : 'Movió plata entre cuentas', m.type === 'transfer' ? `${payMethodName(m.from)} → ${payMethodName(m.to)}` : payMethodName(m.to), moneySigned(amt), '🔁'); } } catch (err) {}
+                return r;
+            });
+        })();
+        function openAuditPanel() {
+            if (!isAdmin) return showToast('Solo el administrador ve el historial', 'error');
+            let m = document.getElementById('audit-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'audit-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            m.classList.remove('hidden'); renderAuditPanel();
+        }
+        function renderAuditPanel() {
+            const m = document.getElementById('audit-modal'); if (!m) return;
+            const q = (document.getElementById('audit-q')?.value || '').toLowerCase();
+            const who = document.getElementById('audit-who')?.value || '';
+            const people = [...new Set(auditLog.map(e => e.by))].sort();
+            const list = auditLog.filter(e => (!who || e.by === who) && (!q || (e.action + ' ' + e.target + ' ' + e.detail).toLowerCase().includes(q))).slice(0, 200);
+            let day = '';
+            const rows = list.map(e => { const d = new Date(e.at); const k = d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }); const head = k !== day ? `<p class="text-[10px] font-black uppercase text-slate-400 pt-2">${(day = k)}</p>` : '';
+                return head + `<div class="flex gap-2 border border-slate-100 rounded-xl px-3 py-2"><span class="text-base">${e.icon || '📝'}</span><div class="flex-1 min-w-0"><p class="text-slate-800"><b>${escH(e.by)}</b> · ${escH(e.action)}: <b>${escH(e.target)}</b></p><p class="text-[10px] text-slate-500">${escH(e.detail)}</p></div><span class="text-[10px] text-slate-400 whitespace-nowrap">${d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}</span></div>`; }).join('');
+            const qv = document.getElementById('audit-q')?.value || '';
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl p-5 space-y-3 max-h-[92vh] flex flex-col text-xs">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">🕵️ Historial de cambios</h3><p class="text-[11px] text-slate-500">Quién cambió precios o stock, o borró ventas, abonos y gastos, y cuándo.</p></div><button onclick="document.getElementById('audit-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+                <div class="flex gap-2"><input id="audit-q" value="${escH(qv)}" oninput="clearTimeout(window.__aq); window.__aq = setTimeout(() => { renderAuditPanel(); const i = document.getElementById('audit-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250)" placeholder="Buscar perfume, factura..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <select id="audit-who" onchange="renderAuditPanel()" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 font-bold"><option value="">Todos</option>${people.map(p => `<option ${p === who ? 'selected' : ''}>${escH(p)}</option>`).join('')}</select></div>
+                <div class="flex-1 overflow-y-auto space-y-1">${rows || '<p class="text-center text-slate-400 py-8">Todavía no hay cambios anotados. Desde ahora queda todo registrado.</p>'}</div>
+            </div>`;
+        }
+
+
+        // ===================== HISTORIAL DEL PROVEEDOR =====================
+        (function wrapSupplierHistory() {
+            const s1 = window.sendSupplierLink;
+            if (typeof s1 === 'function' && !s1._hist) {
+                const w = async function () { const o = getActiveOrder(); const had = o && o.linkSentAt; const r = await s1.apply(this, arguments); try { if (o && o.checkToken && !had) { o.linkSentAt = new Date().toISOString(); persistOrder(o); } } catch (err) {} return r; };
+                w._hist = true; Object.keys(s1).forEach(k => w[k] = s1[k]); window.sendSupplierLink = w;
+            }
+            const s2 = window.applySupplierAnswer;
+            if (typeof s2 === 'function' && !s2._hist) {
+                const w = function (token, d) {
+                    const r = s2.apply(this, arguments);
+                    try {
+                        const o = d && purchaseOrders.find(x => x.id === d.orderId);
+                        if (o && o.checkToken === token && d.respondedAt) {
+                            const no = (d.items || []).filter(i => i.avail === 'NO').map(i => ({ id: String(i.id), name: i.name || '', qty: parseInt(i.qty) || 0 }));
+                            const sig = JSON.stringify(no);
+                            if (sig !== JSON.stringify(o.supplierNo || [])) { o.supplierNo = no; persistOrder(o); }
+                        }
+                    } catch (err) {}
+                    return r;
+                };
+                w._hist = true; Object.keys(s2).forEach(k => w[k] = s2[k]); window.applySupplierAnswer = w;
+            }
+        })();
+        function supplierKey(n) { return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+        function supplierStats() {
+            const map = {};
+            const get = name => { const k = supplierKey(name) || '(sin nombre)'; return map[k] || (map[k] = { key: k, name: String(name || '').trim() || 'Sin nombre', orders: 0, received: 0, cancelled: 0, boughtYear: 0, boughtAll: 0, owe: 0, units: 0, resp: [], lead: [], missingUnits: 0, noUnits: 0, returned: 0, priceChanges: 0, prods: {}, missingProds: {}, last: '' }); };
+            const year = new Date().getFullYear();
+            purchaseOrders.forEach(o => {
+                if (!o.supplier) return;
+                const st = get(o.supplier);
+                st.orders++;
+                if (o.status === 'RECIBIDO') st.received++;
+                if (o.status === 'CANCELADO' || o.status === 'ANULADO') st.cancelled++;
+                if (o.linkSentAt && o.supplierRespondedAt) { const h = (new Date(o.supplierRespondedAt) - new Date(o.linkSentAt)) / 3600000; if (h >= 0 && h < 24 * 30) st.resp.push(h); }
+                if (o.receivedAt && o.createdAt && o.status === 'RECIBIDO') { const d = (new Date(o.receivedAt) - new Date(o.createdAt)) / 86400000; if (d >= 0 && d < 120) st.lead.push(d); }
+                (o.missing || []).forEach(m => { st.missingUnits += parseInt(m.qty) || 0; const p = products.find(x => String(x.id) === String(m.id)); const n = p ? p.name : (m.name || m.id); st.missingProds[n] = (st.missingProds[n] || 0) + (parseInt(m.qty) || 0); });
+                (o.supplierNo || []).forEach(m => { st.noUnits += m.qty; st.missingProds[m.name || m.id] = (st.missingProds[m.name || m.id] || 0) + m.qty; });
+                (o.returns || []).forEach(r => { st.returned += parseInt(r.qty) || 0; });
+                st.priceChanges += (o.priceLog || []).length;
+                if (o.status === 'RECIBIDO') (o.items || []).forEach(it => { const p = products.find(x => String(x.id) === String(it.id)); const n = p ? p.name : (it.name || it.id); st.prods[n] = (st.prods[n] || 0) + (parseInt(it.qty) || 0); st.units += parseInt(it.qty) || 0; });
+                const t = o.receivedAt || o.createdAt; if (t && t > st.last) st.last = t;
+            });
+            payables.forEach(p => {
+                if (!p.supplier || getPayableType(p) === 'INSUMOS') return;
+                const st = get(p.supplier); const tot = parseFloat(p.total) || 0;
+                st.boughtAll += tot;
+                const d = getPayableDate(p); if (d && d.getFullYear() === year) st.boughtYear += tot;
+                st.owe += payPending(p);
+            });
+            const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+            return Object.values(map).map(st => ({ ...st, respAvg: avg(st.resp), leadAvg: avg(st.lead) })).sort((a, b) => b.boughtYear - a.boughtYear || b.orders - a.orders);
+        }
+        function fmtHours(h) { if (h === null) return '—'; if (h < 1) return Math.max(1, Math.round(h * 60)) + ' min'; if (h < 48) return Math.round(h) + ' h'; return Math.round(h / 24) + ' días'; }
+        let supplierOpen = '';
+        function openSuppliersPanel() {
+            let m = document.getElementById('suppliers-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'suppliers-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            m.classList.remove('hidden'); renderSuppliersPanel();
+        }
+        function renderSuppliersPanel() {
+            const m = document.getElementById('suppliers-modal'); if (!m) return;
+            const list = supplierStats();
+            const top = (obj, n) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n);
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl p-5 space-y-3 max-h-[92vh] overflow-y-auto text-xs">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">🤝 Mis proveedores</h3><p class="text-[11px] text-slate-500">Cuánto le compras a cada uno, qué tan rápido responde y entrega, y qué le falta seguido. Úsalo para negociar.</p></div><button onclick="document.getElementById('suppliers-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+                ${list.map(st => { const open = supplierOpen === st.key; const fill = st.units + st.missingUnits ? Math.round(st.units / (st.units + st.missingUnits) * 100) : null; return `<div class="border border-slate-200 rounded-2xl p-3 space-y-2">
+                    <button onclick="supplierOpen = supplierOpen === '${st.key.replace(/'/g, "\\'")}' ? '' : '${st.key.replace(/'/g, "\\'")}'; renderSuppliersPanel()" class="w-full text-left flex justify-between items-start gap-2">
+                        <div><p class="font-black text-slate-800 text-sm">${escH(st.name)}</p><p class="text-[10px] text-slate-500">${st.orders} pedido(s) · ${st.received} recibido(s)${st.last ? ' · último ' + new Date(st.last).toLocaleDateString('es-CO') : ''}</p></div>
+                        <div class="text-right">${isAdmin ? `<p class="font-black text-slate-900">${moneySigned(st.boughtYear)}</p><p class="text-[10px] text-slate-400">comprado este año</p>` : ''}</div>
+                    </button>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                        <div class="bg-slate-50 rounded-xl p-2"><p class="text-[9px] uppercase font-bold text-slate-400">Responde en</p><p class="font-black">${fmtHours(st.respAvg)}</p></div>
+                        <div class="bg-slate-50 rounded-xl p-2"><p class="text-[9px] uppercase font-bold text-slate-400">Entrega en</p><p class="font-black">${st.leadAvg === null ? '—' : (st.leadAvg < 1 ? 'mismo día' : Math.round(st.leadAvg) + ' día(s)')}</p></div>
+                        <div class="bg-slate-50 rounded-xl p-2"><p class="text-[9px] uppercase font-bold text-slate-400">Cumplimiento</p><p class="font-black ${fill !== null && fill < 85 ? 'text-rose-600' : 'text-emerald-700'}">${fill === null ? '—' : fill + '%'}</p></div>
+                        <div class="bg-slate-50 rounded-xl p-2"><p class="text-[9px] uppercase font-bold text-slate-400">Le debes</p><p class="font-black ${st.owe > 0.5 ? 'text-rose-600' : ''}">${isAdmin ? moneySigned(st.owe) : '—'}</p></div>
+                    </div>
+                    ${open ? `<div class="space-y-2 pt-1">
+                        ${isAdmin ? `<p class="text-[11px] text-slate-600">Total comprado histórico: <b>${moneySigned(st.boughtAll)}</b> · ${st.units} unidades · devueltas ${st.returned} · cambios de precio ${st.priceChanges}</p>` : ''}
+                        <div class="grid sm:grid-cols-2 gap-2">
+                            <div class="bg-emerald-50 rounded-xl p-2"><p class="font-black text-emerald-800 mb-1">Lo que más le compras</p>${top(st.prods, 6).map(([n, q]) => `<p class="flex justify-between"><span>${escH(n)}</span><b>${q}</b></p>`).join('') || '<p class="text-slate-400">—</p>'}</div>
+                            <div class="bg-rose-50 rounded-xl p-2"><p class="font-black text-rose-800 mb-1">Lo que más le falta</p>${top(st.missingProds, 6).map(([n, q]) => `<p class="flex justify-between"><span>${escH(n)}</span><b>${q}</b></p>`).join('') || '<p class="text-slate-400">Nunca le ha faltado nada ✓</p>'}</div>
+                        </div>
+                        <p class="text-[10px] text-slate-400">"Cumplimiento" = unidades que llegaron frente a las pedidas (cuenta los pedidos incompletos). "Responde en" se mide desde que le mandas el enlace hasta que marca hay / no hay.</p>
+                    </div>` : '<p class="text-[10px] text-sky-700 font-bold">Toca el nombre para ver más</p>'}
+                </div>`; }).join('') || '<p class="text-center text-slate-400 py-8">Aún no hay pedidos con proveedor.</p>'}
+            </div>`;
+        }
+
+
+        // ===================== MODO CELULAR: VENTA RÁPIDA =====================
+        // Pantalla simple para vender en la calle o en ferias: buscar/escanear, tocar, cobrar.
+        let quickPay = '';
+        function openQuickSell() {
+            let m = document.getElementById('quick-sell');
+            if (!m) { m = document.createElement('div'); m.id = 'quick-sell'; m.className = 'fixed inset-0 z-[70] bg-slate-50 flex flex-col'; document.body.appendChild(m); }
+            m.classList.remove('hidden');
+            if (!quickPay) quickPay = (paymentMethods.find(x => x.id === 'efectivo') || paymentMethods[0] || {}).id || 'efectivo';
+            m.innerHTML = `<div class="bg-slate-900 text-white px-4 py-3 flex items-center gap-3">
+                    <button onclick="closeQuickSell()" class="text-xl" aria-label="Salir">←</button>
+                    <p class="font-black flex-1">⚡ Venta rápida</p>
+                    <button onclick="openScanner('pos')" class="bg-white/10 rounded-xl px-3 py-2 font-bold text-sm">📷 Escanear</button>
+                </div>
+                <div class="p-3"><input id="qs-search" oninput="renderQuickSell()" placeholder="🔎 Buscar perfume..." class="w-full bg-white border border-slate-200 rounded-2xl px-4 py-3 text-base"></div>
+                <div id="qs-results" class="flex-1 overflow-y-auto px-3 space-y-2"></div>
+                <div id="qs-cart" class="bg-white border-t border-slate-200 p-3 space-y-2 max-h-[55vh] overflow-y-auto"></div>`;
+            renderQuickSell();
+            setTimeout(() => document.getElementById('qs-search')?.focus(), 100);
+        }
+        function closeQuickSell() { document.getElementById('quick-sell')?.classList.add('hidden'); try { renderCart(); } catch (err) {} }
+        function quickAdd(id) { addToCart(id); renderQuickSell(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {} }
+        function quickQty(id, d) { changeCartQty(id, d); renderQuickSell(); }
+        function renderQuickSell() {
+            const m = document.getElementById('quick-sell'); if (!m || m.classList.contains('hidden')) return;
+            const q = (document.getElementById('qs-search')?.value || '').toLowerCase().trim();
+            const inCart = id => (cart.find(i => String(i.id) === String(id)) || {}).qty || 0;
+            const list = products.filter(p => !isWholesaleCategory(p.category) && (isComboProduct(p) || (parseInt(stockOwner(p).stock) || 0) > 0) && (!q || (p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q) || String(p.barcode || '') === q))
+                .sort((a, b) => (a.name || '').localeCompare(b.name || '')).slice(0, q ? 40 : 24);
+            document.getElementById('qs-results').innerHTML = list.map(p => `<button onclick="quickAdd('${String(p.id).replace(/'/g, "\\'")}')" class="w-full flex items-center gap-3 bg-white border ${inCart(p.id) ? 'border-emerald-400' : 'border-slate-200'} rounded-2xl p-2.5 text-left active:scale-[.98] transition">
+                    ${productThumb(p, 'w-12 h-12')}
+                    <span class="flex-1 min-w-0"><span class="block font-bold text-slate-900 truncate">${escH(p.name)}</span><span class="text-xs text-slate-500">${moneySigned(parseFloat(p.price) || 0)} · quedan ${isComboProduct(p) ? '—' : parseInt(stockOwner(p).stock) || 0}</span></span>
+                    <span class="w-9 h-9 rounded-full ${inCart(p.id) ? 'bg-emerald-500 text-white' : 'bg-slate-900 text-white'} flex items-center justify-center font-black">${inCart(p.id) || '+'}</span>
+                </button>`).join('') || '<p class="text-center text-slate-400 py-8">Sin resultados con stock</p>';
+            const total = cart.reduce((a, i) => a + (parseFloat(i.price) || 0) * i.qty, 0);
+            const units = cart.reduce((a, i) => a + i.qty, 0);
+            document.getElementById('qs-cart').innerHTML = cart.length ? `
+                ${cart.map(i => `<div class="flex items-center gap-2 text-sm"><span class="flex-1 truncate font-bold">${escH(i.name)}</span>
+                    <button onclick="quickQty('${String(i.id).replace(/'/g, "\\'")}', -1)" class="w-8 h-8 rounded-full bg-slate-100 font-black">−</button><b class="w-5 text-center">${i.qty}</b><button onclick="quickQty('${String(i.id).replace(/'/g, "\\'")}', 1)" class="w-8 h-8 rounded-full bg-slate-100 font-black">+</button>
+                    <span class="w-24 text-right font-bold">${moneySigned((parseFloat(i.price) || 0) * i.qty)}</span></div>`).join('')}
+                <input id="qs-client" placeholder="Nombre del cliente (opcional)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+                <div class="flex gap-1.5 overflow-x-auto pb-1">${paymentMethods.map(pm => `<button onclick="quickPay='${pm.id}'; renderQuickSell()" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold border ${quickPay === pm.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">${escH(pm.name)}</button>`).join('')}</div>
+                <button onclick="quickCharge()" class="w-full bg-emerald-600 active:bg-emerald-700 text-white rounded-2xl py-4 text-lg font-black">Cobrar ${moneySigned(total)} <span class="text-sm font-bold opacity-80">· ${units} u.</span></button>
+                <button onclick="if(confirm('¿Vaciar la venta?')){ clearCart(); renderQuickSell(); }" class="w-full text-xs text-slate-400 font-bold">Vaciar</button>`
+                : '<p class="text-center text-slate-400 text-sm py-2">Toca un perfume para agregarlo</p>';
+            const cn = document.getElementById('qs-client'); if (cn && quickSell_clientDraft) cn.value = quickSell_clientDraft;
+            if (cn) cn.oninput = () => { quickSell_clientDraft = cn.value; };
+        }
+        let quickSell_clientDraft = '';
+        function quickCharge() {
+            if (!cart.length) return;
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            set('pos-client-name', quickSell_clientDraft.trim()); set('pos-client-phone', ''); set('pos-client-address', '');
+            set('pos-pay-method', quickPay); set('pos-payment-status', 'PAGADO'); set('pos-shipping-cost', 0); set('pos-discount-amount', 0);
+            const cc = document.getElementById('pos-cod-carrier'); if (cc) cc.checked = false;
+            const before = sales.length;
+            processSale('confirm_only');
+            if (sales.length <= before) return;
+            const s = sales[sales.length - 1];
+            quickSell_clientDraft = '';
+            clearCart();
+            const m = document.getElementById('quick-sell');
+            document.getElementById('qs-cart').innerHTML = `<div class="text-center space-y-2 py-2">
+                <p class="text-4xl">✅</p><p class="font-black text-lg">Venta ${s.id} · ${moneySigned(parseFloat(s.total) || 0)}</p><p class="text-xs text-slate-500">${payMethodName(s.paymentMethod)}</p>
+                <div class="grid grid-cols-2 gap-2"><button onclick="sendInvoiceById('${s.id}', 'wa')" class="bg-emerald-500 text-white rounded-xl py-3 font-bold"><i class="fa-brands fa-whatsapp"></i> Factura</button>
+                <button onclick="renderQuickSell(); document.getElementById('qs-search').value=''; renderQuickSell(); document.getElementById('qs-search').focus()" class="bg-slate-900 text-white rounded-xl py-3 font-bold">Nueva venta</button></div></div>`;
+            renderQuickSellResultsOnly();
+        }
+        function renderQuickSellResultsOnly() { const c = document.getElementById('qs-cart').innerHTML; renderQuickSell(); if (!cart.length) document.getElementById('qs-cart').innerHTML = c; }
+        (function wrapQuickScan() {
+            const o = window.addToCart; if (typeof o !== 'function' || o._qs) return;
+            const w = function () { const r = o.apply(this, arguments); try { renderQuickSell(); } catch (err) {} return r; };
+            w._qs = true; Object.keys(o).forEach(k => w[k] = o[k]); window.addToCart = w;
+        })();
+
+
+        // ===================== AVISOS AL CELULAR =====================
+        // Llegan a la app gratis "ntfy" aunque el sistema esté cerrado (pedido web, pago Wompi, respuesta del proveedor,
+        // pedidos sin responder). Con el sistema abierto, además sale un aviso del navegador.
+        function openPushPanel() {
+            let m = document.getElementById('push-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'push-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            let topic = ''; try { topic = localStorage.getItem('fragatta_ntfy_topic') || ''; } catch (err) {}
+            if (!topic) { topic = 'fragatta-' + randomToken().slice(0, 14).toLowerCase().replace(/[^a-z0-9]/g, ''); try { localStorage.setItem('fragatta_ntfy_topic', topic); } catch (err) {} }
+            const sysUrl = location.href.split('#')[0].split('?')[0];
+            const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-lg shadow-2xl p-5 space-y-3 max-h-[92vh] overflow-y-auto text-xs">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">🔔 Avisos al celular</h3><p class="text-[11px] text-slate-500">Te llega un aviso cuando entra un pedido web, se aprueba un pago Wompi o el proveedor responde, aunque tengas el sistema cerrado.</p></div><button onclick="document.getElementById('push-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+                <ol class="list-decimal pl-4 space-y-2 text-slate-700">
+                    <li>Instala la app gratis <b>ntfy</b> (Play Store o App Store).</li>
+                    <li>En la app toca <b>+</b> (Suscribirse) y escribe este nombre de canal:<div class="flex gap-2 mt-1"><code class="flex-1 bg-slate-100 rounded-lg px-2 py-1.5 font-bold text-slate-900 select-all">${topic}</code><button onclick="navigator.clipboard && navigator.clipboard.writeText('${topic}'); showToast('Copiado')" class="bg-slate-900 text-white px-2 rounded-lg font-bold">Copiar</button></div><span class="text-[10px] text-slate-500">Es como una contraseña: no lo compartas.</span></li>
+                    <li>En <b>Cloudflare</b> → tu worker → Settings → Variables and Secrets → agrega:<br>• <b>Secret</b> <code>NTFY_TOPIC</code> = el mismo nombre de arriba<br>• Text <code>SYSTEM_URL</code> = <code class="break-all">${escH(sysUrl)}</code> (para que al tocar el aviso se abra el sistema)</li>
+                    <li>Toca <b>Probar</b>: te debe llegar un aviso al celular.</li>
+                    <li><b>Pagos Wompi (opcional):</b> en comercios.wompi.co → Desarrolladores → <b>URL de eventos</b> pon <code class="break-all">${escH(wompiBase() || 'https://TU-WORKER.workers.dev')}/wompi-evento</code> y copia el <b>Secreto de eventos</b> a Cloudflare como Secret <code>WOMPI_EVENTS</code>.</li>
+                </ol>
+                <button onclick="testPush()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-black">📲 Probar aviso</button>
+                <div class="border-t border-slate-100 pt-3 flex items-center justify-between gap-2">
+                    <span class="text-slate-600"><b>Aviso en esta pantalla</b> (cuando el sistema está abierto)</span>
+                    ${perm === 'granted' ? '<span class="text-emerald-700 font-bold">Activado ✓</span>' : perm === 'unsupported' ? '<span class="text-slate-400">No disponible</span>' : `<button onclick="Notification.requestPermission().then(() => openPushPanel())" class="bg-slate-900 text-white px-3 py-1.5 rounded-lg font-bold">Activar</button>`}
+                </div>
+                <p class="text-[10px] text-slate-400">Los avisos pasan por el servicio público ntfy.sh. Solo llevan número de pedido, total y ciudad: nunca nombres, teléfonos ni direcciones.</p>
+            </div>`;
+            m.classList.remove('hidden');
+        }
+        async function testPush() {
+            if (!wompiBase()) return alert('Falta conectar el intermediario de Cloudflare (el enlace del cotizador Envía en la configuración de la tienda).');
+            let r; try { r = await (await fetch(wompiBase() + '/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'prueba' }) })).json(); } catch (err) { r = { ok: false, error: 'Sin conexión con Cloudflare' }; }
+            if (r && r.ok) showToast('Aviso enviado: revisa tu celular');
+            else alert('No se pudo enviar: ' + ((r && r.error) || 'revisa que NTFY_TOPIC esté en Cloudflare y que actualizaste el código del worker'));
+        }
+        // Aviso del navegador cuando llega un pedido web nuevo con el sistema abierto
+        let seenWebOrders = null;
+        function notifyNewWebOrders() {
+            const pend = (typeof webOrders !== 'undefined' ? webOrders : []).filter(o => o.status === 'POR_CONFIRMAR');
+            const ids = new Set(pend.map(o => o.id));
+            if (seenWebOrders === null) { seenWebOrders = ids; return; }
+            const fresh = pend.filter(o => !seenWebOrders.has(o.id));
+            seenWebOrders = ids;
+            if (!fresh.length) return;
+            try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted') fresh.forEach(o => new Notification(`🛒 Pedido web #${o.number || o.id}`, { body: `${moneySigned(parseFloat(o.total) || 0)} · ${(o.customer || {}).city || ''}`, icon: 'logo-fragatta.png', tag: 'web-' + o.id })); } catch (err) {}
+            showToast(`🛒 Nuevo pedido web #${fresh[0].number || fresh[0].id}`);
+        }
+        (function wrapWebOrdersNotify() {
+            const o = window.renderWebOrders; if (typeof o !== 'function' || o._push) return;
+            const w = function () { const r = o.apply(this, arguments); try { notifyNewWebOrders(); } catch (err) {} return r; };
+            w._push = true; Object.keys(o).forEach(k => w[k] = o[k]); window.renderWebOrders = w;
+        })();
+
+
+        // =====================================================================
+        // ===================== ORDEN Y NAVEGACIÓN MÁS SENCILLA ===============
+        // =====================================================================
+        function openNavDrawer() { document.getElementById('side-nav')?.classList.remove('-translate-x-full'); document.getElementById('nav-backdrop')?.classList.remove('hidden'); }
+        function closeNavDrawer() { if (window.matchMedia && matchMedia('(min-width: 768px)').matches) return; document.getElementById('side-nav')?.classList.add('-translate-x-full'); document.getElementById('nav-backdrop')?.classList.add('hidden'); }
+        // Grupos del menú que se pueden recoger (se recuerda en este equipo)
+        function navCollapsed() { try { return JSON.parse(localStorage.getItem('fragatta_nav_collapsed') || '[]'); } catch (err) { return []; } }
+        function toggleNavGroup(id) {
+            const set = new Set(navCollapsed()); if (set.has(id)) set.delete(id); else set.add(id);
+            try { localStorage.setItem('fragatta_nav_collapsed', JSON.stringify([...set])); } catch (err) {}
+            applyNavGroups();
+        }
+        function applyNavGroups() {
+            const set = new Set(navCollapsed());
+            ['vender', 'inv', 'dinero', 'equipo'].forEach(id => {
+                document.getElementById('navg-' + id)?.classList.toggle('hidden', set.has(id));
+                const ic = document.getElementById('navg-ico-' + id); if (ic) ic.style.transform = set.has(id) ? 'rotate(-90deg)' : '';
+            });
+        }
+        document.addEventListener('DOMContentLoaded', applyNavGroups);
+        (function wrapSwitchTabNav() {
+            const o = window.switchTab; if (typeof o !== 'function' || o._nav) return;
+            const w = function (tabId) {
+                const r = o.apply(this, arguments);
+                try {
+                    document.querySelectorAll('.bn-btn').forEach(b => { const on = b.dataset.bn === tabId; b.classList.toggle('text-purple-700', on); b.classList.toggle('text-slate-500', !on); });
+                    closeNavDrawer();
+                    document.querySelector('main')?.scrollTo({ top: 0 });
+                } catch (err) {}
+                return r;
+            };
+            w._nav = true; Object.keys(o).forEach(k => w[k] = o[k]); window.switchTab = w;
+        })();
+        setInterval(() => { try { const a = document.getElementById('web-orders-badge'), b = document.getElementById('bn-web-badge'); if (a && b) { b.innerText = a.innerText; b.classList.toggle('hidden', a.classList.contains('hidden')); } } catch (err) {} }, 3000);
+
+        // Accesos directos: el buscador también encuentra secciones y herramientas ("gasto", "cuentas", "etiquetas"...)
+        const QUICK_ACTIONS = [
+            ['🧾 Facturar / vender', 'vender factura facturar pos venta caja cobrar', "switchTab('pos')"],
+            ['⚡ Venta rápida (celular)', 'venta rapida celular feria calle', "switchTab('pos'); openQuickSell()"],
+            ['📋 Cotizaciones', 'cotizacion cotizar mayorista propuesta', 'openQuotesPanel()'],
+            ['🌐 Pedidos de la web', 'pedidos web pagina tienda online', "switchTab('web-orders')"],
+            ['👥 Clientes', 'clientes contactos', "switchTab('clientes')"],
+            ['💰 Cobros y abonos', 'abonos deben deudas cobrar cartera fiado', "switchTab('debts')"],
+            ['📦 Perfumes e inventario', 'inventario stock perfumes productos catalogo', "switchTab('inventory')"],
+            ['🛒 Pedidos a proveedores', 'pedido proveedor comprar compras', "switchTab('pedidos')", true],
+            ['🤝 Mis proveedores', 'proveedores historial proveedor', 'openSuppliersPanel()', true],
+            ['📅 Fechas fuertes', 'fechas temporada navidad madre amor amistad calendario', 'openSeasonPanel()'],
+            ['📄 Lista de precios', 'lista precios revendedores mayoristas pdf', 'openPriceListPanel()'],
+            ['🏷️ Etiquetas', 'etiquetas codigo barras imprimir', 'openLabelsPanel()', true],
+            ['🎁 Tester / muestra', 'tester muestra regalo decant perdida', 'openSampleModal()', true],
+            ['🏦 Mis cuentas', 'cuentas saldo banco efectivo nequi plata', 'openAccountsPanel()', true],
+            ['💸 Dinero en camino', 'dinero camino wompi transportadora recaudo', 'openTransitPanel()'],
+            ['🧮 Cierre de caja', 'cierre caja cuadre', 'openCashClose()'],
+            ['🧾 Registrar gasto', 'gasto gastos pagar arriendo servicios', "switchTab('accounting'); openExpenseModal()"],
+            ['📑 Facturas de proveedores', 'facturas proveedores pagar deudas', "switchTab('payables')"],
+            ['📊 Reporte del mes', 'reporte mes ventas ganancia', "switchTab('mes-actual')"],
+            ['📒 Informe para el contador', 'contador excel informe contable', 'exportForAccountant()', true],
+            ['🕵️ Historial de cambios', 'historial cambios auditoria quien borro', 'openAuditPanel()', true],
+            ['🔔 Avisos al celular', 'avisos notificaciones celular', "switchTab('web-orders'); openPushPanel()"],
+            ['🌙 Modo oscuro', 'modo oscuro noche tema', 'toggleSisTheme()']
+        ];
+        function quickActionMatches(q) {
+            const n = normProdName(q); if (n.length < 2) return [];
+            return QUICK_ACTIONS.filter(a => (!a[3] || isAdmin) && (normProdName(a[0]).includes(n) || normProdName(a[1]).split(' ').some(w => w.startsWith(n) || n.split(' ').every(t => normProdName(a[1]).includes(t))))).slice(0, 4);
+        }
+        (function wrapGSearchActions() {
+            const o = window.renderGSearch; if (typeof o !== 'function' || o._act) return;
+            const w = function () {
+                const r = o.apply(this, arguments);
+                try {
+                    const box = document.getElementById('gsearch-results'); const q = document.getElementById('gsearch')?.value || '';
+                    const acts = quickActionMatches(q);
+                    if (box && acts.length) {
+                        const html = `<p class="px-4 pt-3 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">Ir a</p>` + acts.map((a, i) => `<button onmousedown="event.preventDefault()" onclick="runQuickAction(${QUICK_ACTIONS.indexOf(a)})" class="w-full text-left px-4 py-2 hover:bg-purple-50 text-xs font-bold text-slate-800">${a[0]}</button>`).join('');
+                        box.innerHTML = html + box.innerHTML; box.classList.remove('hidden');
+                    }
+                } catch (err) {}
+                return r;
+            };
+            w._act = true; Object.keys(o).forEach(k => w[k] = o[k]); window.renderGSearch = w;
+        })();
+        function runQuickAction(i) {
+            const a = QUICK_ACTIONS[i]; if (!a) return;
+            const g = document.getElementById('gsearch'); if (g) { g.value = ''; g.blur(); }
+            document.getElementById('gsearch-results')?.classList.add('hidden');
+            try { new Function(a[2])(); } catch (err) { console.error(err); }
+        }
+
+
+        (function wrapConfigCardPlace() {
+            const o = window.switchTab; if (typeof o !== 'function' || o._cfg) return;
+            const w = function (tabId) { const r = o.apply(this, arguments); try { const c = document.getElementById('fb-config-card'); if (c) c.style.display = tabId === 'equipo' ? '' : 'none'; } catch (err) {} return r; };
+            w._cfg = true; Object.keys(o).forEach(k => w[k] = o[k]); window.switchTab = w;
+        })();
+        document.addEventListener('DOMContentLoaded', () => { const c = document.getElementById('fb-config-card'); if (c && document.getElementById('tab-equipo')?.classList.contains('hidden') !== false) c.style.display = 'none'; });
+        // ===================== MODO OSCURO =====================
+        function toggleSisTheme() {
+            const dark = !document.documentElement.classList.contains('dk');
+            document.documentElement.classList.toggle('dk', dark);
+            try { localStorage.setItem('fragatta_theme_sis', dark ? 'dark' : 'light'); } catch (err) {}
+            paintSisThemeBtn();
+            showToast(dark ? '🌙 Modo oscuro' : '☀️ Modo claro');
+        }
+        function paintSisThemeBtn() {
+            const b = document.getElementById('sis-theme-btn'); if (!b) return;
+            const dark = document.documentElement.classList.contains('dk');
+            b.innerHTML = `<span class="w-4 text-center">${dark ? '☀️' : '🌙'}</span><span>${dark ? 'Modo claro' : 'Modo oscuro'}</span>`;
+        }
+        document.addEventListener('DOMContentLoaded', paintSisThemeBtn);
+
+        // ===================== CALENDARIO DE FECHAS FUERTES (Colombia) =====================
+        const SEASON_WINDOW = 21; // días antes de la fecha en que la gente compra
+        function nthWeekday(y, m, wd, n) { const d = new Date(y, m, 1); d.setDate(1 + ((wd - d.getDay() + 7) % 7) + (n - 1) * 7); return d; }
+        function seasonDates(y) {
+            const bf = nthWeekday(y, 10, 4, 4); bf.setDate(bf.getDate() + 1);
+            return [
+                { key: 'valentin', icon: '💘', name: 'San Valentín', date: new Date(y, 1, 14), tip: 'Parejas: perfumes de mujer y de hombre en pareja.' },
+                { key: 'mujer', icon: '🌷', name: 'Día de la Mujer', date: new Date(y, 2, 8), tip: 'Perfumes de mujer y kits de decants para regalar.' },
+                { key: 'madre', icon: '💐', name: 'Día de la Madre', date: nthWeekday(y, 4, 0, 2), tip: 'La fecha más fuerte del primer semestre: perfumes de mujer.' },
+                { key: 'prima1', icon: '💵', name: 'Prima de junio', date: new Date(y, 5, 20), tip: 'La gente cobra la prima: se venden los perfumes más caros.' },
+                { key: 'padre', icon: '👔', name: 'Día del Padre', date: nthWeekday(y, 5, 0, 3), tip: 'Perfumes de hombre.' },
+                { key: 'amor', icon: '💝', name: 'Amor y Amistad', date: nthWeekday(y, 8, 6, 3), tip: 'Regalos de todos los precios: body spray, decants y perfumes.' },
+                { key: 'black', icon: '🖤', name: 'Black Friday', date: bf, tip: 'La gente busca descuentos: prepara promociones.' },
+                { key: 'navidad', icon: '🎄', name: 'Navidad y prima de diciembre', date: new Date(y, 11, 24), tip: 'La temporada más fuerte del año.' }
+            ];
+        }
+        function upcomingSeasons(n) {
+            const t0 = new Date(); t0.setHours(0, 0, 0, 0); const y = t0.getFullYear();
+            return [...seasonDates(y), ...seasonDates(y + 1)].filter(e => e.date >= t0)
+                .map(e => ({ ...e, days: Math.round((e.date - t0) / 86400000) })).slice(0, n || 4);
+        }
+        function nextSeason() { try { return upcomingSeasons(1)[0] || null; } catch (err) { return null; } }
+        function seasonAnalysis(e) {
+            const yPrev = e.date.getFullYear() - 1;
+            const prev = seasonDates(yPrev).find(x => x.key === e.key);
+            const to = new Date(prev.date); to.setDate(to.getDate() + 1);
+            const from = new Date(prev.date); from.setDate(from.getDate() - SEASON_WINDOW);
+            let rows = computeTopSellers({ from: from.getTime(), to: to.getTime() }).filter(r => r.qty > 0);
+            let source = 'last';
+            if (!rows.length) {
+                // Sin historia del año pasado: uso el ritmo de los últimos 60 días × 1,5 (las fechas fuertes venden más)
+                source = 'recent';
+                rows = computeTopSellers('60').filter(r => r.qty > 0).map(r => ({ ...r, qty: Math.ceil(r.per30 * (SEASON_WINDOW / 30) * 1.5) })).filter(r => r.qty > 0);
+            }
+            rows = rows.map(r => ({ ...r, need: r.base ? Math.max(0, r.qty - r.stock) : 0 })).sort((a, b) => b.need - a.need || b.qty - a.qty);
+            const units = rows.reduce((a, r) => a + r.qty, 0), revenue = rows.reduce((a, r) => a + r.revenue, 0);
+            return { rows, source, prev, units, revenue, from, to };
+        }
+        let seasonCur = null, seasonRows = [];
+        function openSeasonPanel(key) {
+            const list = upcomingSeasons(4);
+            const e = list.find(x => x.key === key) || list[0]; if (!e) return;
+            seasonCur = e;
+            const a = seasonAnalysis(e); seasonRows = a.rows;
+            let m = document.getElementById('season-modal');
+            if (!m) { m = document.createElement('div'); m.id = 'season-modal'; m.className = 'fixed inset-0 z-[80] bg-slate-900/60 flex items-center justify-center p-3'; m.onclick = ev => { if (ev.target === m) m.remove(); }; document.body.appendChild(m); }
+            const fmt = d => d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+            const orderBy = new Date(e.date); orderBy.setDate(orderBy.getDate() - SEASON_WINDOW - 7);
+            const late = orderBy < new Date();
+            const toBuy = a.rows.filter(r => r.base && r.need > 0);
+            m.innerHTML = `<div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div><h3 class="text-xl font-black text-slate-900">📅 Fechas fuertes</h3><p class="text-xs text-slate-500">Lo que se vendió en cada temporada el año pasado, para que pidas a tiempo.</p></div>
+                    <button onclick="document.getElementById('season-modal').remove()" class="text-slate-400 hover:text-slate-700 text-xl px-2">✕</button>
+                </div>
+                <div class="flex flex-wrap gap-2">${list.map(x => `<button onclick="openSeasonPanel('${x.key}')" class="px-3 py-2 rounded-xl text-xs font-bold border ${x.key === e.key ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-700 border-slate-200 hover:border-purple-400'}">${x.icon} ${x.name}<span class="block text-[10px] font-normal ${x.key === e.key ? 'text-white' : 'text-slate-400'}">${x.days === 0 ? 'hoy' : 'en ' + x.days + ' días'}</span></button>`).join('')}</div>
+                <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4 space-y-1">
+                    <p class="font-black text-slate-900">${e.icon} ${e.name}: ${fmt(e.date)}</p>
+                    <p class="text-xs text-slate-600">${e.tip}</p>
+                    <p class="text-xs text-slate-600">La gente empieza a comprar unas 3 semanas antes. ${late ? '<b class="text-rose-600">⚠️ Ya deberías tener tu pedido hecho: pide cuanto antes.</b>' : `Lo ideal es pedir antes del <b>${orderBy.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}</b>.`}</p>
+                    <p class="text-xs text-slate-600">${a.source === 'last' ? `El año pasado, del ${a.from.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} al ${a.prev.date.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}, vendiste <b>${a.units} unidades</b>${isAdmin ? ` por <b>${moneySigned(a.revenue)}</b>` : ''}.` : 'Todavía no tienes ventas de esta temporada del año pasado: el cálculo usa tus ventas de los últimos 60 días, con 50% más por ser fecha fuerte.'}</p>
+                </div>
+                ${a.rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-slate-400 uppercase text-[10px]"><th class="p-2">Perfume</th><th class="p-2 text-center">${a.source === 'last' ? 'Vendiste' : 'Esperado'}</th><th class="p-2 text-center">Tienes</th><th class="p-2 text-center">Pedir</th></tr></thead>
+                    <tbody>${a.rows.slice(0, 40).map(r => `<tr class="border-t border-slate-100"><td class="p-2 font-bold text-slate-800">${r.name}${r.base ? '' : ' <span class="text-[10px] text-slate-400 font-normal">(ya no está en el catálogo)</span>'}</td><td class="p-2 text-center">${r.qty}</td><td class="p-2 text-center ${r.base && r.stock <= 0 ? 'text-rose-600 font-bold' : ''}">${r.base ? r.stock : '—'}</td><td class="p-2 text-center font-black ${r.need > 0 ? 'text-purple-700' : 'text-emerald-600'}">${!r.base ? '—' : r.need > 0 ? r.need : '✓'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="text-sm text-slate-500">Aún no hay ventas suficientes para calcular esta temporada.</p>'}
+                ${toBuy.length ? `<div class="flex flex-wrap gap-2 justify-end">
+                    <button onclick="seasonToOrder()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl font-bold text-xs">🛒 Crear pedido al proveedor (${toBuy.reduce((x, r) => x + r.need, 0)} u.)</button>
+                </div>` : ''}
+            </div>`;
+        }
+        function seasonToOrder() {
+            const toBuy = seasonRows.filter(r => r.base && r.need > 0); if (!toBuy.length) return;
+            const o = newOrder(true);
+            o.notes = `Temporada: ${seasonCur ? seasonCur.name : ''}`.trim();
+            toBuy.forEach(r => { const p = stockOwner(r.base) || r.base; o.items.push({ id: p.id, qty: r.need, cost: parseFloat(p.cost) || 0 }); });
+            persistOrder(o);
+            document.getElementById('season-modal')?.remove();
+            try { switchTab('pedidos'); } catch (err) {}
+            renderOrderSim();
+            showToast(`Pedido #${o.number} creado con ${toBuy.length} perfume(s) para ${seasonCur ? seasonCur.name : 'la temporada'}`);
         }
         (function wrapTodayCard() {
             const o = window.updateDashboard;
@@ -10197,6 +11567,11 @@
             s.shipGuide = document.getElementById('ship-guide').value.trim();
             if (s.shipGuide && !s.shippedAt) s.shippedAt = new Date().toISOString();
             if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ shipCarrier: s.shipCarrier, shipGuide: s.shipGuide, shippedAt: s.shippedAt || null }, { merge: true });
+            if (s.webOrderId && s.shipGuide) {
+                const wo = (typeof webOrders !== 'undefined' ? webOrders : []).find(x => x.id === s.webOrderId);
+                const c = CARRIERS[s.shipCarrier] || ['', ''];
+                updateOrderTicket(wo, { status: 'ENVIADO', guide: s.shipGuide, carrierName: c[0] || s.shipCarrier || '', trackUrl: c[1] || '' });
+            }
             saveDataLocalOnly();
             document.getElementById('ship-modal')?.classList.add('hidden');
             try { renderTablesViews(); } catch (e) {}
@@ -10327,7 +11702,7 @@
         async function openScanner(mode) {
             scanMode = mode || 'pos';
             let m = document.getElementById('scan-modal');
-            if (!m) { m = document.createElement('div'); m.id = 'scan-modal'; m.className = 'fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4'; document.body.appendChild(m); }
+            if (!m) { m = document.createElement('div'); m.id = 'scan-modal'; m.className = 'fixed inset-0 bg-black/80 z-[80] flex items-center justify-center p-4'; document.body.appendChild(m); }
             m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-md p-4 space-y-3 text-xs">
                 <div class="flex justify-between items-center"><h3 class="font-black text-slate-900 text-base"><i class="fa-solid fa-barcode"></i> Escanear código</h3><button onclick="closeScanner()" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
                 <div class="relative rounded-2xl overflow-hidden bg-black aspect-[4/3]"><video id="scan-video" playsinline muted class="w-full h-full object-cover"></video><div class="absolute inset-x-8 top-1/2 h-0.5 bg-rose-500 shadow-[0_0_12px_#f43f5e]"></div></div>
