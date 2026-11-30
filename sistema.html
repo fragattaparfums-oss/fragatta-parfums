@@ -7792,8 +7792,10 @@
             return '';
         }
         async function viewOrderPhoto(fid) {
-            const data = await loadOrderPhoto(fid); if (!data) return showToast('No se pudo abrir la foto', 'error');
             const w = window.open('', '_blank'); if (!w) return showToast('Permite las ventanas emergentes', 'error');
+            w.document.write('<p style="font-family:Arial;padding:20px">Cargando foto…</p>');
+            const data = await loadOrderPhoto(fid); if (!data) { w.close(); return showToast('No se pudo abrir la foto', 'error'); }
+            w.document.open();
             w.document.write(`<html><head><title>Factura del proveedor</title></head><body style="margin:0;background:#111;display:flex;justify-content:center"><img src="${data}" style="max-width:100%;height:auto"></body></html>`); w.document.close();
         }
         function deleteOrderPhoto(fid) {
@@ -9154,7 +9156,7 @@
             const url = new URL('proveedor.html?c=' + o.checkToken, location.href).href;
             const txt = `Hola${o.supplier ? ' ' + o.supplier : ''}, te comparto el pedido #${o.number} de Fragatta Parfums (${items.length} productos). ¿Me confirmas qué tienes disponible? Solo marca ✓ o ✕ en cada uno:\n${url}`;
             try { await navigator.clipboard.writeText(url); } catch (e) {}
-            window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+            showWaSendModal('✅ Enlace para el proveedor listo', 'Toca el botón y elige el chat de tu proveedor. El enlace también quedó copiado.', 'https://wa.me/?text=' + encodeURIComponent(txt), url);
             showToast('Enlace listo (también quedó copiado)');
         }
         function applySupplierAnswer(token, d) {
@@ -10631,6 +10633,25 @@
             saveDataLocalOnly();
             try { renderTablesViews(); } catch (err) {}
         }
+
+        // Ventana con botón para abrir WhatsApp: el navegador bloquea las ventanas que se abren solas después de esperar
+        // (por ejemplo, después de crear un link de pago), pero nunca bloquea un botón que la persona toca.
+        function showWaSendModal(title, sub, href, copyText) {
+            document.getElementById('wa-send-modal')?.remove();
+            const m = document.createElement('div'); m.id = 'wa-send-modal';
+            m.className = 'fixed inset-0 z-[90] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4';
+            m.onclick = e => { if (e.target === m) m.remove(); };
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl p-5 space-y-3 text-center">
+                <p class="text-lg font-black text-slate-900">${escH(title)}</p>
+                <p class="text-xs text-slate-500">${escH(sub)}</p>
+                <a href="${escH(href)}" target="_blank" rel="noopener" onclick="setTimeout(() => document.getElementById('wa-send-modal')?.remove(), 300)" class="block w-full bg-emerald-500 hover:bg-emerald-600 text-white py-3 rounded-2xl font-black"><i class="fa-brands fa-whatsapp"></i> Abrir WhatsApp</a>
+                ${copyText ? `<button id="wa-send-copy" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-2xl font-bold text-sm">📋 Copiar link</button>` : ''}
+                <button onclick="document.getElementById('wa-send-modal').remove()" class="w-full text-xs text-slate-400 font-bold py-1">Cerrar</button>
+            </div>`;
+            document.body.appendChild(m);
+            const cb = document.getElementById('wa-send-copy');
+            if (cb) cb.onclick = async () => { try { await navigator.clipboard.writeText(copyText); cb.innerText = '✓ Copiado'; } catch (err) { prompt('Copia el link:', copyText); } };
+        }
         async function createWompiLink(kind, id) {
             const t = wompiTarget(kind, id); if (!t) return;
             if (!wompiBase()) return alert('Falta conectar el intermediario de Cloudflare.\n\nEs el mismo enlace de Envía.com: ponlo en la tienda → Configuración → "🚚 Cotizador Envía.com".');
@@ -10651,8 +10672,7 @@
             const msg = kind === 'web'
                 ? `Hola ${first} 👋 ¡Buenas noticias! Confirmamos la disponibilidad de tu ${t.label} ✅\n\nTotal a pagar: *${moneySigned(amount)}*\nPaga aquí de forma segura con Wompi (tarjeta, PSE, Nequi o Bancolombia):\n${r.url}\n\nApenas se refleje el pago te enviamos tu pedido. ✨`
                 : `Hola ${first} 👋 Te compartimos el link para pagar tu ${t.label} de Fragatta Parfums.\n\nValor: *${moneySigned(amount)}*\nPaga aquí de forma segura con Wompi (tarjeta, PSE, Nequi o Bancolombia):\n${r.url}\n\n¡Gracias por tu compra! 💛`;
-            const ok = confirm(`✅ Link de pago creado por ${moneySigned(amount)} (también quedó copiado).\n\n¿Abrir WhatsApp para enviárselo a ${t.name || 'el cliente'}?`);
-            if (ok) window.open(waLink(t.phone, msg), '_blank');
+            showWaSendModal(`✅ Link de pago creado por ${moneySigned(amount)}`, `Envíaselo a ${t.name || 'el cliente'} por WhatsApp. El link también quedó copiado.`, waLink(t.phone, msg), r.url);
         }
         async function checkWompiPayment(kind, id) {
             const t = wompiTarget(kind, id); if (!t) return;
