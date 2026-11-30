@@ -100,7 +100,65 @@
         @keyframes heartPop { 0% { transform:scale(1);} 40% { transform:scale(1.35);} 100% { transform:scale(1);} }
         .fav-btn.pop i { animation: heartPop .35s ease; }
         .fav-btn.is-fav i { color:#e11d48; }
+        /* ===== Modo oscuro (se activa con el botón 🌙; por defecto el catálogo es claro) ===== */
+        html.dk { color-scheme: dark; }
+        html.dk body,
+        html.dk .bg-\[\#f6f7f9\],
+        html.dk .hero-banner { background-color:#0e0f11 !important; }
+        html.dk .bg-white,
+        html.dk input,
+        html.dk select,
+        html.dk textarea { background-color:#1a1c20 !important; }
+        html.dk .bg-white\/90,
+        html.dk .bg-white\/95 { background-color:rgba(26,28,32,.94) !important; }
+        html.dk .bg-gray-50,
+        html.dk .bg-slate-50,
+        html.dk .bg-\[\#faf8f5\] { background-color:#16181b !important; }
+        html.dk .bg-gray-100 { background-color:#24272c !important; }
+        html.dk .bg-gray-200,
+        html.dk .bg-gray-300 { background-color:#2e3238 !important; }
+        html.dk .bg-luxury-gold-light,
+        html.dk .bg-luxury-gold-light\/60,
+        html.dk .bg-\[\#f6f1e7\],
+        html.dk .bg-\[\#efe8da\],
+        html.dk .bg-amber-50,
+        html.dk .bg-amber-50\/50 { background-color:#241f14 !important; }
+        html.dk .text-gray-900,
+        html.dk .text-gray-800,
+        html.dk .text-slate-900,
+        html.dk h1,
+        html.dk h2,
+        html.dk h3,
+        html.dk input,
+        html.dk select,
+        html.dk textarea { color:#f3f4f6; }
+        html.dk .text-gray-700,
+        html.dk .text-gray-600,
+        html.dk .text-slate-700 { color:#d1d5db !important; }
+        html.dk .text-gray-500 { color:#a1a6ae !important; }
+        html.dk .text-gray-400 { color:#8b9099 !important; }
+        html.dk .border-gray-100,
+        html.dk .border-gray-200,
+        html.dk .border-gray-300,
+        html.dk .divide-gray-100 > * + * { border-color:#2e3238 !important; }
+        html.dk .text-luxury-gold-dark { color:#e0bf55 !important; }
+        html.dk .cat-circle .cat-ring { background:#2e3238; }
+        html.dk .cat-circle .cat-face { background:#1a1c20; color:#f3f4f6; }
+        html.dk .cat-circle .cat-label { color:#d1d5db; }
+        html.dk .cat-circle.active .cat-label { color:#f3d77a; }
+        html.dk .seg.active,
+        html.dk .filter-chip.active,
+        html.dk .size-opt.active,
+        html.dk .quiz-opt.selected { background:#d4af37 !important; color:#111315 !important; border-color:#d4af37 !important; }
+        html.dk .shadow-sm,
+        html.dk .shadow,
+        html.dk .shadow-md { box-shadow:0 1px 3px rgba(0,0,0,.5) !important; }
+        html.dk ::placeholder { color:#7b8089; }
+        html.dk .product-img-box,
+        html.dk .aspect-square.bg-gray-50 { background-color:#f3f4f6 !important; }
+        @media print { html.dk body { background:#fff !important; } }
     </style>
+    <script>(function () { try { if (localStorage.getItem('fragatta_theme') === 'dark') document.documentElement.classList.add('dk'); } catch (e) {} })();</script>
 </head>
 <body class="min-h-screen flex flex-col antialiased bg-[#f6f7f9]">
 
@@ -110,9 +168,11 @@
     <!-- Header Minimalista: Solo Título y Carrito -->
     <header class="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between">
-            <h1 class="font-cinzel text-[13px] sm:text-xl font-bold text-gray-900 tracking-wide sm:tracking-wider uppercase whitespace-nowrap">Catálogo de Perfumes</h1>
+            <h1 class="font-cinzel text-[11px] sm:text-xl font-bold text-gray-900 tracking-wide sm:tracking-wider uppercase whitespace-nowrap">Catálogo de Perfumes</h1>
 
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1.5 sm:gap-3">
+                <button id="theme-btn" onclick="toggleTheme()" title="Modo oscuro" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border border-luxury-gold text-sm flex items-center justify-center shadow-sm">🌙</button>
+                <button onclick="downloadCatalogPdf()" title="Descargar catálogo en PDF" class="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-white border border-luxury-gold text-luxury-dark text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-amber-50"><i class="fas fa-file-pdf text-rose-600"></i><span class="hidden sm:inline">PDF</span></button>
                 <button id="admin-lock-btn" onclick="handleAdminToggle()" title="Acceso Admin" class="text-gray-400 hover:text-amber-500 transition p-1 text-sm">
                     <i id="admin-lock-icon" class="fas fa-lock"></i>
                 </button>
@@ -586,6 +646,112 @@
             return [...result, ...otros];
         }
 
+
+        // ===================== MODO OSCURO =====================
+        function toggleTheme() {
+            const dark = !document.documentElement.classList.contains('dk');
+            document.documentElement.classList.toggle('dk', dark);
+            try { localStorage.setItem('fragatta_theme', dark ? 'dark' : 'light'); } catch (e) {}
+            paintThemeBtn();
+        }
+        function paintThemeBtn() { const b = document.getElementById('theme-btn'); if (b) { const d = document.documentElement.classList.contains('dk'); b.innerHTML = d ? '☀️' : '🌙'; b.title = d ? 'Pasar a modo claro' : 'Pasar a modo oscuro'; } }
+        document.addEventListener('DOMContentLoaded', paintThemeBtn);
+
+
+        // ===================== VISTA RÁPIDA (dejar el dedo oprimido) =====================
+        // Toque normal → abre el perfume como siempre. Dedo oprimido (o clic derecho en computador) → mini ventana.
+        (function setupQuickView() {
+            const HOLD_MS = 450;
+            let timer = null, startX = 0, startY = 0, holdId = null, justHeld = false, heldAt = 0;
+            const idFrom = el => {
+                const card = el && el.closest && el.closest('[onclick*="openDetailModal("]');
+                if (!card) return null;
+                const m = card.getAttribute('onclick').match(/openDetailModal\('([^']+)'/);
+                return m ? m[1] : null;
+            };
+            const cancel = () => { clearTimeout(timer); timer = null; };
+            document.addEventListener('touchstart', e => {
+                justHeld = false;
+                const id = idFrom(e.target); if (!id || e.touches.length > 1) return;
+                if (e.target.closest('button, a, input, select')) return;
+                startX = e.touches[0].clientX; startY = e.touches[0].clientY; holdId = id;
+                cancel();
+                timer = setTimeout(() => { timer = null; justHeld = true; heldAt = Date.now(); if (navigator.vibrate) try { navigator.vibrate(25); } catch (err) {} openQuickView(holdId); }, HOLD_MS);
+            }, { passive: true });
+            document.addEventListener('touchmove', e => { if (!timer) return; const t = e.touches[0]; if (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10) cancel(); }, { passive: true });
+            document.addEventListener('touchend', e => { cancel(); if (justHeld && e.cancelable) e.preventDefault(); setTimeout(() => { justHeld = false; }, 700); }, { passive: false });
+            document.addEventListener('touchcancel', cancel, { passive: true });
+            // Si fue dedo oprimido, el toque NO abre la página del perfume
+            document.addEventListener('click', e => { if (justHeld && Date.now() - heldAt < 1500 && idFrom(e.target)) { justHeld = false; e.preventDefault(); e.stopPropagation(); } }, true);
+            // Sin el menú de "guardar imagen" del celular sobre las tarjetas; en computador, clic derecho = vista rápida
+            document.addEventListener('contextmenu', e => {
+                const id = idFrom(e.target); if (!id) return;
+                e.preventDefault();
+                if (!justHeld && !('ontouchstart' in window)) openQuickView(id);
+            });
+            const st = document.createElement('style');
+            st.textContent = '[onclick*="openDetailModal("] img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}[onclick*="openDetailModal("]{-webkit-user-select:none;user-select:none}@keyframes qvIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}';
+            document.head.appendChild(st);
+        })();
+        function closeQuickView() { document.getElementById('quick-view')?.remove(); }
+        function openQuickView(id) {
+            const p = products.find(x => String(x.id) === String(id)); if (!p) return;
+            closeQuickView();
+            const SHOW_PRICE = false;
+            const notes = String(p.notes || '').split(',').map(n => n.trim()).filter(Boolean).slice(0, 4);
+            const soldOut = typeof isSoldOut === 'function' ? isSoldOut(p) : false;
+            const fav = typeof isFavorite === 'function' && isFavorite(p.id);
+            const price = SHOW_PRICE && Number(p.price) > 0 ? (typeof formatPrice === 'function' ? formatPrice(p.price) : '$' + Number(p.price).toLocaleString('es-CO')) : '';
+            const old = SHOW_PRICE && p.oldPrice && p.oldPrice > p.price ? (typeof formatPrice === 'function' ? formatPrice(p.oldPrice) : '') : '';
+            const m = document.createElement('div'); m.id = 'quick-view';
+            m.className = 'fixed inset-0 z-[95] bg-black/60 backdrop-blur-sm flex items-center justify-center p-5';
+            m.onclick = e => { if (e.target === m) closeQuickView(); };
+            const jid = String(p.id).replace(/'/g, "\\'");
+            m.innerHTML = `<div class="bg-white w-full max-w-xs rounded-3xl overflow-hidden shadow-2xl" style="animation:qvIn .18s ease-out">
+                <div class="relative aspect-square bg-gray-50">
+                    <img src="${esc(p.image || '')}" alt="" class="w-full h-full object-cover">
+                    ${soldOut ? '<span class="absolute top-3 left-3 bg-gray-900 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">AGOTADO</span>' : ''}
+                    <button onclick="closeQuickView()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 text-gray-700 font-bold shadow" aria-label="Cerrar">✕</button>
+                </div>
+                <div class="p-4 space-y-2">
+                    ${p.brand && p.brand !== 'LUXURY' ? `<p class="text-[10px] font-bold tracking-[0.2em] uppercase text-luxury-gold-dark">${esc(p.brand)}</p>` : ''}
+                    <h3 class="font-serif font-bold text-lg text-gray-900 leading-tight">${esc(p.title)}</h3>
+                    <p class="text-[11px] text-gray-500">${esc([p.gender, p.size, p.concentration].filter(Boolean).join(' · '))}</p>
+                    ${notes.length ? `<div class="flex flex-wrap gap-1">${notes.map(n => `<span class="text-[10px] bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">${esc(n)}</span>`).join('')}</div>` : ''}
+                    ${price ? `<p class="text-xl font-black text-gray-900">${price}${old ? ` <span class="text-xs text-gray-400 line-through font-semibold">${old}</span>` : ''}</p>` : ''}
+                    <div class="grid grid-cols-5 gap-2 pt-1">
+                        <button onclick="toggleFavorite('${jid}', this); this.innerHTML = isFavorite('${jid}') ? '❤️' : '🤍'" class="col-span-1 h-11 rounded-xl border border-gray-200 text-lg">${fav ? '❤️' : '🤍'}</button>
+                        ${soldOut ? '' : `<button onclick="closeQuickView(); addToCart('${jid}')" class="col-span-2 h-11 rounded-xl bg-luxury-dark text-white text-xs font-bold">+ Carrito</button>`}
+                        <button onclick="closeQuickView(); openDetailModal('${jid}')" class="${soldOut ? 'col-span-4' : 'col-span-2'} h-11 rounded-xl border-2 border-luxury-gold text-gray-900 text-xs font-bold">Ver más</button>
+                    </div>
+                </div>
+            </div>`;
+            document.body.appendChild(m);
+        }
+
+        // ===== Descargar el catálogo en PDF (sin precios ni nombre de tienda) =====
+        let lastCatalogList = [];
+        function downloadCatalogPdf() {
+            const list = (lastCatalogList.length ? lastCatalogList : products.filter(p => p.isActive)).slice(0, 400);
+            if (!list.length) return alert('Todavía no cargan los perfumes. Intenta en unos segundos.');
+            const e = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const w = window.open('', '_blank');
+            if (!w) return alert('Permite las ventanas emergentes para descargar el PDF.');
+            const cards = list.map(p => `<div class="c"><div class="im">${p.image && !/placehold/.test(p.image) ? `<img src="${e(p.image)}">` : '🧴'}</div><div class="b">${e(p.brand && p.brand !== 'LUXURY' ? p.brand : '')}</div><div class="n">${e(p.title)}</div><div class="g">${e([p.gender, p.size].filter(Boolean).join(' · '))}</div>${p.notes ? `<div class="no">${e(String(p.notes).split(',').slice(0, 3).join(' · '))}</div>` : ''}</div>`).join('');
+            w.document.write(`<html><head><meta charset="utf-8"><title>Catálogo de Perfumes</title><style>
+                @page{size:letter;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0}
+                h1{font-family:Georgia,serif;letter-spacing:.2em;text-align:center;font-size:20px;margin:6px 0 2px;text-transform:uppercase}.sub{text-align:center;color:#777;font-size:11px;margin-bottom:10px}
+                .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.c{border:1px solid #e6e1d3;border-radius:10px;padding:6px;text-align:center;break-inside:avoid}
+                .im{width:100%;aspect-ratio:1;border-radius:8px;background:#f6f4ee;display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden}.im img{width:100%;height:100%;object-fit:cover}
+                .b{font-size:9px;letter-spacing:.15em;color:#b89228;font-weight:bold;margin-top:5px;text-transform:uppercase}.n{font-weight:bold;font-size:11px;margin-top:2px}.g{font-size:9px;color:#666;margin-top:2px}.no{font-size:8.5px;color:#888;margin-top:2px}
+                .np{text-align:center;padding:8px}@media print{.np{display:none}}
+            </style></head><body><div class="np"><button onclick="window.print()" style="padding:10px 18px;font-weight:bold">Guardar como PDF / Imprimir</button></div>
+                <h1>Catálogo de Perfumes</h1><div class="sub">${list.length} fragancias · ${new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })}</div>
+                <div class="grid">${cards}</div>
+                <script>window.onload=function(){setTimeout(function(){window.print();},700);}<\/script></body></html>`);
+            w.document.close();
+        }
+
         function renderProducts() {
             const grid = document.getElementById('product-grid');
             const emptyState = document.getElementById('empty-state');
@@ -630,6 +796,7 @@
             }
 
             emptyState.classList.add('hidden');
+            lastCatalogList = filtered.slice();
 
             grid.innerHTML = filtered.map(p => {
                 const notesList = p.notes ? p.notes.split(',').slice(0, 3).map(n => `<span class="inline-flex items-center gap-1 text-[10px] text-gray-500 mr-1.5"><i class="fas fa-glass-martini-alt text-[8px] text-amber-500"></i>${n.trim()}</span>`).join('') : '';
