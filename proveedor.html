@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <script>(function () { try { if (localStorage.getItem('fragatta_theme') === 'dark') document.documentElement.classList.add('dk'); } catch (e) {} })();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
@@ -44,6 +45,25 @@
         footer button:disabled { opacity: .5; }
         .msg { text-align: center; padding: 40px 16px; font-size: 15px; color: #475569; }
         .ok { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; border-radius: 16px; padding: 14px; font-weight: 700; text-align: center; margin-bottom: 12px; }
+
+        /* Modo oscuro (botón 🌙) */
+        html.dk body { background:#0e0f11; color:#f1f5f9; }
+        html.dk .ticket, html.dk .intro, html.dk .card, html.dk textarea, html.dk .b-shop, html.dk .bottom { background:#1a1c20 !important; color:#f1f5f9; }
+        html.dk .sec { border-color:#2e3238; }
+        html.dk .muted, html.dk .item .q, html.dk .qty, html.dk .note { color:#a1a6ae !important; }
+        html.dk .item img, html.dk .item .ph, html.dk .card img, html.dk .card .ph { background:#24272c; }
+        html.dk .ship { background:#0f2530; border-color:#164e63; }
+        html.dk .ship a { color:#7dd3fc; }
+        html.dk .row.total { border-color:#2e3238; }
+        html.dk .card.si { background:#10291f; } html.dk .card.no { background:#2e1519; }
+        html.dk .btns button, html.dk .b-pack { background:#1a1c20; color:#e5e7eb; }
+        html.dk .step i { background:#2e3238; } html.dk .step { color:#6b7280; } html.dk .step.on { color:#f1f5f9; }
+        html.dk .step.on i { background:#d4af37; }
+        .theme-fab { position:fixed; right:14px; bottom:14px; width:42px; height:42px; border-radius:50%; border:1px solid #d4af37; background:#fff; font-size:18px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.15); z-index:20; }
+        html.dk .theme-fab { background:#1a1c20; }
+        @media print { .theme-fab { display:none; } }
+        .theme-fab { top:12px; bottom:auto; right:12px; z-index:10; }
+        html.dk footer { background:#1a1c20; border-color:#2e3238; }
     </style>
 </head>
 <body>
@@ -72,6 +92,7 @@
         window.__fs = { db, doc, getDoc, updateDoc, onSnapshot };
         window.dispatchEvent(new Event('fs-ready'));
     </script>
+    <button id="theme-btn" class="theme-fab" onclick="toggleTheme()" title="Modo oscuro">🌙</button>
     <script>
         const token = new URLSearchParams(location.search).get('c') || '';
         let check = null;
@@ -127,6 +148,8 @@
                 await updateDoc(doc(db, 'supplier_checks', token), { items: check.items, respondedAt: check.respondedAt, supplierNote: check.supplierNote });
                 dirty.clear();
                 render(); window.scrollTo(0, 0);
+                // Aviso al celular del dueño (si está configurado el intermediario de Cloudflare)
+                try { const { getDoc } = window.__fs; const cfg = await getDoc(doc(db, 'settings', 'app_config')); const u = cfg.exists() ? String(cfg.data().enviaUrl || '') : ''; if (/^https:\/\//.test(u)) fetch(u.replace(/\/+$/, '') + '/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'proveedor', token }), keepalive: true }).catch(() => {}); } catch (e) {}
                 btn.innerText = '✓ Enviado · ¡Gracias!';
                 setTimeout(() => { btn.disabled = false; btn.innerText = 'Enviar respuesta'; }, 2500);
             } catch (e) {
@@ -156,6 +179,16 @@
             } catch (e) { app.innerHTML = '<p class="msg">No se pudo cargar el pedido. Revisa tu internet y recarga la página.</p>'; }
         }
         if (window.__fs) load(); else window.addEventListener('fs-ready', load);
+    
+        // ===================== MODO OSCURO =====================
+        function toggleTheme() {
+            const dark = !document.documentElement.classList.contains('dk');
+            document.documentElement.classList.toggle('dk', dark);
+            try { localStorage.setItem('fragatta_theme', dark ? 'dark' : 'light'); } catch (e) {}
+            paintThemeBtn();
+        }
+        function paintThemeBtn() { const b = document.getElementById('theme-btn'); if (b) { const d = document.documentElement.classList.contains('dk'); b.innerHTML = d ? '☀️' : '🌙'; b.title = d ? 'Pasar a modo claro' : 'Pasar a modo oscuro'; } }
+        document.addEventListener('DOMContentLoaded', paintThemeBtn);
     </script>
 </body>
 </html>
