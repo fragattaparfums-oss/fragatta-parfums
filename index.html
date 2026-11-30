@@ -33,8 +33,6 @@
     <!-- SheetJS (XLSX) para lectura de Excel y CSV -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
-    <!-- SCRIPT OFICIAL DEL CHECKOUT DE WOMPI -->
-    <script type="text/javascript" src="https://checkout.wompi.co/widget.js"></script>
 
     <!-- Firebase SDK (Solo Base Nueva FRAGATTAWEB) -->
     <script type="module">
@@ -379,6 +377,7 @@
         <!-- ICONOS DE CONFIANZA (una sola línea que se desliza) -->
         <section class="mb-3 sm:mb-4 -mx-3 sm:mx-0">
             <div class="flex gap-2 overflow-x-auto hide-scrollbar px-3 sm:px-0 py-0.5 snap-x">
+                <button type="button" id="trust-reviews" onclick="goToReviews()" class="hidden snap-start shrink-0 flex items-center gap-2 text-left bg-white rounded-full border border-luxury-gold/40 pl-1 pr-3.5 py-1"><span class="w-8 h-8 rounded-full bg-luxury-gold-light flex items-center justify-center shrink-0 text-luxury-gold-dark text-sm">★</span><span class="whitespace-nowrap"><span id="trust-reviews-top" class="block text-[12px] font-semibold text-gray-800 leading-tight">Ver reseñas</span><span id="trust-reviews-sub" class="block text-[10.5px] text-gray-400 leading-tight">Lo que dicen los clientes</span></span></button>
                 <button type="button" onclick="openPoliciesModal()" class="snap-start shrink-0 flex items-center gap-2 text-left bg-white rounded-full border border-luxury-gold/40 pl-1 pr-3.5 py-1"><span class="w-8 h-8 rounded-full bg-luxury-gold-light flex items-center justify-center shrink-0"><svg class="w-[18px] h-[18px] text-luxury-gold-dark" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span><span class="whitespace-nowrap"><span class="block text-[12px] font-semibold text-gray-800 leading-tight">Envío nacional</span><span class="block text-[10.5px] text-gray-400 leading-tight"><span id="trust-ship-sub">A toda Colombia, con guía</span></span></span></button>
                 <button type="button" onclick="openPoliciesModal()" class="snap-start shrink-0 flex items-center gap-2 text-left bg-white rounded-full border border-luxury-gold/40 pl-1 pr-3.5 py-1"><span class="w-8 h-8 rounded-full bg-luxury-gold-light flex items-center justify-center shrink-0"><svg class="w-[18px] h-[18px] text-luxury-gold-dark" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><span class="whitespace-nowrap"><span class="block text-[12px] font-semibold text-gray-800 leading-tight">Contraentrega</span><span class="block text-[10.5px] text-gray-400 leading-tight">Pagas al recibir</span></span></button>
                 <div  class="snap-start shrink-0 flex items-center gap-2 text-left bg-white rounded-full border border-luxury-gold/40 pl-1 pr-3.5 py-1"><span class="w-8 h-8 rounded-full bg-luxury-gold-light flex items-center justify-center shrink-0"><svg class="w-[18px] h-[18px] text-luxury-gold-dark" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M3 9h18M12 9v11"/><path d="M12 9c-1.5-3-5-3.5-5-1.2C7 9 9.5 9 12 9zM12 9c1.5-3 5-3.5 5-1.2C17 9 14.5 9 12 9z"/></svg></span><span class="whitespace-nowrap"><span class="block text-[12px] font-semibold text-gray-800 leading-tight">Listo para regalar</span><span class="block text-[10.5px] text-gray-400 leading-tight">Empaque cuidado</span></span></div>
@@ -604,6 +603,7 @@
             <div class="flex-1 min-w-0 mt-1 lg:mt-0">
                 <!-- Aviso del buscador -->
                 <div id="search-notice" class="hidden mb-3"></div>
+                <div id="brand-banner" class="hidden mb-3"></div>
 
                 <!-- Rejilla de Productos -->
                 <div id="product-grid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
@@ -1498,7 +1498,7 @@
                                 <input type="radio" name="payment_method" value="wompi" checked onchange="updatePaymentCalculations()" class="text-amber-600">
                                 <div class="ml-2.5">
                                     <span class="font-bold text-gray-900 block">Wompi Pasarela Segura (Tarjetas, PSE, Nequi)</span>
-                                    <span class="text-[10px] text-gray-500">Pago en línea directo y seguro con confirmación inmediata.</span>
+                                    <span class="text-[10px] text-gray-500">Confirmamos disponibilidad y te enviamos por WhatsApp tu link de pago seguro.</span>
                                 </div>
                             </label>
 
@@ -1609,8 +1609,8 @@
         }
         let WHATSAPP_NUMBER = "573105390115";
         
-        const WOMPI_PUB_KEY = "pub_prod_V8YaQR30zSYwPw5VP27yidk0s1ULSHh6";
-        const WOMPI_INTEGRITY_SECRET = "prod_integrity_9QPykHUQT2g8dTwNJzrKraJAABsNGReM"; 
+        // Wompi: los links de pago se crean desde el sistema (después de confirmar disponibilidad).
+        // La clave secreta ya NO está aquí: vive como Secret en Cloudflare.
 
         window.addEventListener('DOMContentLoaded', () => {
             startSafeProductsLoad();
@@ -1630,15 +1630,6 @@
             updateFavBadge();
         });
 
-        async function generateWompiSignature(reference, amountInCents, currency) {
-            const chain = `${reference}${amountInCents}${currency}${WOMPI_INTEGRITY_SECRET}`;
-            const encoder = new TextEncoder();
-            const data = encoder.encode(chain);
-            
-            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-        }
 
 
         // ===================== CARGA SEGURA DE PERFUMES =====================
@@ -1754,6 +1745,7 @@
                 renderProducts();
                 refreshHomeExtras();
                 updateFavBadge();
+                applyBrandFromUrl();
                 openProductFromHash();
                 if (currentDetailId && !document.getElementById('detail-modal').classList.contains('hidden')) {
                     renderDetail(currentDetailId, true);
@@ -1990,7 +1982,7 @@
                 const matchesCat = (currentCategory === 'Todas') ? (query ? true : !isEmprendedores) : (p.category.toLowerCase() === currentCategory.toLowerCase());
                 const matchesPrio = (currentPriority === 'Todas') || (currentPriority === 'BESTSELLER' ? p.bestSeller : (currentPriority === 'FAVORITOS' ? isFavorite(p.id) : p.priority === currentPriority));
                 const matchesGender = (currentGender === 'Todos') || p.gender === currentGender;
-                return matchesCat && matchesPrio && matchesGender && matchesAromaFilter(p) && matchesPriceFilter(p);
+                return matchesCat && matchesPrio && matchesGender && matchesAromaFilter(p) && matchesPriceFilter(p) && (!currentBrand || brandKey(p.brand) === currentBrand);
             };
 
             let filtered;
@@ -2004,7 +1996,10 @@
                 if (filtered.length === 0 && matches.length > 0) { filtered = matches; searchFallback = true; }
             } else {
                 filtered = visible.filter(passesFilters);
+                // Página de marca: si los otros filtros la dejan vacía, se muestran todos los de la marca
+                if (currentBrand && !filtered.length) filtered = visible.filter(p => brandKey(p.brand) === currentBrand);
             }
+            try { renderBrandBanner(filtered.length); } catch (err) {}
             renderSearchNotice(query, filtered.length, searchFallback);
             if (query && filtered.length === 0) trackSearchMiss(query);
             updateFilterSummary(filtered.length);
@@ -2298,6 +2293,12 @@
             const grandTotal = Math.max(0, preTotal - disc);
 
             const orderNumber = 'W' + Date.now().toString(36).toUpperCase().slice(-6);
+            // Tiquete que no se puede editar: los datos quedan en el sistema y el cliente solo envía el enlace
+            const ticketToken = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'[b % 56]).join('');
+            const ticketUrl = new URL('tiquete.html?t=' + ticketToken, location.href).href;
+            const payLabel = method === 'wompi' ? 'Wompi en línea' : (method === 'cod' ? 'Contra entrega' : 'Transferencia bancaria');
+            const units = cart.reduce((a, i) => a + (Number(i.quantity) || 1), 0);
+            const ticketMsg = `🧾 *PEDIDO #${orderNumber} · FRAGATTA PARFUMS*\n\nHola 👋 Acabo de hacer un pedido en la tienda web.\n• ${units} producto${units === 1 ? '' : 's'} · Total *${formatPrice(grandTotal)}*\n• Pago: ${payLabel}\n\nAquí está mi tiquete con el resumen y las fotos:\n${ticketUrl}`;
             let msg = `*NUEVO PEDIDO #${orderNumber} - FRAGATTAPARFUMS*\n\n`;
             msg += `*DATOS DE ENVÍO:*\n`;
             msg += `• Nombre: ${name}\n• Cédula: ${doc}\n• Teléfono: ${phone}\n• Ciudad: ${city}\n• Dirección: ${address}\n\n`;
@@ -2316,15 +2317,42 @@
                     number: orderNumber, createdAt: new Date().toISOString(), status: 'POR_CONFIRMAR', paid: false, paymentMethod: method, source: 'web',
                     customer: { name, phone, doc, city, address, medellin: !!isMedellin },
                     items: cart.map(i => ({ id: String(i.id), productId: String(i.productId || i.id).split('::')[0], title: String(i.title || ''), baseTitle: String(i.title || '').replace(/\s*\([^)]*\)$/, ''), brand: String(i.brand || ''), price: Number(i.price) || 0, qty: Number(i.quantity) || 1, ...(Array.isArray(i.kitItems) ? { kit: i.kitItems.map(k => ({ productId: String(k.productId), title: String(k.title || ''), ml: Number(k.ml) || 0 })) } : {}) })),
-                    subtotal, shipping: effectiveShipping(subtotal), codFee, discount: disc, coupon: appliedCoupon ? String(appliedCoupon.code || '') : '', total: grandTotal
+                    subtotal, shipping: effectiveShipping(subtotal), codFee, discount: disc, coupon: appliedCoupon ? String(appliedCoupon.code || '') : '', total: grandTotal,
+                    ticketToken
                 };
-                window.setDoc(window.doc(window.db, "web_orders", orderNumber), order).catch(err => console.warn('No se pudo guardar el pedido en el sistema', err));
+                const ticket = {
+                    number: orderNumber, createdAt: order.createdAt, status: 'POR_CONFIRMAR', paymentMethod: method,
+                    name: name.split(/\s+/)[0].slice(0, 40), city: city.slice(0, 60), wa: String(WHATSAPP_NUMBER),
+                    items: cart.slice(0, 40).map(i => { const img = String(i.image || (Array.isArray(i.images) ? i.images[0] : '') || ''); return { title: String(i.title || '').slice(0, 120), qty: Number(i.quantity) || 1, price: Number(i.price) || 0, image: img.length < 90000 && /^(https:|data:image\/)/.test(img) ? img : '' }; }),
+                    subtotal, shipping: effectiveShipping(subtotal), codFee, discount: disc, coupon: order.coupon, total: grandTotal
+                };
+                window.setDoc(window.doc(window.db, "order_tickets", ticketToken), ticket).catch(err => console.warn('No se pudo guardar el tiquete', err));
+                window.setDoc(window.doc(window.db, "web_orders", orderNumber), order)
+                    .then(() => { if (storeSettings.enviaUrl) fetch(String(storeSettings.enviaUrl).replace(/\/+$/, '') + '/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'pedido', number: orderNumber }), keepalive: true }).catch(() => {}); })
+                    .catch(err => console.warn('No se pudo guardar el pedido en el sistema', err));
+                msg = ticketMsg;
             } catch (err) { console.warn('No se pudo preparar el pedido', err); }
 
             window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+            showTicketDone(orderNumber, msg === ticketMsg ? ticketUrl : '');
             await registerCouponUse(disc);
             toggleCartModal();
             cart = []; saveCart(); updateCartUI();
+        }
+
+        function showTicketDone(number, url) {
+            document.getElementById('ticket-done')?.remove();
+            const m = document.createElement('div'); m.id = 'ticket-done';
+            m.className = 'fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-4';
+            m.innerHTML = `<div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-3 shadow-2xl">
+                <div class="text-5xl">✅</div>
+                <h3 class="font-serif text-xl font-bold text-luxury-dark">¡Pedido #${number} enviado!</h3>
+                <p class="text-sm text-gray-500">Te abrimos WhatsApp con tu tiquete. Si no se abrió, toca el botón verde.</p>
+                ${url ? `<a href="${url}" target="_blank" rel="noopener" class="block w-full bg-luxury-dark text-white font-bold py-3 rounded-full text-sm">🧾 Ver mi tiquete</a>` : ''}
+                <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(url ? `🧾 Pedido #${number}: ${url}` : `Hola, hice el pedido #${number}`)}" target="_blank" rel="noopener" class="block w-full bg-emerald-500 text-white font-bold py-3 rounded-full text-sm"><i class="fab fa-whatsapp mr-1"></i> Enviar por WhatsApp</a>
+                <button onclick="document.getElementById('ticket-done').remove()" class="text-sm text-gray-400 font-bold py-1">Cerrar</button>
+            </div>`;
+            document.body.appendChild(m);
         }
 
         function openPoliciesModal() { document.getElementById('policies-modal').classList.remove('hidden'); }
@@ -3177,6 +3205,7 @@
             document.getElementById('detail-modal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
             document.title = `${p.brand} ${p.title} | FRAGATTAPARFUMS`;
+            setProductJsonLd(p);
             const sc = document.getElementById('detail-scroll');
             if (sc) sc.scrollTop = 0;
             const hash = '#producto=' + encodeURIComponent(id);
@@ -3547,11 +3576,66 @@
             const one = brands.map(b => `<button onclick="searchBrand('${b.replace(/'/g, "\\'")}')" class="font-cinzel text-luxury-gold text-sm sm:text-lg tracking-[0.25em] hover:text-white transition">${esc(b)}</button>`).join('');
             track.innerHTML = one + one;
         }
-        function searchBrand(b) {
-            const inp = document.getElementById('search-input'); if (!inp) return;
-            inp.value = b; onSearchInput();
-            document.getElementById('product-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // ===== Página por marca: ?marca=LATTAFA (enlace para compartir en redes) =====
+        let currentBrand = '';
+        function brandKey(b) { return String(b || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase(); }
+        function brandNameOf(key) { const p = products.find(x => brandKey(x.brand) === key); return p ? String(p.brand).trim() : key; }
+        function searchBrand(b) { setBrand(b, true); }
+        function setBrand(b, scroll) {
+            currentBrand = brandKey(b);
+            const inp = document.getElementById('search-input'); if (inp && inp.value) { inp.value = ''; }
+            try {
+                const u = new URL(location.href);
+                if (currentBrand) u.searchParams.set('marca', brandNameOf(currentBrand)); else u.searchParams.delete('marca');
+                u.searchParams.delete('producto');
+                history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+            } catch (err) {}
+            document.title = currentBrand ? `Perfumes ${brandNameOf(currentBrand)} | FRAGATTAPARFUMS` : 'FRAGATTAPARFUMS | Perfumería Exclusiva';
+            renderProducts();
+            if (scroll) document.getElementById('brand-banner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
+        function renderBrandBanner(n) {
+            const el = document.getElementById('brand-banner'); if (!el) return;
+            el.classList.toggle('hidden', !currentBrand);
+            if (!currentBrand) { el.innerHTML = ''; return; }
+            const name = brandNameOf(currentBrand);
+            el.innerHTML = `<div class="bg-luxury-dark text-white rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div><p class="text-[10px] uppercase tracking-[0.25em] text-luxury-gold">Marca</p><h2 class="font-cinzel text-lg sm:text-xl font-bold tracking-widest">${esc(name)}</h2><p class="text-[11px] text-gray-300">${n} perfume${n === 1 ? '' : 's'}</p></div>
+                <div class="flex gap-2">
+                    <button onclick="shareBrand()" class="bg-luxury-gold text-luxury-dark text-xs font-bold px-3 py-2 rounded-full"><i class="fas fa-share-nodes mr-1"></i> Compartir</button>
+                    <button onclick="openBrandList()" class="bg-white/10 text-white text-xs font-bold px-3 py-2 rounded-full">Otras marcas</button>
+                    <button onclick="setBrand('')" class="bg-white/10 text-white text-xs font-bold px-3 py-2 rounded-full" aria-label="Ver todo">✕</button>
+                </div></div>`;
+        }
+        async function shareBrand() {
+            const name = brandNameOf(currentBrand);
+            const url = location.origin + location.pathname + '?marca=' + encodeURIComponent(name);
+            const text = `Perfumes ${name} en Fragatta Parfums ✨`;
+            try { if (navigator.share) { await navigator.share({ title: text, text, url }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
+            try { await navigator.clipboard.writeText(url); showToast('Enlace de la marca copiado'); } catch (err) { prompt('Copia el enlace:', url); }
+        }
+        function openBrandList() {
+            const count = {};
+            products.filter(p => p.isActive).forEach(p => { const k = brandKey(p.brand); if (k && k !== 'LUXURY') count[k] = (count[k] || 0) + 1; });
+            const keys = Object.keys(count).sort((a, b) => a.localeCompare(b));
+            document.getElementById('brand-list-modal')?.remove();
+            const m = document.createElement('div'); m.id = 'brand-list-modal';
+            m.className = 'fixed inset-0 z-[90] bg-black/60 flex items-end sm:items-center justify-center';
+            m.onclick = e => { if (e.target === m) m.remove(); };
+            m.innerHTML = `<div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[80vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-3"><h3 class="font-cinzel font-bold text-lg">Nuestras marcas</h3><button onclick="document.getElementById('brand-list-modal').remove()" class="text-gray-400 text-xl">✕</button></div>
+                <div class="grid grid-cols-2 gap-2">${keys.map(k => `<button onclick="document.getElementById('brand-list-modal').remove(); setBrand('${esc(brandNameOf(k)).replace(/'/g, "\\'")}', true)" class="text-left border ${k === currentBrand ? 'border-luxury-gold bg-luxury-gold-light' : 'border-gray-200'} rounded-xl px-3 py-2"><span class="block font-bold text-sm text-gray-900">${esc(brandNameOf(k))}</span><span class="text-[11px] text-gray-500">${count[k]} perfume${count[k] === 1 ? '' : 's'}</span></button>`).join('')}</div>
+            </div>`;
+            document.body.appendChild(m);
+        }
+        function applyBrandFromUrl() {
+            if (applyBrandFromUrl.done) return;
+            const b = new URLSearchParams(location.search).get('marca');
+            if (!b || !products.length) return;
+            applyBrandFromUrl.done = true;
+            setBrand(b, true);
+        }
+        function goToReviews() { document.getElementById('reviews-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         function giftGuide(range) {
             const chip = document.querySelector(`.price-chip[onclick*="'${range}'"]`);
             setPriceFilter(range, chip);
@@ -3650,9 +3734,14 @@
             if (!row || !section) return;
             section.classList.toggle('hidden', reviews.length === 0 && !isAdmin);
             const summary = document.getElementById('reviews-summary');
+            const pill = document.getElementById('trust-reviews');
+            if (pill) {
+                pill.classList.toggle('hidden', !reviews.length);
+                if (reviews.length) { const av = reviews.reduce((a, r) => a + (Number(r.rating) || 0), 0) / reviews.length; document.getElementById('trust-reviews-top').innerText = `${av.toFixed(1)} de 5 · Ver reseñas`; document.getElementById('trust-reviews-sub').innerText = `${reviews.length} ${reviews.length === 1 ? 'opinión' : 'opiniones'} de clientes`; }
+            }
             if (reviews.length) {
                 const avg = reviews.reduce((a, r) => a + (Number(r.rating) || 0), 0) / reviews.length;
-                summary.innerHTML = `${starsHTML(avg, 'text-base')} <span class="font-bold ml-1">${avg.toFixed(1)} de 5</span> · ${reviews.length} opinión${reviews.length === 1 ? '' : 'es'}`;
+                summary.innerHTML = `${starsHTML(avg, 'text-base')} <span class="font-bold ml-1">${avg.toFixed(1)} de 5</span> · ${reviews.length} ${reviews.length === 1 ? 'opinión' : 'opiniones'}`;
             } else {
                 summary.innerHTML = isAdmin ? '<span class="text-gray-400">Aún no hay opiniones. Agrega las de tus clientes felices.</span>' : '';
             }
@@ -4832,9 +4921,98 @@
             }
         }
 
+        // Datos del perfume para Google (precio, foto, disponibilidad), igual que en el catálogo de Google Shopping
+        function setProductJsonLd(p) {
+            try {
+                let el = document.getElementById('product-jsonld');
+                if (!el) { el = document.createElement('script'); el.type = 'application/ld+json'; el.id = 'product-jsonld'; document.head.appendChild(el); }
+                const img = String(p.image || '');
+                el.textContent = JSON.stringify({
+                    '@context': 'https://schema.org', '@type': 'Product', name: `${p.brand && p.brand !== 'LUXURY' ? p.brand + ' ' : ''}${p.title}`.trim(), sku: String(p.id),
+                    brand: { '@type': 'Brand', name: p.brand && p.brand !== 'LUXURY' ? p.brand : 'Fragatta Parfums' },
+                    description: String(p.description || p.notes || '').slice(0, 500), ...(img.startsWith('https://') && !img.includes('placehold.co') ? { image: [img] } : {}),
+                    offers: { '@type': 'Offer', priceCurrency: 'COP', price: Number(p.price) || 0, availability: isSoldOut(p) ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', url: location.origin + location.pathname + '?producto=' + encodeURIComponent(p.id) }
+                });
+            } catch (err) {}
+        }
+
+
+        // ===================== VISTA RÁPIDA (dejar el dedo oprimido) =====================
+        // Toque normal → abre el perfume como siempre. Dedo oprimido (o clic derecho en computador) → mini ventana.
+        (function setupQuickView() {
+            const HOLD_MS = 450;
+            let timer = null, startX = 0, startY = 0, holdId = null, justHeld = false, heldAt = 0;
+            const idFrom = el => {
+                const card = el && el.closest && el.closest('[onclick*="openDetailModal("]');
+                if (!card) return null;
+                const m = card.getAttribute('onclick').match(/openDetailModal\('([^']+)'/);
+                return m ? m[1] : null;
+            };
+            const cancel = () => { clearTimeout(timer); timer = null; };
+            document.addEventListener('touchstart', e => {
+                justHeld = false;
+                const id = idFrom(e.target); if (!id || e.touches.length > 1) return;
+                if (e.target.closest('button, a, input, select')) return;
+                startX = e.touches[0].clientX; startY = e.touches[0].clientY; holdId = id;
+                cancel();
+                timer = setTimeout(() => { timer = null; justHeld = true; heldAt = Date.now(); if (navigator.vibrate) try { navigator.vibrate(25); } catch (err) {} openQuickView(holdId); }, HOLD_MS);
+            }, { passive: true });
+            document.addEventListener('touchmove', e => { if (!timer) return; const t = e.touches[0]; if (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10) cancel(); }, { passive: true });
+            document.addEventListener('touchend', e => { cancel(); if (justHeld && e.cancelable) e.preventDefault(); setTimeout(() => { justHeld = false; }, 700); }, { passive: false });
+            document.addEventListener('touchcancel', cancel, { passive: true });
+            // Si fue dedo oprimido, el toque NO abre la página del perfume
+            document.addEventListener('click', e => { if (justHeld && Date.now() - heldAt < 1500 && idFrom(e.target)) { justHeld = false; e.preventDefault(); e.stopPropagation(); } }, true);
+            // Sin el menú de "guardar imagen" del celular sobre las tarjetas; en computador, clic derecho = vista rápida
+            document.addEventListener('contextmenu', e => {
+                const id = idFrom(e.target); if (!id) return;
+                e.preventDefault();
+                if (!justHeld && !('ontouchstart' in window)) openQuickView(id);
+            });
+            const st = document.createElement('style');
+            st.textContent = '[onclick*="openDetailModal("] img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}[onclick*="openDetailModal("]{-webkit-user-select:none;user-select:none}@keyframes qvIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}';
+            document.head.appendChild(st);
+        })();
+        function closeQuickView() { document.getElementById('quick-view')?.remove(); }
+        function openQuickView(id) {
+            const p = products.find(x => String(x.id) === String(id)); if (!p) return;
+            closeQuickView();
+            const SHOW_PRICE = true;
+            const notes = String(p.notes || '').split(',').map(n => n.trim()).filter(Boolean).slice(0, 4);
+            const soldOut = typeof isSoldOut === 'function' ? isSoldOut(p) : false;
+            const fav = typeof isFavorite === 'function' && isFavorite(p.id);
+            const price = SHOW_PRICE && Number(p.price) > 0 ? (typeof formatPrice === 'function' ? formatPrice(p.price) : '$' + Number(p.price).toLocaleString('es-CO')) : '';
+            const old = SHOW_PRICE && p.oldPrice && p.oldPrice > p.price ? (typeof formatPrice === 'function' ? formatPrice(p.oldPrice) : '') : '';
+            const m = document.createElement('div'); m.id = 'quick-view';
+            m.className = 'fixed inset-0 z-[95] bg-black/60 backdrop-blur-sm flex items-center justify-center p-5';
+            m.onclick = e => { if (e.target === m) closeQuickView(); };
+            const jid = String(p.id).replace(/'/g, "\\'");
+            m.innerHTML = `<div class="bg-white w-full max-w-xs rounded-3xl overflow-hidden shadow-2xl" style="animation:qvIn .18s ease-out">
+                <div class="relative aspect-square bg-gray-50">
+                    <img src="${esc(p.image || '')}" alt="" class="w-full h-full object-cover">
+                    ${soldOut ? '<span class="absolute top-3 left-3 bg-gray-900 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">AGOTADO</span>' : ''}
+                    <button onclick="closeQuickView()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 text-gray-700 font-bold shadow" aria-label="Cerrar">✕</button>
+                </div>
+                <div class="p-4 space-y-2">
+                    ${p.brand && p.brand !== 'LUXURY' ? `<p class="text-[10px] font-bold tracking-[0.2em] uppercase text-luxury-gold-dark">${esc(p.brand)}</p>` : ''}
+                    <h3 class="font-serif font-bold text-lg text-gray-900 leading-tight">${esc(p.title)}</h3>
+                    <p class="text-[11px] text-gray-500">${esc([p.gender, p.size, p.concentration].filter(Boolean).join(' · '))}</p>
+                    ${notes.length ? `<div class="flex flex-wrap gap-1">${notes.map(n => `<span class="text-[10px] bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">${esc(n)}</span>`).join('')}</div>` : ''}
+                    ${price ? `<p class="text-xl font-black text-gray-900">${price}${old ? ` <span class="text-xs text-gray-400 line-through font-semibold">${old}</span>` : ''}</p>` : ''}
+                    <div class="grid grid-cols-5 gap-2 pt-1">
+                        <button onclick="toggleFavorite('${jid}', this); this.innerHTML = isFavorite('${jid}') ? '❤️' : '🤍'" class="col-span-1 h-11 rounded-xl border border-gray-200 text-lg">${fav ? '❤️' : '🤍'}</button>
+                        ${soldOut ? '' : `<button onclick="closeQuickView(); addToCart('${jid}')" class="col-span-2 h-11 rounded-xl bg-luxury-dark text-white text-xs font-bold">+ Carrito</button>`}
+                        <button onclick="closeQuickView(); openDetailModal('${jid}')" class="${soldOut ? 'col-span-4' : 'col-span-2'} h-11 rounded-xl border-2 border-luxury-gold text-gray-900 text-xs font-bold">Ver más</button>
+                    </div>
+                </div>
+            </div>`;
+            document.body.appendChild(m);
+        }
+
         function openProductFromHash() {
-            if (openedFromHash || !location.hash.startsWith('#producto=')) return;
-            const id = decodeURIComponent(location.hash.slice('#producto='.length));
+            // Acepta #producto=ID (enlaces compartidos) y ?producto=ID (enlaces de Google Shopping e Instagram)
+            const qp = new URLSearchParams(location.search).get('producto');
+            if (openedFromHash || (!location.hash.startsWith('#producto=') && !qp)) return;
+            const id = location.hash.startsWith('#producto=') ? decodeURIComponent(location.hash.slice('#producto='.length)) : qp;
             if (products.some(p => p.id === id)) {
                 openedFromHash = true;
                 openDetailModal(id, true);
