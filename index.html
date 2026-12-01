@@ -672,6 +672,7 @@
         </div>
     </footer>
     <div class="h-16 md:hidden"></div>
+    <button id="to-top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Volver arriba" class="hidden fixed bottom-20 left-3 md:bottom-24 md:left-auto md:right-6 z-40 w-11 h-11 rounded-full bg-luxury-dark text-luxury-gold border border-luxury-gold/60 shadow-lg flex items-center justify-center"><i class="fas fa-arrow-up"></i></button>
     <nav id="store-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-[45] bg-white/95 backdrop-blur border-t border-gray-200 grid grid-cols-4 text-[10px] font-bold text-gray-600" style="padding-bottom:env(safe-area-inset-bottom)">
         <button onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="py-2 flex flex-col items-center gap-0.5"><i class="fas fa-house text-base"></i>Inicio</button>
         <button onclick="openDecantShop()" class="py-2 flex flex-col items-center gap-0.5"><span class="text-base leading-none">🧪</span>Decants</button>
@@ -2210,6 +2211,8 @@
         }
 
         function toggleCartModal() { document.getElementById('cart-modal').classList.toggle('hidden'); goToStep1(); }
+        // Botón para subir rápido: aparece cuando bajas bastante
+        window.addEventListener('scroll', () => { const b = document.getElementById('to-top'); if (b) b.classList.toggle('hidden', window.scrollY < 900); }, { passive: true });
         // Números de la barra de abajo (carrito y favoritos)
         setInterval(() => {
             try {
@@ -3296,10 +3299,12 @@
         function noteBubble(n) { const i = noteInfo(n); return `<div class="flex flex-col items-center w-16 text-center"><span class="w-12 h-12 rounded-full bg-white shadow-sm border border-gray-100 flex items-center justify-center text-2xl">${i[0]}</span><span class="mt-1 text-[11px] font-semibold text-gray-700 leading-tight">${esc(n)}</span></div>`; }
         function pyramidHTML(p) {
             const py = productPyramid(p); if (!py) return '';
-            const row = (t, list) => list.length ? `<div class="bg-gray-50 rounded-2xl p-3"><p class="text-[11px] font-black uppercase tracking-wider text-gray-500 mb-2">${t}</p><div class="flex flex-wrap gap-2">${list.map(noteBubble).join('')}</div></div>` : '';
-            return `<div class="bg-white border border-gray-100 rounded-3xl p-4 shadow-sm">
-                <p class="text-center"><span class="inline-block text-[11px] font-bold bg-luxury-gold-light text-luxury-gold-dark px-3 py-1 rounded-full">Notas olfativas</span></p>
-                <div class="space-y-2 mt-3">${row('Salida', py.top)}${row('Corazón', py.heart)}${row('Fondo', py.base)}</div>
+            // Versión compacta: una fila por nivel (Salida, Corazón, Fondo) con íconos pequeños
+            const chip = n => { const i = noteInfo(n); return `<span class="shrink-0 inline-flex items-center gap-1 bg-white border border-gray-100 rounded-full pl-0.5 pr-2 py-0.5 shadow-sm"><span class="w-6 h-6 rounded-full flex items-center justify-center text-base leading-none">${i[0]}</span><span class="text-[11px] font-semibold text-gray-700 whitespace-nowrap">${esc(n)}</span></span>`; };
+            const row = (t, list) => list.length ? `<div class="flex items-center gap-2"><span class="w-[58px] shrink-0 text-[10px] font-black uppercase tracking-wider text-gray-500">${t}</span><div class="flex gap-1.5 overflow-x-auto hide-scrollbar">${list.map(chip).join('')}</div></div>` : '';
+            return `<div class="bg-gray-50 border border-gray-100 rounded-2xl px-3 py-2.5">
+                <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Notas olfativas</p>
+                <div class="space-y-1.5">${row('Salida', py.top)}${row('Corazón', py.heart)}${row('Fondo', py.base)}</div>
             </div>`;
         }
         function ringSVG(v) {
@@ -3388,13 +3393,14 @@
         // Confianza, medios de pago y cómo funciona
         const PAY_BADGES = [['Contra entrega', '#0f7a3b', '#e8f6ee'], ['Nequi', '#3d0a6b', '#f3ecfb'], ['PSE', '#0b4f8a', '#e9f2fb'], ['Bancolombia', '#111315', '#fdf6d9'], ['Daviplata', '#c8102e', '#fdecee'], ['VISA', '#1a1f71', '#eef0fb'], ['Mastercard', '#eb001b', '#fff1e6'], ['AMEX', '#1f72cd', '#e8f2fd']];
         function trustPayHTML() {
-            return `<div class="grid grid-cols-2 gap-2">
-                    <div class="flex items-center gap-2 bg-gray-50 rounded-2xl px-3 py-2.5"><span class="text-xl">🚚</span><span class="text-[12px] leading-tight"><b class="block text-gray-900">Envío a toda</b><span class="text-gray-500">Colombia</span></span></div>
-                    <div class="flex items-center gap-2 bg-gray-50 rounded-2xl px-3 py-2.5"><span class="text-xl">🔒</span><span class="text-[12px] leading-tight"><b class="block text-gray-900">Pago seguro</b><span class="text-gray-500">en línea con Wompi</span></span></div>
+            return `<div class="grid grid-cols-3 divide-x divide-gray-200 border-y border-gray-100 py-2.5">
+                    <div class="flex flex-col items-center text-center gap-0.5 px-1"><span class="text-xl">🚚</span><span class="text-[11px] leading-tight"><b class="block text-gray-900">Envío a toda</b><span class="text-gray-500">Colombia</span></span></div>
+                    <div class="flex flex-col items-center text-center gap-0.5 px-1"><span class="text-xl">✨</span><span class="text-[11px] leading-tight"><b class="block text-gray-900">Perfumería</b><span class="text-gray-500">fina</span></span></div>
+                    <div class="flex flex-col items-center text-center gap-0.5 px-1"><span class="text-xl">🔒</span><span class="text-[11px] leading-tight"><b class="block text-gray-900">Pago seguro</b><span class="text-gray-500">en línea</span></span></div>
                 </div>
                 <div class="text-center space-y-2">
-                    <p class="text-xs font-bold text-gray-700"><i class="fas fa-lock text-luxury-gold-dark mr-1"></i> Paga como prefieras</p>
-                    <div class="flex flex-wrap items-center justify-center gap-1.5">${PAY_BADGES.map(([t, c, bg]) => `<span class="text-[11px] font-black rounded-lg px-2 py-1 border" style="color:${c};background:${bg};border-color:${c}33">${t}</span>`).join('')}</div>
+                    <p class="text-xs font-bold text-gray-700"><i class="fas fa-lock text-luxury-gold-dark mr-1"></i> Paga como prefieras, 100% seguro</p>
+                    <div class="flex flex-wrap items-center justify-center gap-1.5">${payLogosHTML()}</div>
                 </div>`;
         }
         function howItWorksHTML() {
@@ -3571,6 +3577,113 @@
             renderProducts();
         }
 
+
+        // ===================== IMÁGENES DE LA GALERÍA: NOTAS Y RENDIMIENTO =====================
+        // Se dibujan solas con los datos del perfume (como una foto más que se puede pasar)
+        const slidePhotoCache = {};
+        function slidePhoto(p) {
+            const raw = String(p.image || '');
+            if (raw.startsWith('data:')) return raw;
+            if (slidePhotoCache[p.id] !== undefined) return slidePhotoCache[p.id];
+            slidePhotoCache[p.id] = '';
+            const w = String(storeSettings.enviaUrl || '').replace(/\/+$/, '');
+            if (w && raw) {
+                fetch(`${w}/foto/${encodeURIComponent(p.id)}.jpg`).then(r => r.ok ? r.blob() : null).then(b => {
+                    if (!b || b.size > 1500000) return;
+                    const fr = new FileReader(); fr.onload = () => { slidePhotoCache[p.id] = fr.result; if (currentDetailId === p.id) renderDetail(p.id, true); }; fr.readAsDataURL(b);
+                }).catch(() => {});
+            }
+            return '';
+        }
+        const svgEsc = s => String(s ?? '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+        function slideFrame(p, pill, inner) {
+            const brand = p.brand && p.brand !== 'LUXURY' ? String(p.brand).toUpperCase() : 'FRAGATTA PARFUMS';
+            let t = String(p.title || ''); const titleSize = t.length > 26 ? 26 : t.length > 18 ? 32 : 38;
+            if (t.length > 34) t = t.slice(0, 33) + '…';
+            return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 600">
+                <rect width="600" height="600" fill="#ffffff"/>
+                <text x="300" y="52" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" letter-spacing="4" fill="#6b6457">${svgEsc(brand)}</text>
+                <text x="300" y="${52 + titleSize + 8}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="${titleSize}" font-weight="700" fill="#111315">${svgEsc(t)}</text>
+                <rect x="${300 - (pill.length * 4.6 + 22)}" y="${78 + titleSize}" width="${pill.length * 9.2 + 44}" height="28" rx="14" fill="#fef3d6"/>
+                <text x="300" y="${97 + titleSize}" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#8a6d12">${svgEsc(pill)}</text>
+                ${inner(132 + titleSize)}
+                <text x="572" y="34" text-anchor="end" font-family="Georgia, serif" font-size="15" fill="#8a6d12" letter-spacing="1">Fragatta</text>
+            </svg>`;
+        }
+        function notesSlideURL(p) {
+            const py = productPyramid(p); if (!py) return '';
+            const photo = slidePhoto(p);
+            const svg = slideFrame(p, 'Notas olfativas', top => {
+                const rows = [['Salida', py.top], ['Corazón', py.heart], ['Fondo', py.base]].filter(r => r[1].length);
+                const x0 = photo ? 226 : 50, w = photo ? 334 : 500, gap = 12;
+                const avail = 528 - top, rowH = Math.min(132, (avail - gap * (rows.length - 1)) / rows.length);
+                let out = photo ? `<image href="${photo}" xlink:href="${photo}" x="28" y="${top + 10}" width="190" height="${avail - 20}" preserveAspectRatio="xMidYMid meet"/>` : '';
+                rows.forEach((r, i) => {
+                    const y = top + i * (rowH + gap), list = r[1].slice(0, 4), cw = (w - 20) / Math.max(3, list.length);
+                    out += `<rect x="${x0}" y="${y}" width="${w}" height="${rowH}" rx="18" fill="#f6f3ec"/>
+                        <text x="${x0 + 18}" y="${y + 26}" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#111315">${r[0]}</text>`;
+                    list.forEach((n, k) => {
+                        const cx = x0 + 10 + cw * k + cw / 2, cy = y + rowH * 0.52, rr = Math.min(26, rowH * 0.21);
+                        let label = String(n); if (label.length > 12) label = label.slice(0, 11) + '…';
+                        out += `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="#ffffff" stroke="#ece5d6"/>
+                            <text x="${cx}" y="${cy + rr * 0.38}" text-anchor="middle" font-size="${rr * 1.05}">${noteInfo(n)[0]}</text>
+                            <text x="${cx}" y="${cy + rr + 19}" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#333">${svgEsc(label)}</text>`;
+                    });
+                });
+                return out;
+            });
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+        function perfSlideURL(p) {
+            const pf = p.perf || {};
+            const inten = Number(pf.intensity) || 0, dur = Number(pf.duration) || 0, sil = Number(pf.sillage) || 0;
+            const ideal = (Array.isArray(pf.ideal) ? pf.ideal : []).filter(k => IDEAL_OPTS[k]).slice(0, 4);
+            if (!inten && !dur && !sil && !ideal.length) return '';
+            const svg = slideFrame(p, 'Rendimiento', top => {
+                let y = top, out = '';
+                if (inten) {
+                    const lv = ['Suave', 'Media', 'Intensa'];
+                    out += `<rect x="40" y="${y}" width="520" height="96" rx="18" fill="#f6f3ec"/>
+                        <text x="62" y="${y + 28}" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#111315">Intensidad</text>
+                        <line x1="90" x2="510" y1="${y + 52}" y2="${y + 52}" stroke="#e1d8c6" stroke-width="3"/>
+                        ${lv.map((t, i) => { const cx = 90 + i * 210, on = i + 1 === inten; return `<circle cx="${cx}" cy="${y + 52}" r="${on ? 11 : 8}" fill="${on ? '#d4af37' : '#fff'}" stroke="${on ? '#8a6d12' : '#cfc6b3'}" stroke-width="3"/><text x="${cx}" y="${y + 82}" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="${on ? 700 : 400}" fill="${on ? '#8a6d12' : '#6b6457'}">${t}</text>`; }).join('')}`;
+                    y += 106;
+                }
+                const ring = (x, label, v) => { const r = 40, c = 2 * Math.PI * r, f = Math.max(0, Math.min(10, v)) / 10; return `<rect x="${x}" y="${y}" width="250" height="148" rx="18" fill="#f6f3ec"/><text x="${x + 20}" y="${y + 26}" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#111315">${label}</text><circle cx="${x + 125}" cy="${y + 86}" r="${r}" fill="none" stroke="#ece5d6" stroke-width="9"/><circle cx="${x + 125}" cy="${y + 86}" r="${r}" fill="none" stroke="#b89228" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${x + 125} ${y + 86})"/><text x="${x + 125}" y="${y + 97}" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="900" fill="#111315">${v}<tspan font-size="14" font-weight="600">/10</tspan></text>`; };
+                if (dur || sil) { if (dur) out += ring(40, 'Duración', dur); if (sil) out += ring(dur ? 310 : 40, 'Estela', sil); y += 160; }
+                if (ideal.length && y < 450) {
+                    out += `<rect x="40" y="${y}" width="520" height="${Math.min(100, 545 - y)}" rx="18" fill="#f6f3ec"/><text x="62" y="${y + 26}" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#111315">Ideal para</text>`;
+                    ideal.forEach((k, i) => { const cx = 40 + (520 / ideal.length) * (i + 0.5); out += `<circle cx="${cx}" cy="${y + 52}" r="19" fill="#fff"/><text x="${cx}" y="${y + 59}" text-anchor="middle" font-size="19">${IDEAL_OPTS[k][0]}</text><text x="${cx}" y="${y + 88}" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#333">${IDEAL_OPTS[k][1]}</text>`; });
+                }
+                return out;
+            });
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+        // Todas las imágenes del perfume: fotos + notas + rendimiento + decants
+        function detailGalleryImages(p0, opt, p) {
+            if (opt.decant) return [decantImageURL(p0, opt)];
+            const list = getImages(p).slice();
+            const n = notesSlideURL(p0); if (n) list.push(n);
+            const r = perfSlideURL(p0); if (r) list.push(r);
+            getProductOptions(p0).filter(o => o.decant && o.size).sort((a, b) => (Number(b.ml) || 0) - (Number(a.ml) || 0)).forEach(o => list.push(decantImageURL(p0, o)));
+            return list;
+        }
+        let currentDetailImages = [];
+        // Medios de pago como logos (dibujados aquí mismo, sin depender de otras páginas)
+        function payLogosHTML() {
+            const box = (inner, bg, br) => `<span class="inline-flex items-center justify-center h-8 px-2 rounded-lg border" style="background:${bg || '#fff'};border-color:${br || '#e5e7eb'}">${inner}</span>`;
+            return [
+                box(`<span style="color:#0f7a3b;font:800 11px Arial">💵 Contra entrega</span>`, '#eaf7ef', '#9fd6b4'),
+                box(`<span style="color:#3d0a6b;font:900 12px Arial;letter-spacing:-.3px">N<span style="color:#e3007e">e</span>qui</span>`),
+                box(`<svg width="30" height="20" viewBox="0 0 30 20"><circle cx="10" cy="10" r="9" fill="#0a4a8b"/><text x="10" y="13.5" text-anchor="middle" font-family="Arial" font-size="8" font-weight="800" fill="#fff">pse</text></svg>`),
+                box(`<span style="font:800 11px Arial;color:#111"><span style="background:#fdda24;padding:0 3px;border-radius:3px">B</span> Bancolombia</span>`),
+                box(`<span style="color:#e30613;font:800 11px Arial">daviplata</span>`),
+                box(`<span style="color:#1a1f71;font:italic 900 14px Arial;letter-spacing:-.5px">VISA</span>`),
+                box(`<svg width="30" height="20" viewBox="0 0 30 20"><circle cx="11" cy="10" r="8" fill="#eb001b"/><circle cx="19" cy="10" r="8" fill="#f79e1b"/><path d="M15 3.8a8 8 0 0 1 0 12.4 8 8 0 0 1 0-12.4z" fill="#ff5f00"/></svg>`),
+                box(`<span style="color:#fff;font:900 10px Arial;letter-spacing:.5px">AMEX</span>`, '#1f72cd', '#1f72cd')
+            ].join('');
+        }
+
         function renderDetail(id, keepState) {
             const p0 = products.find(prod => prod.id === id);
             if (!p0) return;
@@ -3578,7 +3691,8 @@
             if (!keepState || detailVariant >= sizeOptions.length) detailVariant = keepState ? Math.min(detailVariant, sizeOptions.length - 1) : 0;
             const opt = sizeOptions[detailVariant] || sizeOptions[0];
             const p = { ...p0, price: opt.price, oldPrice: opt.oldPrice || null };
-            const images = opt.decant ? [decantImageURL(p0, opt)] : getImages(p);
+            const images = detailGalleryImages(p0, opt, p);
+            currentDetailImages = images;
             if (!keepState || opt.decant) { detailImgIndex = 0; }
             if (detailImgIndex >= images.length) detailImgIndex = 0;
             const pct = discountPct(p);
@@ -3652,9 +3766,8 @@
                         ${p.similarTo ? `<div class="flex items-center gap-2 bg-luxury-gold-light border border-luxury-gold/50 rounded-xl px-3 py-2.5 text-sm"><i class="fas fa-wand-magic-sparkles text-luxury-gold-dark"></i><span><strong>Huele similar a:</strong> ${esc(p.similarTo)}</span></div>` : ''}
 
                         ${pyramidHTML(p0)}
-                        ${perfHTML(p0)}
 
-                        ${accords && !productPyramid(p0) ? `
+                        ${accords ? `
                         <div class="bg-gray-50 border border-gray-100 rounded-2xl p-4">
                             <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2.5">Acordes principales</p>
                             <div class="space-y-1.5">${accords}</div>
@@ -3755,7 +3868,7 @@
         function detailStep(dir) {
             const p = products.find(x => x.id === currentDetailId);
             if (!p) return;
-            const n = getImages(p).length;
+            const n = (currentDetailImages.length || getImages(p).length);
             setDetailImage((detailImgIndex + dir + n) % n);
         }
         function attachGallerySwipe() {
@@ -5554,7 +5667,7 @@
         function updateLightbox() {
             const p = products.find(x => x.id === currentDetailId);
             if (!p) return;
-            const imgs = getImages(p);
+            const imgs = currentDetailImages.length ? currentDetailImages : getImages(p);
             document.getElementById('lightbox-img').src = imgs[lightboxIndex];
             document.getElementById('lightbox-counter').innerText = `${lightboxIndex + 1} / ${imgs.length}`;
             document.getElementById('lightbox-prev').classList.toggle('hidden', imgs.length < 2);
@@ -5563,7 +5676,7 @@
         function lightboxStep(d) {
             const p = products.find(x => x.id === currentDetailId);
             if (!p) return;
-            const n = getImages(p).length;
+            const n = (currentDetailImages.length || getImages(p).length);
             lightboxIndex = (lightboxIndex + d + n) % n;
             updateLightbox();
         }
