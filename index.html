@@ -1,7 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><!-- frame-runtime --><script>window.__FRAME_PREAMBLE={"v":1,"capabilities":{"artifact":"artifact.qX3cvjCP.js","assets":"assets.DblGe3uy.js","call":"call.CVoYmyGP.js","comments":"comments.JKEzJr0r.js","db":"db.DM2o29RC.js","desktop":"desktop.Dl1krkgH.js","dictation":"dictation.CVPpurMy.js","downloads":"downloads.CTe3DfHt.js","embed":"embed.vMwZNoAB.js","endpoints":"endpoints.BklHYiLS.js","files":"files.C9J360vx.js","mcp":"mcp.BUJKV3_8.js","network":"network.B5UA9Su4.js","paste":"paste.40xLJMHt.js","permissions":"permissions.D-Yk9Ucs.js","reads":"reads.B0yO7GRe.js","room":"room.DIwoe5_k.js","sample":"sample.D65_io2g.js","self":"artifact.qX3cvjCP.js","tts":"tts.qQVZyRWb.js","user":"user.C8Nkp5Py.js"},"transforms":"_transforms.DJb7W-sE.js","comments":"_comments.dvdeEVVF.js","translate":"_translate.C4pk4W1g.js"}                                                                                            </script><script>(function(){"use strict";function or(t){return t==="cookie"||t==="query"||t==="ticket"?t:void 0}function ar(t){return typeof t=="number"&&Number.isSafeInteger(t)&&t>0?t:void 0}var In=3e5;function sr(t,e){try{const r=t("navigation")[0],o=[r.responseStart,r.redirectEnd-r.redirectStart,r.domContentLoadedEventStart,e(),r.connectEnd-r.domainLookupStart,r.requestStart>0?r.responseStart-r.requestStart:-1,r.decodedBodySize>0?r.responseEnd-r.responseStart:-1,r.domContentLoadedEventStart-r.responseEnd];for(let a=0;a<o.length;a++)if(o[a]>=0&&o[a]<=3e5)o[a]=o[a]|0;else{if(a<4)return;o.length=a<6?4:a}return o}catch{return}}var ir=["light","dark","system"];function lr(t){if(t===null||typeof t!="object")return!1;const e=t.__frame_init;return e!==null&&typeof e=="object"}function cr(t){return t!==null&&typeof t=="object"&&t.__frame_size_poke===!0}function ur(t){if(t===null||typeof t!="object")return!1;const e=t.__frame_host_visible;return e!==null&&typeof e=="object"&&typeof e.visible=="boolean"}function fr(t){if(t===null||typeof t!="object")return!1;const e=t.__frame_theme;if(e===null||typeof e!="object")return!1;const r=e.theme;return typeof r=="string"&&ir.includes(r)}var dr=["ok","empty","snapshot_error","snapshot_timeout","unclonable","oversize","unavailable","restore_error","withheld"],pr=["TypeError","RangeError","ReferenceError","SyntaxError","DataCloneError","QuotaExceededError","AbortError","TimeoutError","SecurityError","Error","other"];function hr(t){return typeof t=="string"&&pr.includes(t)?t:"other"}var mr=Object.freeze({until:null,now:!1}),vr="__claude_hot",yr="__claude_hot_in",_r=/^__claude_hot(?:_in)?(?::|$)/,rt=/^[0-9a-z]{1,32}$/,nt=t=>t===void 0?vr:"__claude_hot:"+t,Oe=t=>t===void 0?yr:"__claude_hot_in:"+t;function gr(t,e){const r=[];for(let o=0;o<t.length;o++){const a=t.key(o);a!==null&&a!==e&&_r.test(a)&&r.push(a)}for(const o of r)t.removeItem(o)}function wr(t){try{const e=JSON.parse(t)?.tab;return typeof e=="string"&&rt.test(e)?e:void 0}catch{return}}function Er(t){let e=null;try{e=$(JSON.parse(t)?.hot)}catch{return null}return e===null||typeof e.k!="string"||!rt.test(e.k)?null:_e(e.g)?{k:e.k,g:e.g}:{k:e.k}}var Hn=262144,br=5e3,St=/^[a-z0-9._:-]{1,64}$/,Sr=["none","hot-restart","hard-reload"],kr=["asset","doc","added","removed"],Rr=1500,Tr=/^[0-9a-f]{64}$/;function $(t){return t!==null&&typeof t=="object"?t:null}function _e(t){return typeof t=="number"&&Number.isInteger(t)&&t>=0&&t<2**31}function kt(t){return t===void 0||typeof t=="number"&&Number.isFinite(t)}function Ar(t){return t===void 0||typeof t=="string"&&St.test(t)}function Rt(t){const e=$(t);return e!==null&&(e.until===null||typeof e.until=="number"&&Number.isFinite(e.until))&&typeof e.now=="boolean"}function ot(t){const e=$(t);return e!==null&&typeof e.ver=="string"&&e.ver.length<=128&&kt(e.seq)&&typeof e.handoff=="string"&&dr.includes(e.handoff)&&Ar(e.note)}function Tt(t){const e=$(t);return e!==null&&_e(e.gen)&&(e.phase==="final"||e.phase==="pending")&&(e.from===null||ot(e.from))}function Lr(t){const e=$(t);return e!==null&&e.kv===1&&_e(e.gen)&&ot(e.from)&&Object.hasOwn(e,"data")}function Mr(t){const e=$(t);return e!==null&&e.__frame_hot_snapshot===!0&&_e(e.gen)&&typeof e.timeoutMs=="number"&&e.timeoutMs>=0&&e.timeoutMs<=6e4&&(e.handoff===void 0||typeof e.handoff=="boolean")&&(e.deadline===void 0||Rt(e.deadline))&&kt(e.seq)&&(e.note===void 0||typeof e.note=="string")&&(e.key===void 0||typeof e.key=="string")}function Or(t){const e=$(t);return e!==null&&e.__frame_hot_start===!0&&_e(e.gen)&&ot(e.from)}function Pr(t){return typeof t=="string"&&t.length>=1&&t.length<=128}function At(t){return $(t)!==null&&!Array.isArray(t)}function Nr(t){const e=$(t);return e!==null&&e.__frame_cap_grant===!0&&typeof e.cap=="string"&&Pr(e.ver)&&(e.grant===void 0||At(e.grant))&&(e.budgets===void 0||At(e.budgets)&&Object.values(e.budgets).every(Number.isFinite))&&(e.brokerGen===void 0||_e(e.brokerGen))}function Cr(t){const e=$(t);return e!==null&&e.__frame_cap_rewired===!0&&(e.caps===void 0||Array.isArray(e.caps)&&e.caps.every(r=>typeof r=="string"))&&(e.brokerGen===void 0||_e(e.brokerGen))}function Ve(t){const e=$(t);return e!==null&&typeof e.ver=="string"&&e.ver.length<=128&&Number.isFinite(e.seq)}function Lt(t){if(t==null||typeof t=="string")return!0;const e=$(t);return e!==null&&typeof e.doc=="string"&&typeof e.profile=="string"}function Fr(t){const e=$(t);return e!==null&&typeof e.path=="string"&&kr.includes(e.kind)&&Lt(e.from)&&Lt(e.to)}function Ir(t){return t===null?null:Object.freeze(t.filter(Fr))}function Hr(t){const e=$(t);return e!==null&&e.__frame_hot_update===!0&&Number.isFinite(e.id)&&Ve(e.from)&&Ve(e.to)&&(e.changed===null||Array.isArray(e.changed))&&Sr.includes(e.required)&&Rt(e.deadline)&&typeof e.verdictTimeoutMs=="number"&&e.verdictTimeoutMs>=0&&e.verdictTimeoutMs<=6e4&&(e.preflight===void 0||typeof e.preflight=="string"&&Tr.test(e.preflight))}function jr(t){const e=$(t);return e!==null&&e.__frame_hot_readdress===!0&&Ve(e.from)&&Ve(e.to)}var be=/^[\w.-]+\.js$/;function qr(t,e,r){return r?"inert":typeof e=="string"&&be.test(e)?t?[e]:"inert":t?"inert":"framed"}var Mt=Object.freeze({[Symbol("claude.hot.restart")]:!0});function Ot(t,e){let r;try{r=t??sessionStorage}catch{return null}const o=nt(e?.k),a=Oe(e?.k);let i=null;try{i=r.getItem(o)}catch{}try{r.removeItem(o)}catch{}try{gr(r,a)}catch{}let c=null;if(i!==null&&!(e!==null&&e.g===void 0))try{const f=JSON.parse(i);Lr(f)&&(e===null||f.gen===e.g)&&(c=f)}catch{}if(c===null)try{r.removeItem(a)}catch{}return c}function Pt(){const t=/^\/_f\/([^/]{1,128})\//.exec(location.pathname);return t?t[1]:""}var Br=/^[^/\\?#]{1,128}$/,at=t=>Br.test(t)&&t!=="."&&t!=="..";function Nt(t,e,r){const o=new URL(t),a="/_f/"+e+"/";if(!e||!o.pathname.startsWith(a)||!at(r))return null;const i=o.search.slice(1).split("&").filter(c=>!/^__frame_t(?:=|$)/.test(c)).join("&");return o.origin+"/_f/"+r+"/"+o.pathname.slice(a.length)+(i?"?"+i:"")+o.hash}var $e="{}";function Pe(t){if(!t)return null;const e={ver:t.ver,handoff:t.handoff};return t.seq!==void 0&&(e.seq=t.seq),t.note!==void 0&&(e.note=t.note),e}function Ct(t,e){return t!==null&&t.note===void 0&&e?.note!==void 0?{...t,note:e.note}:t}function Ft(t){const e=t?.k;return e!==null&&typeof e=="object"?e:void 0}function Dr(t,e,r,o=null){const a=setTimeout,i=clearTimeout,c=queueMicrotask,f=performance.now.bind(performance),R=new TextEncoder;let k=null,A=null;try{k=history,A=k.replaceState.bind(k)}catch{}const _=(...n)=>{try{console.warn(...n)}catch{}};let O=Pt(),P=null;try{P=sessionStorage}catch{}const w={storage:P,fetch:typeof fetch=="function"?fetch.bind(globalThis):null,entry:location.origin+location.pathname+location.search,ver:O,priors:[],key:o?.k};let I=o?.k;const H=typeof requestAnimationFrame=="function"?requestAnimationFrame:n=>a(()=>n(f()),16);let m=e?.data??{},re=Pe(e?.from),U=e?.gen??0,G=e!==null,V=!1,x=!1,B=null,he=!1;const ie=new AbortController;let me=null,D=null,E=null,j=!1,K=()=>{};const z=new Promise(n=>{K=n});let ne=!1,ge=!1,ve=!1,X,Y=null,l=null,p=!1,g=!1,L=!1,q=!1;const W=n=>{for(const u of[nt(n),Oe(n)])try{P?.removeItem(u)}catch{}},M=(n,u)=>{try{u!==null&&r.post(n,u)}catch{}},le=()=>L||=p&&(D===null||g),Q=()=>{const n={__frame_hot:!0,ready:D!==null,accept:E!==null,demand:!0};q=!L,q&&(n.booting=!0),ne&&(n.readData=!0),ve&&(n.threw=!0),Y?.assess&&(n.preflight=!0),M(n,B)};let Qe=!1,je=!1,ye=!1,qe=0,Be=!1;const se=()=>{Qe||!he||ye||(Qe=!0,M({__frame_reveal_hold:!0},"*"))},Re=()=>new Promise(n=>{let u,d=0;const y=N=>{if(u===void 0)u=N;else if(N!==u||++d>=8){n();return}try{H(y)}catch{n()}};try{H(y)}catch{n()}}),De=()=>{ye||(qe=f()),ye=!0,M({__frame_reveal_ready:!0},"*")},Ue=n=>{je||(je=!0,n.then(u=>{if(u===!1)return;let d=null;try{d=Y?.settle?.()??null}catch{}return(d===null?Re():new Promise(y=>{a(y,50),Promise.resolve(d).then(y,y)}).then(Re)).then(De)}))},xe=()=>{if(Be||!ye)return;Be=!0;const n=()=>{try{Y?.afterReveal?.()}catch{}};n(),Re().then(()=>{n(),De()})},we=(n=!1)=>{if(j||D===null||!G||!x)return;j=!0;const u=D,d=m;c(()=>{let y;try{y=u(d)}catch(C){throw K(!1),C}let N=!1;try{N=typeof y?.then=="function"}catch{}if(!N){K(!0);return}Promise.resolve(y).then(()=>K(!0),C=>{K(!1),c(()=>{throw C})})}),Ue(n?z:r.dcl.then(()=>z))},Ee=n=>typeof n=="string"&&St.test(n)?n:void 0,Ke=n=>{const u={__frame_hot_restart:!0},d=Ee(n?.note);d!==void 0&&(u.note=d),n?.required==="hard-reload"&&(u.required="hard-reload"),M(u,B)},Ze=Object.freeze({get data(){return x||(ge=!0),!G&&!ne&&(ne=!0,x&&Q()),m},get from(){return re},get gen(){return U},signal:ie.signal,snapshot(n){typeof n=="function"&&(me=n)},ready(n){typeof n!="function"||D!==null||(D=n,se(),Q(),V&&M({__frame_hot_ready:!0,gen:U},B),we())},accept(n){typeof n=="function"&&(E=n,Q())},restart(n){const u={note:n?.note,required:n?.required};if(x){Ke(u);return}const d=X;X={note:Ee(d?.note)??u.note,required:d?.required==="hard-reload"||u.required==="hard-reload"?"hard-reload":void 0}}}),ce=()=>{if(l===null||Y===null||s>=0&&!Z)return;const[n,u]=l;l=null;try{Y.afterStart(n,u,ye?f()-qe:void 0)}catch{}},Te=(n,u,d)=>{n.then(y=>{y!==!1&&(l=[u,d],ce())})},ze=n=>{e!==null&&ge&&(ne=!0),m={},re=null,U=0;try{P?.removeItem(Oe(o?.k))}catch{}e!==null&&!n&&Ue(r.dcl.then(()=>D!==null?z:void 0))},_t=()=>{Ue(r.dcl.then(()=>D!==null?z:void 0)),Te(r.dcl,Ft(e),!1)};try{addEventListener("error",()=>{ve||D!==null||(ve=!0,Q())})}catch{}const We=()=>{a(()=>{!L&&le()&&q&&Q()},0)};try{p=document.readyState==="complete",p||addEventListener("load",()=>{p=!0,We()},{once:!0})}catch{p=!0}le(),z.then(()=>{g=!0,We()});let s=-1,v,h,b=!0,Z=!1,J,oe=null;const gt=n=>{const u=oe===null;oe=b&&n[0]!=="withheld"?n:["withheld",n[1],$e];let d=n[0];if(b&&d!=="withheld"){const N={ver:O,handoff:d};v!==void 0&&(N.seq=v),h!==void 0&&(N.note=h);try{if(P===null)throw new Error("no storage");P.setItem(nt(I),'{"kv":1,"gen":'+s+',"from":'+JSON.stringify(N)+(J!==void 0?',"k":'+JSON.stringify(J):"")+',"data":'+(d==="ok"?n[2]:$e)+"}")}catch{d="unavailable"}}else{d="withheld",W(I);try{Y?.release?.()}catch{}}const y={__frame_hot_snapshotted:!0,gen:s,handoff:d,bytes:n[1]};n[3]!==void 0&&(y.errName=n[3]),M(y,B),u&&(d==="snapshot_error"||d==="unclonable"||d==="oversize")&&_("claude.hot: snapshot",d,n[3])},Ae=n=>{try{return hr(n?.name)}catch{return"other"}},Le=(n,u,d=0)=>gt(u===void 0?[n,d,$e]:[n,d,$e,Ae(u)]),Tn=n=>{if(n.gen<=s)return;const u=s>=0;if(s=n.gen,v=n.seq,h=Ee(n.note),typeof n.key=="string"&&rt.test(n.key)&&n.key!==I&&(W(I),I=n.key),b&&=n.handoff!==!1,u){oe!==null?gt(oe):Z&&M({__frame_hot_held:!0,gen:s},B);return}ie.abort();const d=Object.freeze({handoff:b,timeoutMs:n.timeoutMs,deadline:n.deadline??mr}),y=me,N=()=>{if(b)try{J=Y?.capture()}catch{}if(y===null){Le("empty");return}let T=!1;const ee=a(()=>{T||(T=!0,Le("snapshot_timeout"))},Math.max(0,d.timeoutMs));Promise.resolve().then(()=>y(d)).then(Me=>{if(T)return;T=!0,i(ee);let ue;try{ue=JSON.stringify(Me)}catch(wt){Le("unclonable",wt);return}if(typeof ue!="string"){Le("unclonable");return}let fe=ue.length;try{fe=R.encode(ue).length}catch{}if(fe>262144){Le("oversize",void 0,fe);return}gt(["ok",fe,ue])},Me=>{T||(T=!0,i(ee),Le("snapshot_error",Me))})};let C=null;try{C=Y?.holdForIme()??null}catch{}if(C===null)N();else{Z=!0,M({__frame_hot_held:!0,gen:s},B);const T=()=>{Z=!1,N()};C.then(T,T)}},An=n=>{if(!V||G||D===null||n.gen!==U)return;let u=null;try{u=Ot(P,o&&{k:o.k,g:n.gen})}catch{}if(u!==null&&u.gen!==n.gen){u=null;try{P?.removeItem(Oe(o?.k))}catch{}}m=u?.data??{},re=Ct(Pe(u?.from??n.from),Pe(n.from)),u!==null&&(U=u.gen),G=!0,V=!1,Te(z,Ft(u),!0),we(!0)},er=n=>{const u=O,d=w.entry;let y="",N,C=null;try{if(y=location.href,N=k.state,C=Nt(y,u,n),C!==null)if(A(N,"",C),location.pathname.startsWith("/_f/"+n+"/"))C=location.href;else return{failed:"navigate event canceled"}}catch(T){return{failed:Ae(T)}}O=w.ver=n,w.priors.push(u)>8&&w.priors.splice(1,1);try{w.entry=Nt(d,u,n)??d}catch{}return[C,u,d,y,N]},Ln=({from:n,to:u})=>{let d,y;if(!at(u.ver))d="adopt_failed",y="not a version path segment";else if(u.ver===O)d="adopted";else if(!O||n.ver!==O)d="stale";else{const C=er(u.ver);"failed"in C?(d="adopt_failed",y=C.failed):d=C[0]===null?"adopt_skipped":"adopted"}y!==void 0&&_(`claude.hot: could not move this page's URL to its new version folder /_f/${u.ver}/ (${y})`);const N={__frame_hot_readdressed:!0,to:u.ver,at:O,outcome:d};M(N,B)};let et=0;const Mn=n=>{const u=E;if(u===null||n.id<=et)return;et=n.id;const d=Y?.assess;if(n.preflight===void 0||d===void 0){tr(n,u);return}let y=!1;const N=ee=>{y||(y=!0,i(T),n.id===et&&tr(n,u,ee))},C=()=>N(d.timeout(n)),T=a(C,Rr+100);d.run(n,window).then(N,C)},tr=(n,u,d)=>{let y,N=!1,C=!1,T,ee,Me=null;const ue=F=>{if(C)return!1;if(T!==void 0&&T!==F)return _(`claude.hot: u.${F}() ignored - u.${T}() was called first`),!1;const de=T===void 0;return T=F,de},fe=F=>{T="restart",_(`claude.hot: ${F} - restarting`)},wt=()=>{if(!ue("adopt")||n.id!==et)return;const F=n.to.ver;if(tt.required!=="none"){fe(`u.adopt() needs required 'none', it is '${tt.required}'`);return}if(!at(F)){fe("u.adopt() cannot address this version");return}if(!O||F===O)return;const de=er(F);if("failed"in de){ee="adopt_failed",fe(`adopt_failed ${de.failed}; URL not changed`);return}const[ae,bt,Nn,nr,Cn]=de;ae===null?(ee="adopt_skipped",_(`claude.hot: adopt_skipped - page already left /_f/${bt}/; URL not changed, update still applied`)):ee="adopted",Me=()=>{if(O===F){if(ae!==null)try{if(location.href!==ae)_("claude.hot: adopt_revert_skipped - update not applied; URL left where the page navigated");else{if(A(Cn,"",nr),location.href!==nr){_("claude.hot: adopt_revert_failed navigate event canceled - URL still at the new version");return}ee="adopt_reverted",_("claude.hot: adopt_reverted - adopt() was called but the handler threw; URL restored")}}catch(Fn){_(`claude.hot: adopt_revert_failed ${Ae(Fn)} - URL still at the new version`);return}O=w.ver=bt,w.entry=Nn,w.priors[w.priors.length-1]===bt&&w.priors.pop(),ae===null&&(ee=void 0)}}},tt=Object.freeze({from:{ver:n.from.ver,seq:n.from.seq},to:{ver:n.to.ver,seq:n.to.seq},changed:Ir(n.changed),required:n.required,deadline:n.deadline,adopt:wt,defer(){return ue("defer")&&tt.deadline.now&&fe("u.defer() past the deadline"),Mt},restart(F){return ue("restart"),T==="restart"&&!C&&(y??=Ee(F?.note),N||=F?.required==="hard-reload"),Mt},...d?.update}),On=(F,de)=>{C=!0,F==="threw"?(Me?.(),y??=Ae(de).toLowerCase()):T===void 0&&_(F==="timeout"?"claude.hot: accept handler did not answer in time - restarting":"claude.hot: accept handler settled without defer/restart/adopt - restarting");const ae={__frame_hot_verdict:!0,id:n.id};ae.verdict=F==="threw"||T===void 0||T==="restart"?"restart":T==="adopt"?"applied":"deferred",ae.verdict==="restart"&&(N&&(ae.required="hard-reload"),y!==void 0&&(ae.note=y)),ee!==void 0&&(ae.verdict==="applied"||ee!=="adopted")&&(ae.adopt=ee),M(Object.assign(ae,d?.verdict),B)};let rr=!1;const Et=(F,de)=>rr?!1:(rr=!0,i(Pn),On(F,de),!0),Pn=a(()=>Et("timeout"),n.verdictTimeoutMs);Promise.resolve().then(()=>u(tt)).then(()=>Et("settled"),F=>{!Et("threw",F)&&T==="adopt"&&Ke({note:Ae(F).toLowerCase()}),_("claude.hot: accept",Ae(F))})};try{t.hot===void 0&&Object.defineProperty(t,"hot",{value:Ze,writable:!1,configurable:!1,enumerable:!1})}catch{}return{hot:Ze,boot:w,afterConnect(){he=!0,(e!==null||D!==null)&&se()},onInit(n,u){B=u,x=!0;const d=Tt(n)?n:null;d?.phase==="final"&&e!==null&&e.gen===d.gen?(G=!0,re=Ct(re,Pe(d.from)),_t()):(V=d?.phase==="pending",ze(V),G=!V,U=d?.gen??0,re=Pe(d?.from)),Q(),q&&a(()=>{L||(L=!0,Q())},br),V&&D!==null&&M({__frame_hot_ready:!0,gen:U},u),X!==void 0&&(Ke(X),X=void 0),we()},onNoInit(){x=!0,ze(!1),G=!0,we()},onShell(n){return n?.__frame_revealed===!0?(xe(),!1):Mr(n)?(Tn(n),!0):Or(n)?(An(n),!0):Hr(n)?(Mn(n),!0):jr(n)?(Ln(n),!0):!1},attachExtras(n){Y=n,ce(),n.assess&&Q()},inSlot:()=>Oe(I)}}var Ur=256;function st(t,e,r){for(const o of t)r(o)&&t.delete(o);t.size>=Ur&&!t.has(e)&&t.delete(t.values().next().value),t.add(e)}function Ne(t,e,r,o){try{const a=t[e];if(typeof a!="function")return;t[e]=function(...i){if(o){let f;try{f=o(this)}catch{}if(f!==void 0)return f}const c=a.apply(this,i);try{r?.(this)}catch{}return c}}catch{}}var xr=()=>{},it;function Kr(){if(it)return it;const t={media:new Set,contexts:new Set,wakeLocks:new Set,gate:null,refuse:null,onStart:null,onStop:null};it=t;const e=c=>t.gate?.(c),r=c=>{t.onStop?.(c)},o=window.HTMLMediaElement?.prototype;o&&(Ne(o,"play",c=>{st(t.media,c,f=>f.paused),t.onStart?.(c)},e),Ne(o,"pause",r));const a=window.AudioContext,i=window.AudioNode?.prototype;a&&i&&(Ne(i,"connect",c=>{const f=c.context;f instanceof a&&(st(t.contexts,f,R=>R.state==="closed"),t.onStart?.(f))}),Ne(a.prototype,"resume",void 0,e),Ne(a.prototype,"suspend",r));try{const c=window.WakeLock?.prototype,f=c?.request;c&&typeof f=="function"&&(c.request=function(...R){if(t.refuse)return t.refuse();const k=f.apply(this,R);return Promise.resolve(k).then(A=>{st(t.wakeLocks,A,_=>_.released),t.onStart?.(A)},xr),k})}catch{}return t}function zr(t){let e=window;for(let r=0;e.parent&&e.parent!==e&&r<8;r++)if(e=e.parent,t(e))return!0;return!1}function Wr(){let t=null;const e=()=>t??parent,r=o=>t?o===t:zr(a=>a===o);return{post(o,a){if(t){e().postMessage(o,a);return}let i=parent;for(let c=0;c<8&&(i.postMessage(o,a),!(!i.parent||i.parent===i));c++)i=i.parent},on(o){const a=i=>{const c=i.source;r(c)&&o(i.data,i.origin,i.isTrusted,()=>{t??=c})};return addEventListener("message",a),()=>removeEventListener("message",a)},line(o,a){const i=o.map(()=>new MessageChannel);return i.forEach(({port1:c,port2:f},R)=>{c.onmessage=k=>a(k.data);try{parent.postMessage({__frame_read_line:!0},o[R],[f])}catch{}}),c=>i.forEach(f=>f.port1.postMessage(c))},port:o=>({post(a,i){if(i?.activation){e().postMessage(a,{targetOrigin:o,includeUserActivation:!0,...i.transfer&&{transfer:i.transfer}});return}if(i?.transfer){e().postMessage(a,o,i.transfer);return}e().postMessage(a,o)},on(a,i){const c=f=>{r(f.source)&&f.origin===o&&a(f.data,f)};return addEventListener("message",c,i),()=>removeEventListener("message",c,i)}})}}function Vr(){const t={post:()=>{},on:()=>()=>{}};return{...t,line:()=>t.post,port:()=>t}}function $r(t){const e=[],r=t(a=>{const i=a.id-1;e[i]?.(a),e[i]=void 0}),o=a=>new Promise((i,c)=>r({...a,id:e.push(({blob:f,code:R="unavailable",bytes:k})=>f?i(f):c({code:R,bytes:k,message:"read failed"}))}));return{readAsset:async(a,i)=>o({asset:typeof a=="string"?a:"",max:Number(i?.maxBytes)}),readPhoto:a=>o({photo:a})}}var Gr=500,Yr=2e4,Jr="data-token-reads",Xr="data-frame-refused-watch",Qr="data-frame-unsupported",Zr=/(?:^|\s)stylesheet(?:\s|$)/i;function en(t,e){let r="";if(t instanceof HTMLScriptElement?r=t.src:t instanceof HTMLLinkElement&&Zr.test(t.rel)&&(r=t.href),!r)return null;try{const o=new URL(r);return o.origin===location.origin&&o.pathname.startsWith(e)?o.origin+o.pathname:null}catch{return null}}function tn(t,e,r){if(!t||e!=="query")return;const o="/_f/"+t+"/";document.documentElement.setAttribute(Xr,"");const a=location.href,i=fetch,c=setTimeout,f={method:"HEAD",cache:"no-store",credentials:"same-origin"},R=w=>w.ok||w.status===304;let k=!1,A=!1;const _=()=>removeEventListener("error",P,!0),O=async w=>{const I=await i(w,f);if(R(I))A=!0;else if(I.status===403){const H=await i(a,f);if(R(H)){const m=(await i(w,f)).status;m===403?(A=!0,document.documentElement.setAttribute(Qr,""),r()):m<500&&(A=!0)}else H.status>=400&&H.status<500&&(A=!0)}},P=w=>{if(A||k)return;if(document.documentElement.hasAttribute(Jr)){A=!0,_();return}const I=en(w.target,o);I&&(k=!0,c(()=>{O(I).catch(()=>{}).finally(()=>{k=!1,A&&_()})},Gr))};addEventListener("error",P,!0),addEventListener("load",_,{once:!0}),c(_,Yr)}var It="__frame_scroll",Ht="__frame_scroll_framed",rn=150,nn=310,on=160,an=3e4,jt="p,h1,h2,h3,h4,h5,h6,li,pre,blockquote,tr,dt,dd,figcaption,summary",qt=()=>innerWidth<=nn&&innerHeight<=on,Bt=t=>{const e=document.createTreeWalker(t,NodeFilter.SHOW_TEXT);let r="";for(;r.length<600&&e.nextNode();)r+=e.currentNode.nodeValue.slice(0,600-r.length);const o=r.replace(/\s+/g," ").trim().slice(0,120);let a=2166136261;for(let i=0;i<o.length;i++)a=Math.imul(a^o.charCodeAt(i),16777619);return o.length>11?a>>>0||1:0},Dt=t=>{for(let e=t;e&&e!==document.scrollingElement;e=e.parentElement){const r=getComputedStyle(e).position;if(r==="fixed"||r==="sticky"||e!==t&&e.scrollTop)return!1}return!0},sn=()=>{const t=[],e=[];try{for(let r=0;r<16;r++){const o=document.elementFromPoint(innerWidth/(r%2?4:2),innerHeight*(r>>1)/8+1);let a=o?.closest(jt)??o;for(;a&&!a.matches(jt)&&![...a.childNodes].some(c=>c.nodeType===3&&c.nodeValue?.trim());)a=a.parentElement;const i=a&&!e.includes(a)?Bt(a):0;i&&!t.some(c=>c[0]===i&&c[2]===a.tagName)&&Dt(a)&&(e.push(a),t.push([i,Math.round(a.getBoundingClientRect().top),a.tagName]))}}catch{}return t.sort((r,o)=>+(r[1]<0)-+(o[1]<0)),t.length?t.slice(0,3):void 0},ln=t=>{try{for(const[e,r,o]of t.a??[]){const a=document.getElementsByTagName(o);let i;for(let f=0;f<a.length&&a.length<5e3;f++)Bt(a[f])===e&&(i=i===void 0||i?.contains(a[f])?a[f]:null);const c=i?.getBoundingClientRect();if(c?.height&&i.checkVisibility?.()!==!1&&Dt(i)&&isFinite(r))return Math.max(0,Math.round(scrollY+c.top-r))}}catch{}return t.y};function cn(){try{const t=location.ancestorOrigins;return t&&(origin==="null"||t[0]!==origin)?{frame:null}:{frame:frameElement??null,nested:t&&t[1]===origin}}catch{return{frame:null}}}function un(t){const e=t===void 0?It:It+":"+t,{frame:r,nested:o}=cn(),a=r!==null,i=()=>{try{return r.inert===!0||(o??!!r?.ownerDocument.defaultView?.frameElement)}catch{return!0}};let c;const f=()=>{if(c===void 0)try{c=location.pathname.replace(/^\/_f\/[^/]{1,128}\//,"")}catch{c=null}return c};let R;try{R=/^\/_f\/[^/]+\/(.*?)(index\.html)?$/.exec(location.pathname)?.[1]||void 0}catch{}let k=0,A=!1,_=!1,O=!1,P={y:0},w=null;const I=E=>{try{if(!a){sessionStorage.setItem(e,JSON.stringify({...E,p:R}));return}const j=f();j!==null&&!i()&&sessionStorage.setItem(Ht,JSON.stringify({...E,p:j}))}catch{}},H=E=>{if(clearTimeout(k),w===null)return;const j=w;w=null,I({y:j,a:E&&j>0?sn():void 0})},m=()=>{if(A){A=!1;return}_=!0,w=scrollY,clearTimeout(k),k=setTimeout(H,rn,!0)};try{addEventListener("scroll",m,{passive:!0}),addEventListener("pagehide",()=>H())}catch{}let re=!1;const U=()=>{if(a&&i())return null;const E=a?Ht:e;let j;try{j=sessionStorage.getItem(E)}catch{return null}if(j===null)return null;let K;try{K=JSON.parse(j)}catch{K=null}const{y:z,a:ne,p:ge}=K??{};if(!(typeof z=="number"&&Number.isFinite(z)&&z>=0)){try{sessionStorage.removeItem(E)}catch{}return null}if(ge!==(a?f():R))return re=!0,null;const ve=X=>Array.isArray(X)&&typeof X[0]=="number"&&Number.isFinite(X[1])&&typeof X[2]=="string";return{y:z,a:Array.isArray(ne)&&ne.length<4&&ne.every(ve)?ne:void 0}};let G=!1,V=-1;const x=E=>{try{const j=scrollY,K=ln(E);scrollTo({top:K,left:0,behavior:"instant"}),P=qt()?E:{y:K,a:E.a},O=!0,clearTimeout(k),w=null,I(P),V=scrollY,V!==j&&(A=!0);const z=K!==E.y&&document.readyState!=="complete";(V!==K||z)&&!G&&(G=!0,addEventListener("load",()=>{try{scrollY===V&&x(U()??P)}catch{}},{once:!0}))}catch{}},B=()=>{try{return!!location.hash}catch{return!0}};let he=!1;const ie=()=>{try{if(he||!qt())return;he=!0;const E=Date.now(),j=()=>{try{removeEventListener("resize",j)}catch{}Date.now()-E>an||_||B()||x(U()??P)};addEventListener("resize",j)}catch{}};let me=!1,D=!1;return{short:()=>G,saved:()=>!!U()?.y,restore(){if(me)return;if(me=!0,!a&&!innerHeight&&addEventListener("resize",()=>document.readyState==="complete"&&document.querySelector(":target")?.scrollIntoView({behavior:"instant"}),{once:!0}),U()===null&&(a||re)){I({y:0});return}if(B()||D&&_)return;const E=U();E!==null&&(x(E),ie())},promoted(){if(D||(D=!0,B()))return;const E=U();E!==null?(x(E),ie()):O&&x(P)}}}function fn(t,e,r,o){let a=null;try{a=window.trustedTypes?.createPolicy("frame-runtime",{createScriptURL:R=>R})??null}catch{}const i=window.Worker,c=i?.prototype,f=Object.freeze({Worker:i,workerOn:c?.addEventListener,workerPost:c?.postMessage,workerTerminate:c?.terminate,fetch:window.fetch.bind(window),preventDefault:Event.prototype.preventDefault,now:Date.now,policy:a,origins:e});r(t).then(R=>R?.bootTopLevel?R.bootTopLevel(f,o):o.settle()).catch(()=>o.settle())}var jn="modulepreload",qn=function(t){return"/"+t},Bn={},Dn=function(e){return e.pathname.endsWith(".css")},Un=function(e,r,o){if(r in e)return e[r];const a=o();if(!a){e[r]=void 0;return}const i=a.then(()=>{e[r]=void 0},c=>{throw e[r]=void 0,c});return e[r]=i,i},dn=function(e,r,o){let a=Promise.resolve();function i(c){const f=new Event("vite:preloadError",{cancelable:!0});if(f.payload=c,window.dispatchEvent(f),!f.defaultPrevented)throw c}return a.then(c=>{for(const f of c||[])f.status==="rejected"&&i(f.reason);return e().catch(i)})},pn=window===top,Ut=Object.getOwnPropertyDescriptor(window,"claude"),Ge=qr(pn,window.__FRAME_PREAMBLE?.topLevel,Ut?.writable===!1),lt=typeof Ge=="object"&&Ge[0],S=lt?Vr():Wr();(function(){const t=Object.defineProperty,e=globalThis,r=["RTCPeerConnection","webkitRTCPeerConnection","RTCDataChannel","RTCIceCandidate","RTCSessionDescription","RTCRtpSender","RTCRtpReceiver"];let o=0;for(let a=0;a<r.length;a++){const i=r[a];try{t(e,i,{value:void 0,writable:!1,configurable:!1})}catch{try{delete e[i]}catch{}try{t(e,i,{value:void 0,writable:!1,configurable:!0})}catch{}}typeof e[i]=="function"&&o++}if(o&&Ge==="framed")try{S.post({__frame_rtc_lockdown_failed:o},"*")}catch{}})();var xt=1e4,hn=35e3,mn=2e3,ct=2e3,Ye=Object.freeze([...window.__FRAME_PREAMBLE?.origins??["https://claude.ai","https://preview.claude.ai"]]),vn="https://*.";function Kt(t){for(const e of Ye)if(e.endsWith(":*"))try{const r=new URL(t);if(`${r.protocol}//${r.hostname}:*`===e)return!0}catch{}else if(e.startsWith(vn)){if(yn(e.slice(10),t))return!0}else if(t===e)return!0;return!1}function yn(t,e){if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(t))return!1;let r;try{r=new URL(e)}catch{return!1}if(r.protocol!=="https:"||r.port!==""||r.origin!==e)return!1;const o=r.hostname;if(!o.endsWith(`.${t}`))return!1;const a=o.slice(0,o.length-t.length-1);return/^[a-z0-9-]+$/.test(a)}var Ce=Object.freeze({...window.__FRAME_PREAMBLE?.capabilities}),Fe=window.__FRAME_PREAMBLE?.transforms,ut=window.__FRAME_PREAMBLE?.comments,ft=window.__FRAME_PREAMBLE?.translate,Ie=or(window.__FRAME_PREAMBLE?.cred),zt=(()=>{try{const[t]=performance.getEntriesByType("navigation"),e=t?.serverTiming?.find(r=>r.name==="frame-cred-exp");return e!==void 0&&/^\d{1,15}$/.test(e.description)?ar(Number(e.description)):void 0}catch{return}})();function Wt(t){return dn(()=>import("/_runtime/"+t),void 0)}var Je=new Set,Vt=setTimeout,_n=fetch,gn=AbortController,wn=800+800*Math.random(),En=3e3,Xe=null,$t=new Map;function bn(t,e){let r=$t.get(t);return r||$t.set(t,r=Sn(t,e)),r}function Sn(t,e){if(Xe?.has(t))return Promise.resolve("csp");if(navigator.onLine===!1)return Promise.resolve("offline");const r=new gn;let o=!1;return Vt(()=>{o=!0,r.abort()},En),_n("/_runtime/"+t,{signal:r.signal}).then(a=>(r.abort(),a.ok?/javascript/i.test(a.headers.get("content-type")??"")?e instanceof Error&&/:\d+:\d+\)?$/m.test(e.stack??"")?"eval":"served":"mime":"http"),()=>o?"timeout":Xe?.has(t)?"csp":"net")}function Se(t){if(!Xe){const e=Xe=new Set;try{document.addEventListener("securitypolicyviolation",r=>{const o=/\/_runtime\/([^/?#]+)/.exec(r.blockedURI);o&&r.disposition!=="report"&&e.add(o[1])})}catch{}}return Wt(t).catch(()=>new Promise(e=>Vt(e,wn)).then(()=>Wt(t+"?r=1")).then(e=>(e!==void 0&&Je.add(t),e)))}function Gt(t,e,r){return{contract:t.contract,changes:new Set(t.changes??[]),flags:new Set(t.flags??[]),capabilities:t.capabilities??{},capBudgets:t.capBudgets??{},brokerGen:t.brokerGen,transforms:new Map,shellOrigin:e,shell:r,mount:yt,pipe:()=>({wrap:(o,a)=>(...i)=>{try{return a(...i)}catch(c){return Promise.reject(c)}}})}}var ke=null,te=null;function Yt(t,e,r){try{Object.defineProperty(t,e,{value:r,writable:!1,configurable:!1,enumerable:!0})}catch{try{Object.defineProperty(t,e,{value:r,writable:!1,configurable:!0,enumerable:!0})}catch{}}}var dt=!1;function Jt(t){if(t.hostBackground===!0)return 0;const e=t.hostBackgroundPaceMs;return typeof e=="number"&&e>0&&e<1/0?e:void 0}function Xt(t){const e=document.documentElement;t==="light"||t==="dark"?(e.dataset.theme=t,e.style.colorScheme=t,dt=!0):dt&&(delete e.dataset.theme,e.style.colorScheme="",dt=!1)}var pe=new Map,kn=(t,e)=>Array.isArray(t)&&t.includes(e),pt=null;function ht(){let t;const e={u:new Promise(r=>{t=r}),r:r=>{e.done=!0,t(r)},done:!1,nulled:!1};return e}function He(t,e){t.nulled=!0,t.ver=e,t.r(null)}function mt(t,e){for(const[r,o]of pe)o.done||(e&&o.asked?e(r,o):He(o,t))}function Qt(){for(const t of pe.values())if(t.asked&&!t.done)return!0;return!1}var Rn=Object.freeze(Object.assign(Object.create(null),{call:Function.prototype.call,apply:Function.prototype.apply,bind:Function.prototype.bind})),vt=!1,yt=(t,e)=>{let r=pe.get(t);if(r?.nulled&&vt)r=ht(),pe.set(t,r);else if(!r||r.done){r?.nulled&&te&&S.post({__frame_cap_telemetry:{kind:"cap-load-error",cap:t,phase:"install"}},te);return}const o=typeof e=="function"?Object.setPrototypeOf(e,Rn):Object.assign(Object.create(null),e);typeof o.then=="function"&&delete o.then,r.want=void 0,r.r(Object.freeze(o))};function Zt(){const t=Ut?.value??{};Yt(window,"claude",t);for(const e of Object.keys(Ce)){if(t[e]!==void 0){Yt(t,e,t[e]);continue}pe.set(e,ht())}if(t.use===void 0){const e=r=>{if(typeof r!="string"||!Object.hasOwn(Ce,r))return Promise.resolve(null);let o=pe.get(r);return o?(pt&&(o.nulled||o.want!==void 0)&&(o=pt(r,o)),o.asked=!0,o.u):Promise.resolve(t[r]??null)};try{Object.defineProperty(t,"use",{value:e,writable:!0,configurable:!0,enumerable:!1})}catch{}}return t}if(Ge==="framed"){let t;const e=Fe&&be.test(Fe)?Se(Fe).catch(l=>{t={f:Fe,e:l}}):Promise.resolve(void 0),r=l=>{if(l.type==="auxclick"&&l.button!==1)return;const p=l.target,g=p&&p.closest?p.closest("a[href],area[href]"):null;if(!g)return;const L=g.getAttribute("href");if(!L)return;let q;try{q=new URL(L,document.baseURI)}catch{return}if((q.protocol==="http:"||q.protocol==="https:")&&q.origin!==location.origin){l.preventDefault();const W=(g.getAttribute("target")??"").toLowerCase(),M=l.type==="auxclick"||l.metaKey||l.ctrlKey||l.shiftKey||l.altKey||!["","_self","_top","_parent"].includes(W);S.post({__frame_nav:!0,url:q.href,newTab:M},"*")}};addEventListener("click",r,!0),addEventListener("auxclick",r,!0);const o={},a=l=>{l.isTrusted&&(o.pointer=!0)},i=l=>{l.isTrusted&&(o.click=!0)};addEventListener("pointermove",a,{capture:!0,passive:!0}),addEventListener("click",i,{capture:!0,passive:!0});const c={cb:null};addEventListener("keydown",l=>c.cb?.(l),!0);const f={cb:null};addEventListener("keydown",l=>f.cb?.(l));const R=Kr();e.then(l=>l?.installEscapeForward?.(c,p=>{te&&S.post(p,te)})),e.then(l=>{try{l?.installFocusKeep?.()}catch{}}),e.then(l=>{try{l?.installLightDark?.()}catch{}}),e.then(l=>{if(!l?.wireNav)return;const p=S.port("*");l.wireNav(p,()=>m&&Object.hasOwn(m,"nativeNewTab")?m.nativeNewTab:void 0),removeEventListener("click",r,!0),removeEventListener("auxclick",r,!0),removeEventListener("pointermove",a,!0),removeEventListener("click",i,!0),l.wireEngagement?.(o,p,R)});let k=null;try{k=un(wr(window.name))}catch{}const A=document.readyState==="loading"?new Promise(l=>document.addEventListener("DOMContentLoaded",()=>l(),{once:!0})):Promise.resolve();let _="dcl",O=!1;A.then(()=>{O=!0});let P=null,w=null;try{w=Er(window.name),P=Ot(null,w)}catch{}const I=Zt();let H=null;try{H=Dr(I,P,{post:(l,p)=>S.post(l,p),dcl:A},w)}catch{}e.then(l=>{try{H&&l?.installHotExtras?.(H)}catch{}});let m=null,re=null,U=0;const G=S.on((l,p,g,L)=>{Kt(p)&&lr(l)&&(L(),m=l.__frame_init,te=p,G(),clearTimeout(U),re?.())});let V;if(Ie==="ticket")try{const l=$r(p=>S.line(Ye.filter(g=>!g.includes("*")),p));V=l.readPhoto,Reflect.defineProperty(I,"readAsset",{value:l.readAsset})}catch{}if(Ie){const l=zt===void 0?{__frame_cred:Ie}:{__frame_cred:Ie,exp:zt};for(const p of Ye)try{p.includes("*")||S.post(l,p)}catch{}}S.post({__frame_connect:!0},"*");try{H?.afterConnect()}catch{}const x=setTimeout,B=clearTimeout,he=()=>new Promise(l=>x(l,0));let ie=()=>NaN,me=()=>[];try{ie=performance.now.bind(performance),me=performance.getEntriesByType.bind(performance)}catch{}let D=0,E=null;const j=()=>{try{S.post({__frame_alive:!0},"*"),E&&!m&&!O&&!Qt()&&ie()<hn&&(E(),S.post({__frame_init_wait:!0},"*"))}catch{}D=x(j,mn)},K=()=>B(D);addEventListener("load",K,{once:!0});const z=new Promise(l=>{re=l,E=()=>{B(U),U=x(()=>{E=null,G(),l()},xt)},E()});j();const ne=new WeakSet;addEventListener("error",l=>{l.target&&ne.add(l.target)},!0);try{tn(Pt(),Ie,()=>{e.then(l=>{try{l?.drawRefusedNotice?.()}catch{}})})}catch{}const ge=()=>{let l=[];try{l=[...document.querySelectorAll("link[rel~=stylesheet]:not([rel~=alternate])")].filter(g=>!g.sheet&&!g.disabled&&!ne.has(g)&&g.getAttribute("href")&&URL.canParse(g.href)&&(!g.media||matchMedia(g.media).matches))}catch{}let p=l.length;return p===0?Promise.resolve():new Promise(g=>{try{const L=ct-ie();L>0&&(_="sheets");const q=x(g,L>0?L<ct?L:ct:0),W=()=>{--p===0&&(B(q),g())};for(const M of l)M.addEventListener("load",W,{once:!0}),M.addEventListener("error",W,{once:!0})}catch{g()}})};A.then(()=>{try{k?.restore()}catch{}});const ve=Promise.all([z,e]).then(l=>new Promise(p=>{m?.showWhileLoading&&!k?.saved()&&l[1]?.watchFirstView?.(p)})),X=Promise.all([z,Promise.race([A,ve]),e]).then(l=>{if(!m||!te)return;const p=Jt(m),g=m.hostOverlays===!0;if(!g&&!p)return;const L=l[2],q=le=>{try{return le?.()===!0}catch{return!1}},W={cover:q(L?.declaresCover),...m.hostSides===!0&&{sides:q(L?.declaresSides)},...L?.answerLayoutCheck&&{checks:!0},...q(L?.declaresNoJump)&&{noJump:!0}};if(g&&S.post({__frame_layout:W},te),p===void 0)return;const M=te;return he().then(ge).then(()=>{try{L?.watchBackground?.(le=>S.post({__frame_layout:{...W,background:le}},M),p)}catch{}})}),Y={cb:null};S.on((l,p)=>{if(Kt(p)&&cr(l)){try{k?.promoted()}catch{}Y.seen=!0,Y.cb?.()}}),z.then(async()=>{if(!m||!te){mt();try{H?.onNoInit()}catch{}return}if(Xt(m.theme),m.hostVisible===!1&&e.then(s=>s?.applyHostVisible?.(!1,R)),m.hostKeys!==void 0){const s=te,v=m.hostKeys;e.then(h=>h?.installHostKeyForward?.(f,v,b=>S.post(b,s),S.port(s)))}try{H?.onInit(m.hot,te)}catch{}const l=te,p=S.port(l),g=(s,v)=>S.post({__frame_cap_telemetry:{kind:"cap-load-error",cap:s,phase:v}},l),L=(s,v,h)=>{new Promise(b=>b(bn(v,h))).then(b=>g(s,b),()=>g(s))},q=s=>S.post({__frame_cap_recovered:{cap:s}},l);let W=m.brokerGen;const M=()=>H?.boot.ver??"",le=M(),Q=(s,v)=>{const h=M();B(v.t),v.sent=!0,v.want=h,v.t=x(()=>{v.done||(v.sent=!1,He(v,h))},xt),S.post({__frame_cap_want:!0,cap:s,ver:h},l)},Qe=(s,v)=>{const h=pe.get(s.cap),b=Ce[s.cap];if(!v||!h||h.done||h.want!==s.ver||!be.test(b))return;if(B(h.t),h.want=void 0,W=s.brokerGen??W,s.ver!==M()){Q(s.cap,h);return}if(!s.grant||s.cap==="network"){He(h,s.ver);return}const Z=ke,J=ke={...Z,capabilities:{...Z.capabilities,[s.cap]:s.grant},capBudgets:{...Z.capBudgets,[s.cap]:{...Z.capBudgets[s.cap],...s.budgets}}};Se(b).then(oe=>{Je.has(b)&&q(s.cap),J.brokerGen=W,vt=!0;try{oe?.install?.(J)}catch{g(s.cap,"install")}finally{vt=!1}},oe=>L(s.cap,b,oe)).then(()=>{h.done||He(h,s.ver)})};let je=!1,ye=!1;S.on((s,v,h)=>{if(v!==l)return;try{if(H?.onShell(s))return}catch{}if(fr(s)&&Xt(s.__frame_theme.theme),Nr(s)&&Qe(s,h),h&&Cr(s)&&(W=s.brokerGen??W),ur(s)){const J=s.__frame_host_visible.visible;e.then(oe=>oe?.applyHostVisible?.(J,R))}s?.__frame_native_new_tab_off&&delete m?.nativeNewTab,s?.__frame_layout_check&&e.then(J=>J?.answerLayoutCheck?.(s,oe=>S.post({__frame_layout_verdict:oe},l)));const b=s?.__fc_mode;b&&typeof b=="object"&&!je&&ut&&be.test(ut)&&(je=!0,Se(ut).then(J=>J.install?.(l,b.on===!0,p)).catch(()=>{}));const Z=s?.__ft_cmd;Z&&typeof Z=="object"&&!ye&&ft&&be.test(ft)&&(ye=!0,Se(ft).then(J=>J.install?.(l,Z,p)).catch(()=>{}))});const qe=Object.keys(m.capabilities??{}),Be=qe.filter(s=>Object.hasOwn(Ce,s)).map(s=>[s,Ce[s]]).filter(s=>typeof s[1]=="string"&&be.test(s[1])),se=l;let Re=!1,De=()=>{};const Ue=new Promise(s=>{De=()=>{Re=!0,s()}}),xe=()=>(Re||(_="caps"),Ue),we=P!==null||Tt(m.hot)||m.hostVisible===!1||m.hostOverlays===!0;O&&(_="init");const Ee=Jt(m)!==void 0;ve.then(()=>X).then(()=>O||S.post({__frame_first_view:!0},se));const Ke=A.then(()=>(Ee&&xe(),Ee?X:void 0)).then(()=>we?xe():he()).then(ge).then(()=>{let s=!0;try{s=we||Qt()}catch{}return s?xe():void 0}).then(()=>{K();const s=sr(me,ie);let v=!1;try{v=!k?.short()&&!location.hash&&!document.querySelector("iframe,video,object,embed")&&![...document.querySelectorAll("script")].some(h=>h.src&&h.async)&&[...document.querySelectorAll("img")].every(h=>h.complete)}catch{}S.post(s?{__frame_ready:!0,nav:s,gate:_,steady:v}:{__frame_ready:!0,gate:_,steady:v},se),e.then(h=>{h?.installSizeReporter?.(se,Y,p),h?.installPaintReporter?.(p),h?.installDrawnReporter?.(p,m?.drawnAtRest===!0)}),e.then(h=>{try{h?.installTabStop?.(b=>S.post(b,se))}catch{}})}),Ze=await Promise.allSettled(Be.map(([,s])=>Se(s))),ce=await e;if(ce?.buildBoot||(t?L("_transforms",t.f,t.e):g("_transforms")),ce?.buildBoot)try{ke=ce.buildBoot(m,ce.TRANSFORMS??{},{shellOrigin:se,mount:yt,shell:p},s=>S.post({__frame_cap_telemetry:s},se))}catch{g("_transforms","install"),ke=Gt(m,se,p)}else ke=Gt(m,se,p);ce?.buildBoot&&Je.has(Fe??"")&&q("_transforms");const Te=ke;Te.brokerGen=W;try{V&&(Te.readPhoto=V)}catch{}try{ce?.installAnchorMirror?.(p)}catch{}Ze.forEach((s,v)=>{const[h,b]=Be[v];if(s.status!=="fulfilled"){L(h,b,s.reason);return}Je.has(b)&&q(h);try{s.value?.install?.(Te)}catch{g(h,"install")}});const ze=m.capWants===!0,_t=m.usable,We=s=>!!M()&&kn(_t,s)&&!qe.includes(s);ze&&(pt=(s,v)=>{const h=M();if(!h)return v;if(!v.nulled)return v.want!==h&&Q(s,v),v;if(h===v.ver&&(v.sent||!We(s)))return v;const b=ht();return pe.set(s,b),Q(s,b),b}),mt(le,ze?(s,v)=>M()!==le||We(s)?Q(s,v):He(v,le):void 0),De(),await Ke})}else lt&&(Zt(),fn(lt,Ye,Se,{settle:mt,mount:yt}))})();</script><!-- /frame-runtime -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FRAGATTAPARFUMS | Perfumería Exclusiva</title>
@@ -208,6 +207,8 @@
         html.dk textarea { background-color:#1a1c20 !important; }
         html.dk .bg-white\/90,
         html.dk .bg-white\/95 { background-color:rgba(26,28,32,.94) !important; }
+        html.dk .bg-luxury-bg { background-color:#0e0f11 !important; }
+        html.dk #store-bottom-nav { background:rgba(26,28,32,.96) !important; border-color:#2e3238; }
         html.dk .bg-gray-50,
         html.dk .bg-slate-50,
         html.dk .bg-\[\#faf8f5\] { background-color:#16181b !important; }
@@ -266,7 +267,7 @@
 <body class="min-h-screen flex flex-col antialiased bg-[#f6f7f9]">
 
     <!-- Botón flotante de WhatsApp -->
-    <a id="wa-float" href="https://wa.me/573105390115?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20sus%20perfumes" target="_blank" rel="noopener" class="wa-float fixed bottom-5 left-5 z-40 w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center text-3xl shadow-xl transition" title="Escríbenos por WhatsApp">
+    <a id="wa-float" href="https://wa.me/573105390115?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20sus%20perfumes" target="_blank" rel="noopener" class="wa-float fixed bottom-20 right-3 md:bottom-5 md:right-auto md:left-5 z-40 w-12 h-12 md:w-14 md:h-14 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center text-3xl shadow-xl transition" title="Escríbenos por WhatsApp">
         <i class="fab fa-whatsapp"></i>
     </a>
 
@@ -385,10 +386,6 @@
             </div>
         </section>
 
-        <!-- MARCAS EN MOVIMIENTO -->
-        <section id="brand-marquee" class="hidden bg-luxury-dark -mx-3 sm:mx-0 sm:rounded-2xl overflow-hidden mb-2.5 sm:mb-4 py-2 sm:py-3">
-            <div id="brand-track" class="brand-track flex gap-8 sm:gap-12 whitespace-nowrap w-max"></div>
-        </section>
 
         <!-- TEST: ENCUENTRA TU PERFUME IDEAL -->
         <section class="mb-3 sm:mb-4">
@@ -407,7 +404,7 @@
 
         <!-- CARRUSEL DE PROMOCIONES -->
         <section id="promo-carousel-section" class="relative rounded-2xl overflow-hidden shadow-md border border-gray-100 mb-3 sm:mb-4 bg-slate-900">
-            <div id="promo-track" class="w-full aspect-[16/10] sm:aspect-auto sm:h-64 md:h-72 relative group">
+            <div id="promo-track" class="w-full aspect-[2/1] sm:aspect-auto sm:h-52 md:h-56 relative group">
                 <!-- Promociones -->
             </div>
         </section>
@@ -432,7 +429,7 @@
         <section id="decants-section" class="hidden mb-6">
             <div class="flex items-end justify-between mb-1">
                 <h2 class="font-cinzel font-bold text-lg sm:text-2xl text-gray-900 flex items-center gap-2"><i class="fas fa-flask text-luxury-gold"></i> Decants y tamaños de prueba</h2>
-                <span class="text-[10px] text-gray-400 font-semibold">Desliza <i class="fas fa-arrow-right"></i></span>
+                <button onclick="openDecantShop()" class="text-[11px] font-bold text-luxury-gold-dark whitespace-nowrap">Ver todos <i class="fas fa-arrow-right"></i></button>
             </div>
             <p class="hidden sm:block text-xs text-gray-500 mb-3">Prueba tu fragancia favorita en tamaño pequeño antes de llevar el frasco completo.</p>
             <div id="kit-banner" class="hidden mb-3"></div>
@@ -465,6 +462,9 @@
                     <button onclick="migrateImagesToStorage()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-3.5 py-2 rounded-lg font-bold transition flex items-center gap-1.5 shadow">
                         <i class="fas fa-bolt"></i> Optimizar fotos (página más rápida)
                     </button>
+                    <button onclick="openStoryMaker()" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs px-3.5 py-2 rounded-lg font-bold transition flex items-center gap-1.5 shadow">
+                        📲 Historia de Instagram
+                    </button>
                     <button onclick="openStoreSettings()" class="bg-amber-500 hover:bg-amber-600 text-black text-xs px-3.5 py-2 rounded-lg font-bold transition flex items-center gap-1.5 shadow">
                         <i class="fas fa-sliders-h"></i> Ajustes Página Producto
                     </button>
@@ -492,6 +492,10 @@
                 <button onclick="setCategoryFilter('Todas', this)" class="cat-btn cat-circle active shrink-0 text-center w-16 sm:w-20">
                     <span class="cat-ring block mx-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full p-0.5"><span class="cat-face w-full h-full rounded-full flex items-center justify-center text-lg sm:text-xl"><i class="fas fa-star"></i></span></span>
                     <span class="cat-label block text-[10px] sm:text-[11px] mt-1 leading-tight">Todos</span>
+                </button>
+                <button id="cat-decants" onclick="openDecantShop()" class="hidden cat-circle shrink-0 text-center w-16 sm:w-20">
+                    <span class="cat-ring block mx-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full p-0.5" style="background:linear-gradient(45deg,#d4af37,#fde68a)"><span class="cat-face w-full h-full rounded-full flex items-center justify-center text-lg sm:text-xl">🧪</span></span>
+                    <span class="cat-label block text-[10px] sm:text-[11px] mt-1 leading-tight">Decants</span>
                 </button>
                 <button onclick="setCategoryFilter('Árabe', this)" class="cat-btn cat-circle  shrink-0 text-center w-16 sm:w-20">
                     <span class="cat-ring block mx-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full p-0.5"><span class="cat-face w-full h-full rounded-full flex items-center justify-center text-lg sm:text-xl">🕌</span></span>
@@ -621,21 +625,19 @@
             </div>
         </div>
 
-        <!-- TARJETAS DE REGALO -->
-        <section id="giftcard-section" class="mt-10">
-            <div class="bg-gradient-to-br from-luxury-dark via-[#1f1b12] to-luxury-dark rounded-3xl p-5 sm:p-8 text-white grid grid-cols-1 md:grid-cols-2 gap-6 items-center border border-luxury-gold/40 shadow-xl">
-                <div class="space-y-3">
-                    <span class="inline-block bg-luxury-gold text-black text-[10px] font-black px-2.5 py-1 rounded-full tracking-wider">NUEVO</span>
-                    <h2 class="font-cinzel font-bold text-2xl sm:text-3xl">Tarjeta de regalo FRAGATTA</h2>
-                    <p class="text-sm text-gray-300">¿No sabes qué perfume elegir? Regala una tarjeta con el valor que quieras y que la persona escoja su fragancia favorita. Recibe un código personal para usar en la tienda.</p>
-                    <button onclick="openGiftCardBuy()" class="bg-luxury-gold hover:bg-amber-400 text-black font-bold text-sm px-6 py-3 rounded-full transition"><i class="fas fa-gift mr-1.5"></i> Comprar tarjeta de regalo</button>
-                </div>
-                <div class="relative mx-auto w-full max-w-sm aspect-[1.6] rounded-2xl bg-gradient-to-br from-[#d4af37] via-[#f5e29a] to-[#b89228] text-black p-5 shadow-2xl flex flex-col justify-between">
-                    <div class="flex items-center justify-between"><span class="font-cinzel font-black tracking-widest text-sm">FRAGATTAPARFUMS</span><i class="fas fa-gift text-xl"></i></div>
-                    <div><p class="text-[10px] uppercase font-bold tracking-widest opacity-70">Tarjeta de regalo</p><p class="font-black text-3xl">$100.000</p></div>
-                    <p class="font-mono text-xs tracking-widest opacity-80">REGALO-XXXX-XXXX</p>
-                </div>
-            </div>
+
+        <!-- TARJETAS DE REGALO (franja compacta) -->
+        <section id="giftcard-section" class="mt-8">
+            <button onclick="openGiftCardBuy()" class="w-full text-left flex items-center gap-3 bg-gradient-to-r from-luxury-dark via-[#1f1b12] to-luxury-dark border border-luxury-gold/50 rounded-2xl px-3 py-3 sm:px-5 sm:py-4">
+                <span class="shrink-0 w-16 h-10 sm:w-20 sm:h-12 rounded-lg bg-gradient-to-br from-[#d4af37] via-[#f5e29a] to-[#b89228] flex items-center justify-center text-black shadow"><i class="fas fa-gift"></i></span>
+                <span class="flex-1 min-w-0"><span class="block text-[10px] font-bold tracking-[0.2em] uppercase text-luxury-gold">Tarjeta de regalo</span><span class="block text-white font-bold text-sm sm:text-base leading-tight">¿No sabes cuál regalar? Que la persona escoja</span></span>
+                <span class="shrink-0 bg-luxury-gold text-luxury-dark font-bold text-xs px-3 py-2 rounded-full">Regalar</span>
+            </button>
+        </section>
+
+        <!-- MARCAS EN MOVIMIENTO (al final de la página) -->
+        <section id="brand-marquee" class="hidden bg-luxury-dark -mx-3 sm:mx-0 sm:rounded-2xl overflow-hidden mt-6 py-2 sm:py-3">
+            <div id="brand-track" class="brand-track flex gap-8 sm:gap-12 whitespace-nowrap w-max"></div>
         </section>
 
         <!-- OPINIONES DE CLIENTES -->
@@ -647,6 +649,7 @@
             </div>
             <div id="reviews-row" class="flex gap-3 overflow-x-auto hide-scrollbar snap-row pb-2"></div>
         </section>
+
 
     </main>
 
@@ -668,6 +671,13 @@
             </div>
         </div>
     </footer>
+    <div class="h-16 md:hidden"></div>
+    <nav id="store-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-[45] bg-white/95 backdrop-blur border-t border-gray-200 grid grid-cols-4 text-[10px] font-bold text-gray-600" style="padding-bottom:env(safe-area-inset-bottom)">
+        <button onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="py-2 flex flex-col items-center gap-0.5"><i class="fas fa-house text-base"></i>Inicio</button>
+        <button onclick="openDecantShop()" class="py-2 flex flex-col items-center gap-0.5"><span class="text-base leading-none">🧪</span>Decants</button>
+        <button onclick="openFavorites()" class="py-2 flex flex-col items-center gap-0.5 relative"><i class="far fa-heart text-base"></i>Favoritos<span id="bn-fav-badge" class="hidden absolute top-1 right-[26%] bg-rose-600 text-white text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">0</span></button>
+        <button onclick="toggleCartModal()" class="py-2 flex flex-col items-center gap-0.5 relative"><i class="fas fa-shopping-bag text-base"></i>Carrito<span id="bn-cart-badge" class="hidden absolute top-1 right-[26%] bg-amber-500 text-black text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">0</span></button>
+    </nav>
 
     <!-- MODAL POLÍTICAS Y GARANTÍAS DE FRAGATTAPARFUMS DESLIZABLE COMPLETO -->
     <div id="policies-modal" class="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4 hidden">
@@ -1083,9 +1093,17 @@
                         <select id="rev-product" class="w-full p-2 border rounded-lg bg-white"></select>
                     </div>
                 </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block font-semibold mb-1">¿De dónde viene?</label>
+                        <select id="rev-source" class="w-full p-2 border rounded-lg bg-white"><option value="whatsapp">💬 WhatsApp</option><option value="instagram">📸 Instagram</option><option value="tiktok">🎵 TikTok</option><option value="persona">🤝 En persona</option><option value="web">🛒 Compra en la web</option></select></div>
+                    <div class="text-[10px] text-gray-500 flex items-end pb-1">Solo opiniones reales de tus clientes.</div>
+                </div>
+                <div><label class="block font-semibold mb-1">¿Qué destacó? <span class="font-normal text-gray-500">(se suman en "Lo que dicen")</span></label>
+                    <div id="rev-tags" class="flex flex-wrap gap-1.5"></div></div>
                 <div><label class="block font-semibold mb-1">Comentario *</label><textarea id="rev-text" required rows="3" placeholder="Me encantó, huele delicioso y dura todo el día." class="w-full p-2 border rounded-lg"></textarea></div>
                 <div>
-                    <label class="block font-semibold mb-1">Foto o captura de WhatsApp (opcional)</label>
+                    <label class="block font-semibold mb-1">Captura como prueba (recomendado)</label>
+                    <p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-1.5 mb-1.5">🔒 Antes de subirla, <b>tapa el número de teléfono</b> y los datos personales del cliente (Ley de Habeas Data). Con captura, la opinión sale como <b>✓ Verificada</b>.</p>
                     <label class="cursor-pointer bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold p-2 rounded-lg text-center block transition">
                         <i class="fas fa-camera mr-1"></i> Subir foto
                         <input type="file" accept="image/*" onchange="uploadReviewImage(event)" class="hidden">
@@ -1375,6 +1393,20 @@
                 <div>
                     <label class="block font-semibold mb-1">Notas / Acordes Olfativos <span class="font-normal text-gray-500">(separados por coma, del más fuerte al más suave)</span></label>
                     <input type="text" id="prod-notes" placeholder="Vainilla, Caramelo, Fresa, Almizcle" class="w-full p-2 border rounded-lg">
+                </div>
+
+                <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
+                    <div class="flex items-center justify-between gap-2"><label class="font-bold">🌸 Pirámide de notas y rendimiento</label><button type="button" onclick="suggestPerf()" class="bg-luxury-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg">✨ Sugerir con las notas</button></div>
+                    <p class="text-[11px] text-gray-600">Escribe las notas arriba y toca <b>Sugerir</b>: se arma solo y luego lo ajustas. Si dejas todo vacío, la página arma la pirámide con las notas.</p>
+                    <label class="block text-[11px] text-gray-600">Salida<input type="text" id="prod-top" placeholder="Frambuesa, Pimienta rosa" class="w-full p-2 border rounded-lg"></label>
+                    <label class="block text-[11px] text-gray-600">Corazón<input type="text" id="prod-heart" placeholder="Jazmín, Rosa" class="w-full p-2 border rounded-lg"></label>
+                    <label class="block text-[11px] text-gray-600">Fondo<input type="text" id="prod-base" placeholder="Vainilla, Benjuí, Cedro" class="w-full p-2 border rounded-lg"></label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="text-[11px] text-gray-600">Intensidad<select id="prod-intensity" class="w-full p-2 border rounded-lg bg-white"><option value="">—</option><option value="1">Suave</option><option value="2">Media</option><option value="3">Intensa</option></select></label>
+                        <label class="text-[11px] text-gray-600">Duración (1-10)<input type="number" id="prod-duration" min="1" max="10" class="w-full p-2 border rounded-lg"></label>
+                        <label class="text-[11px] text-gray-600">Estela (1-10)<input type="number" id="prod-sillage" min="1" max="10" class="w-full p-2 border rounded-lg"></label>
+                    </div>
+                    <div class="flex flex-wrap gap-x-3 gap-y-1 text-[12px]"><label><input type="checkbox" class="prod-ideal" value="dia"> ☀️ Día</label><label><input type="checkbox" class="prod-ideal" value="noche"> 🌙 Noche</label><label><input type="checkbox" class="prod-ideal" value="citas"> ❤️ Citas</label><label><input type="checkbox" class="prod-ideal" value="oficina"> 💼 Oficina</label><label><input type="checkbox" class="prod-ideal" value="fiesta"> 🎉 Fiesta</label><label><input type="checkbox" class="prod-ideal" value="calor"> 🌡️ Calor</label><label><input type="checkbox" class="prod-ideal" value="frio"> ❄️ Frío</label><label><input type="checkbox" class="prod-ideal" value="deporte"> 🏃 Deporte</label><label><input type="checkbox" class="prod-ideal" value="diario"> ✨ Diario</label></div>
                 </div>
 
                 <div>
@@ -1739,6 +1771,8 @@
                         similarTo: data.similarTo || '',
                         variants: Array.isArray(data.variants) ? data.variants.filter(v => v && v.label && Number(v.price) > 0).map(v => ({ label: String(v.label), price: Number(v.price), oldPrice: Number(v.oldPrice) || null, size: v.size || '', ml: Number(v.ml) || null, decant: v.decant === true })) : [],
                         isGift: data.isGift === true,
+                        pyramid: data.pyramid && typeof data.pyramid === 'object' ? data.pyramid : null,
+                        perf: data.perf && typeof data.perf === 'object' ? data.perf : null,
                         isActive: data.isActive !== false
                     };
                 });
@@ -1746,6 +1780,7 @@
                 refreshHomeExtras();
                 updateFavBadge();
                 applyBrandFromUrl();
+                try { syncDecantCircle(); renderDecantShop(); applyDecantsFromUrl(); applyCollectionFromUrl(); } catch (err) {}
                 openProductFromHash();
                 if (currentDetailId && !document.getElementById('detail-modal').classList.contains('hidden')) {
                     renderDetail(currentDetailId, true);
@@ -1982,7 +2017,7 @@
                 const matchesCat = (currentCategory === 'Todas') ? (query ? true : !isEmprendedores) : (p.category.toLowerCase() === currentCategory.toLowerCase());
                 const matchesPrio = (currentPriority === 'Todas') || (currentPriority === 'BESTSELLER' ? p.bestSeller : (currentPriority === 'FAVORITOS' ? isFavorite(p.id) : p.priority === currentPriority));
                 const matchesGender = (currentGender === 'Todos') || p.gender === currentGender;
-                return matchesCat && matchesPrio && matchesGender && matchesAromaFilter(p) && matchesPriceFilter(p) && (!currentBrand || brandKey(p.brand) === currentBrand);
+                return matchesCat && matchesPrio && matchesGender && matchesAromaFilter(p) && matchesPriceFilter(p) && (!currentBrand || brandKey(p.brand) === currentBrand) && (!currentCollection || currentCollection.includes(p.id));
             };
 
             let filtered;
@@ -1998,6 +2033,7 @@
                 filtered = visible.filter(passesFilters);
                 // Página de marca: si los otros filtros la dejan vacía, se muestran todos los de la marca
                 if (currentBrand && !filtered.length) filtered = visible.filter(p => brandKey(p.brand) === currentBrand);
+                if (currentCollection && !filtered.length) filtered = visible.filter(p => currentCollection.includes(p.id));
             }
             try { renderBrandBanner(filtered.length); } catch (err) {}
             renderSearchNotice(query, filtered.length, searchFallback);
@@ -2174,6 +2210,15 @@
         }
 
         function toggleCartModal() { document.getElementById('cart-modal').classList.toggle('hidden'); goToStep1(); }
+        // Números de la barra de abajo (carrito y favoritos)
+        setInterval(() => {
+            try {
+                const c = document.getElementById('cart-badge'), bc = document.getElementById('bn-cart-badge');
+                if (c && bc) { bc.innerText = c.innerText; bc.classList.toggle('hidden', !(Number(c.innerText) > 0)); }
+                const f = document.getElementById('fav-badge'), bf = document.getElementById('bn-fav-badge');
+                if (f && bf) { bf.innerText = f.innerText; bf.classList.toggle('hidden', f.classList.contains('hidden')); }
+            } catch (err) {}
+        }, 1000);
         function goToStep1() {
             document.getElementById('checkout-step-1').classList.remove('hidden');
             document.getElementById('checkout-step-2').classList.add('hidden');
@@ -2593,6 +2638,7 @@
             document.getElementById('prod-size').value = p.size || '';
             document.getElementById('prod-concentration').value = p.concentration || '';
             document.getElementById('prod-longevity').value = p.longevity || '';
+            fillPerfFields(p);
             editingImages = getImages(p).slice();
             renderImagesEditor();
             if (p.hasFullImages && !fullImagesCache[p.id]) {
@@ -2837,7 +2883,8 @@
                 bestSeller: document.getElementById('prod-bestseller').checked,
                 isGift: document.getElementById('prod-gift').checked,
                 similarTo: document.getElementById('prod-similar').value.trim(),
-                variants: collectVariants()
+                variants: collectVariants(),
+                ...readPerfFields()
             };
             // Preparar fotos: 1) pasar a Storage las que estén dentro del producto (calidad intacta)
             //                 2) si no hay Storage y no caben en 1 MB, reducir solo lo necesario
@@ -3212,6 +3259,318 @@
             if (!fromHash && location.hash !== hash) history.pushState({ detail: id }, '', hash);
         }
 
+
+        // ===================== FICHA DEL PERFUME: NOTAS CON ÍCONOS, RENDIMIENTO Y DECANT =====================
+        // Cada nota: [ícono, capa típica (t=salida, h=corazón, b=fondo), familia]
+        const NOTE_INFO = {
+            'bergamota': ['🍋', 't', 'citrico'], 'limon': ['🍋', 't', 'citrico'], 'lima': ['🍋', 't', 'citrico'], 'naranja': ['🍊', 't', 'citrico'], 'mandarina': ['🍊', 't', 'citrico'], 'pomelo': ['🍊', 't', 'citrico'], 'toronja': ['🍊', 't', 'citrico'], 'neroli': ['🌼', 't', 'citrico'], 'petitgrain': ['🌿', 't', 'citrico'], 'yuzu': ['🍋', 't', 'citrico'], 'citricos': ['🍋', 't', 'citrico'],
+            'manzana': ['🍏', 't', 'frutal'], 'manzana verde': ['🍏', 't', 'frutal'], 'pera': ['🍐', 't', 'frutal'], 'durazno': ['🍑', 't', 'frutal'], 'melocoton': ['🍑', 't', 'frutal'], 'mango': ['🥭', 't', 'frutal'], 'pina': ['🍍', 't', 'frutal'], 'coco': ['🥥', 'h', 'gourmand'], 'fresa': ['🍓', 't', 'frutal'], 'frambuesa': ['🍓', 't', 'frutal'], 'cereza': ['🍒', 't', 'frutal'], 'mora': ['🫐', 't', 'frutal'], 'arandano': ['🫐', 't', 'frutal'], 'grosella': ['🫐', 't', 'frutal'], 'cassis': ['🫐', 't', 'frutal'], 'uva': ['🍇', 't', 'frutal'], 'ciruela': ['🫐', 'h', 'frutal'], 'granada': ['🍎', 't', 'frutal'], 'lichi': ['🍈', 't', 'frutal'], 'maracuya': ['🥭', 't', 'frutal'], 'guayaba': ['🥭', 't', 'frutal'], 'melon': ['🍈', 't', 'frutal'], 'sandia': ['🍉', 't', 'frutal'], 'higo': ['🍈', 'h', 'frutal'], 'frutas': ['🍓', 't', 'frutal'], 'frutos rojos': ['🍓', 't', 'frutal'],
+            'menta': ['🌿', 't', 'fresco'], 'hierbabuena': ['🌿', 't', 'fresco'], 'albahaca': ['🌿', 't', 'aromatico'], 'lavanda': ['💜', 'h', 'aromatico'], 'romero': ['🌿', 'h', 'aromatico'], 'salvia': ['🌿', 'h', 'aromatico'], 'geranio': ['🌸', 'h', 'floral'], 'te': ['🍵', 'h', 'fresco'], 'te verde': ['🍵', 'h', 'fresco'], 'marino': ['🌊', 't', 'fresco'], 'notas marinas': ['🌊', 't', 'fresco'], 'acuatico': ['🌊', 't', 'fresco'], 'ozono': ['💨', 't', 'fresco'], 'pepino': ['🥒', 't', 'fresco'], 'hojas verdes': ['🍃', 't', 'fresco'], 'bambu': ['🎋', 'h', 'fresco'],
+            'pimienta': ['🌶️', 't', 'especiado'], 'pimienta rosa': ['🌶️', 't', 'especiado'], 'pimienta negra': ['🌶️', 't', 'especiado'], 'canela': ['🟤', 'h', 'especiado'], 'cardamomo': ['🌰', 't', 'especiado'], 'jengibre': ['🫚', 't', 'especiado'], 'clavo': ['🌰', 'h', 'especiado'], 'nuez moscada': ['🌰', 'h', 'especiado'], 'azafran': ['🧡', 'h', 'especiado'], 'comino': ['🌰', 'h', 'especiado'], 'anis': ['⭐', 'h', 'especiado'],
+            'rosa': ['🌹', 'h', 'floral'], 'jazmin': ['🌼', 'h', 'floral'], 'gardenia': ['🤍', 'h', 'floral'], 'tuberosa': ['🤍', 'h', 'floral'], 'azahar': ['🌼', 'h', 'floral'], 'flor de naranjo': ['🌼', 'h', 'floral'], 'iris': ['💐', 'h', 'floral'], 'violeta': ['💜', 'h', 'floral'], 'peonia': ['🌸', 'h', 'floral'], 'magnolia': ['🌸', 'h', 'floral'], 'lirio': ['🌷', 'h', 'floral'], 'orquidea': ['🌺', 'h', 'floral'], 'ylang': ['🌼', 'h', 'floral'], 'ylang ylang': ['🌼', 'h', 'floral'], 'heliotropo': ['💜', 'h', 'floral'], 'flores blancas': ['🤍', 'h', 'floral'], 'floral': ['🌸', 'h', 'floral'], 'frangipani': ['🌺', 'h', 'floral'], 'loto': ['🪷', 'h', 'floral'], 'freesia': ['🌸', 'h', 'floral'], 'mimosa': ['🌼', 'h', 'floral'],
+            'vainilla': ['🍦', 'b', 'gourmand'], 'caramelo': ['🍬', 'b', 'gourmand'], 'chocolate': ['🍫', 'b', 'gourmand'], 'cacao': ['🍫', 'h', 'gourmand'], 'cafe': ['☕', 'h', 'gourmand'], 'miel': ['🍯', 'b', 'gourmand'], 'praline': ['🍬', 'b', 'gourmand'], 'algodon de azucar': ['🍭', 'h', 'gourmand'], 'azucar': ['🍭', 'h', 'gourmand'], 'almendra': ['🌰', 'h', 'gourmand'], 'avellana': ['🌰', 'h', 'gourmand'], 'tonka': ['🫘', 'b', 'gourmand'], 'haba tonka': ['🫘', 'b', 'gourmand'], 'leche': ['🥛', 'h', 'gourmand'], 'ron': ['🥃', 'h', 'gourmand'], 'licor': ['🥃', 'h', 'gourmand'], 'whisky': ['🥃', 'h', 'gourmand'], 'tabaco': ['🍂', 'b', 'amaderado'], 'dulce': ['🍬', 'h', 'gourmand'],
+            'sandalo': ['🪵', 'b', 'amaderado'], 'cedro': ['🌲', 'b', 'amaderado'], 'vetiver': ['🌾', 'b', 'amaderado'], 'pachuli': ['🍂', 'b', 'amaderado'], 'oud': ['🪵', 'b', 'oriental'], 'madera de oud': ['🪵', 'b', 'oriental'], 'maderas': ['🪵', 'b', 'amaderado'], 'notas amaderadas': ['🪵', 'b', 'amaderado'], 'abedul': ['🪵', 'b', 'amaderado'], 'guayaco': ['🪵', 'b', 'amaderado'], 'cachemira': ['🧣', 'b', 'amaderado'], 'cashmeran': ['🧣', 'b', 'amaderado'], 'musgo': ['🌿', 'b', 'amaderado'], 'musgo de roble': ['🌿', 'b', 'amaderado'], 'abeto': ['🌲', 'b', 'amaderado'],
+            'ambar': ['🟠', 'b', 'oriental'], 'ambroxan': ['🟠', 'b', 'oriental'], 'ambar gris': ['🟠', 'b', 'oriental'], 'almizcle': ['🤍', 'b', 'almizclado'], 'almizcle blanco': ['🤍', 'b', 'almizclado'], 'incienso': ['🕯️', 'b', 'oriental'], 'benjui': ['🟤', 'b', 'oriental'], 'labdano': ['🟤', 'b', 'oriental'], 'mirra': ['🟤', 'b', 'oriental'], 'cuero': ['👜', 'b', 'oriental'], 'resinas': ['🟤', 'b', 'oriental'], 'safran': ['🧡', 'h', 'especiado']
+        };
+        function noteKey(n) { return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ').trim(); }
+        function noteInfo(n) {
+            const k = noteKey(n);
+            if (NOTE_INFO[k]) return NOTE_INFO[k];
+            const hit = Object.keys(NOTE_INFO).sort((a, b) => b.length - a.length).find(x => k.includes(x));
+            return hit ? NOTE_INFO[hit] : ['✨', 'h', ''];
+        }
+        function splitNotes(txt) { return (Array.isArray(txt) ? txt : String(txt || '').split(',')).map(s => String(s).trim()).filter(Boolean); }
+        // Pirámide: la que pusiste a mano; si no, se arma sola con las notas (cada nota va a su capa típica)
+        function productPyramid(p) {
+            const py = p.pyramid || {};
+            const top = splitNotes(py.top), heart = splitNotes(py.heart), base = splitNotes(py.base);
+            if (top.length || heart.length || base.length) return { top, heart, base };
+            const notes = splitNotes(p.notes);
+            if (notes.length < 3) return null;
+            const out = { top: [], heart: [], base: [] };
+            notes.forEach(n => { const l = noteInfo(n)[1]; out[l === 't' ? 'top' : l === 'b' ? 'base' : 'heart'].push(n); });
+            ['top', 'heart', 'base'].forEach(k => { if (!out[k].length) { const from = ['heart', 'top', 'base'].find(x => out[x].length > 1); if (from) out[k].push(out[from].pop()); } });
+            return out;
+        }
+        const IDEAL_OPTS = { dia: ['☀️', 'Día'], noche: ['🌙', 'Noche'], citas: ['❤️', 'Citas'], oficina: ['💼', 'Oficina'], fiesta: ['🎉', 'Fiesta'], calor: ['🌡️', 'Clima cálido'], frio: ['❄️', 'Clima frío'], deporte: ['🏃', 'Deporte'], diario: ['✨', 'Uso diario'] };
+        function noteBubble(n) { const i = noteInfo(n); return `<div class="flex flex-col items-center w-16 text-center"><span class="w-12 h-12 rounded-full bg-white shadow-sm border border-gray-100 flex items-center justify-center text-2xl">${i[0]}</span><span class="mt-1 text-[11px] font-semibold text-gray-700 leading-tight">${esc(n)}</span></div>`; }
+        function pyramidHTML(p) {
+            const py = productPyramid(p); if (!py) return '';
+            const row = (t, list) => list.length ? `<div class="bg-gray-50 rounded-2xl p-3"><p class="text-[11px] font-black uppercase tracking-wider text-gray-500 mb-2">${t}</p><div class="flex flex-wrap gap-2">${list.map(noteBubble).join('')}</div></div>` : '';
+            return `<div class="bg-white border border-gray-100 rounded-3xl p-4 shadow-sm">
+                <p class="text-center"><span class="inline-block text-[11px] font-bold bg-luxury-gold-light text-luxury-gold-dark px-3 py-1 rounded-full">Notas olfativas</span></p>
+                <div class="space-y-2 mt-3">${row('Salida', py.top)}${row('Corazón', py.heart)}${row('Fondo', py.base)}</div>
+            </div>`;
+        }
+        function ringSVG(v) {
+            const r = 34, c = 2 * Math.PI * r, f = Math.max(0, Math.min(10, v)) / 10;
+            return `<svg viewBox="0 0 84 84" class="w-24 h-24 mx-auto"><circle cx="42" cy="42" r="${r}" fill="none" stroke="#ece7dc" stroke-width="7"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="#b89228" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 42 42)"/><text x="42" y="49" text-anchor="middle" font-size="22" font-weight="900" fill="currentColor">${v}<tspan font-size="11" font-weight="600">/10</tspan></text></svg>`;
+        }
+        function perfHTML(p) {
+            const pf = p.perf || {};
+            const inten = Number(pf.intensity) || 0, dur = Number(pf.duration) || 0, sil = Number(pf.sillage) || 0;
+            const ideal = (Array.isArray(pf.ideal) ? pf.ideal : []).filter(k => IDEAL_OPTS[k]);
+            if (!inten && !dur && !sil && !ideal.length) return '';
+            const lv = ['Suave', 'Media', 'Intensa'];
+            return `<div class="bg-white border border-gray-100 rounded-3xl p-4 shadow-sm space-y-2">
+                <p class="text-center"><span class="inline-block text-[11px] font-bold bg-luxury-gold-light text-luxury-gold-dark px-3 py-1 rounded-full">Rendimiento</span></p>
+                ${inten ? `<div class="bg-gray-50 rounded-2xl p-3"><p class="text-xs font-black text-gray-800 mb-3">Intensidad</p>
+                    <div class="relative mx-2"><div class="h-0.5 bg-gray-200 absolute left-0 right-0 top-2"></div><div class="relative flex justify-between">${lv.map((t, i) => `<span class="w-4 h-4 rounded-full border-2 ${i + 1 === inten ? 'border-luxury-gold-dark bg-luxury-gold' : 'border-gray-300 bg-white'}"></span>`).join('')}</div></div>
+                    <div class="flex justify-between mt-1.5 text-[11px]">${lv.map((t, i) => `<span class="${i + 1 === inten ? 'font-black text-luxury-gold-dark' : 'text-gray-500'}">${t}</span>`).join('')}</div></div>` : ''}
+                ${dur || sil ? `<div class="grid grid-cols-2 gap-2">${dur ? `<div class="bg-gray-50 rounded-2xl p-3 text-gray-900"><p class="text-xs font-black text-gray-800">Duración</p>${ringSVG(dur)}</div>` : ''}${sil ? `<div class="bg-gray-50 rounded-2xl p-3 text-gray-900"><p class="text-xs font-black text-gray-800">Estela</p>${ringSVG(sil)}</div>` : ''}</div>` : ''}
+                ${ideal.length ? `<div class="bg-gray-50 rounded-2xl p-3"><p class="text-xs font-black text-gray-800 mb-2">Ideal para</p><div class="flex flex-wrap justify-around gap-2">${ideal.map(k => `<div class="flex flex-col items-center w-16"><span class="w-11 h-11 rounded-full bg-white shadow-sm flex items-center justify-center text-xl">${IDEAL_OPTS[k][0]}</span><span class="mt-1 text-[11px] font-semibold text-gray-700 text-center leading-tight">${IDEAL_OPTS[k][1]}</span></div>`).join('')}</div></div>` : ''}
+            </div>`;
+        }
+        // Imagen fija del decant: frasquito con el logo de Fragatta, el nombre y los ml (pequeño, mediano o grande)
+        function decantImageURL(p, o) {
+            const size = o.size || 'M', ml = o.ml || (String(o.label).match(/(\d+)\s*ml/i) || [])[1] || '';
+            // Frasco de vidrio delgado con atomizador negro (como los decants reales): más alto según el tamaño
+            const bodyH = { S: 200, M: 270, L: 360 }[size] || 270, W = 74;
+            const capH = 92, collarH = 34, neckH = 14;
+            const total = capH + collarH + neckH + bodyH;
+            const x = 300 - W / 2, y = Math.round(300 - total / 2) + 10;
+            const cy = y, coy = y + capH, ny = coy + collarH, by = ny + neckH;
+            const words = String(p.title || '').split(/\s+/).filter(Boolean); const lines = []; let cur = '';
+            const maxC = 10;
+            words.forEach(w => { if ((cur + ' ' + w).trim().length > maxC && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); if (cur) lines.push(cur);
+            for (let i = 0; i < lines.length; i++) if (lines[i].length > maxC + 1) lines[i] = lines[i].slice(0, maxC) + '…';
+            const L = lines.slice(0, 3); if (lines.length > 3) L[2] = L[2].slice(0, maxC - 1) + '…';
+            const labelW = W - 10, labelH = 66 + L.length * 13 + 28;
+            const ly = by + Math.max(18, Math.round(bodyH * 0.12));
+            const xe = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+                <defs>
+                    <radialGradient id="bg" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f1f1"/></radialGradient>
+                    <linearGradient id="cap" x1="0" x2="1"><stop offset="0" stop-color="#050505"/><stop offset=".22" stop-color="#3a3a3a"/><stop offset=".38" stop-color="#151515"/><stop offset=".75" stop-color="#0a0a0a"/><stop offset="1" stop-color="#262626"/></linearGradient>
+                    <linearGradient id="capTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2b2b"/><stop offset="1" stop-color="#0b0b0b"/></linearGradient>
+                    <linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#d9dde0" stop-opacity=".9"/><stop offset=".08" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".2" stop-color="#f6f8f9" stop-opacity=".25"/><stop offset=".8" stop-color="#eef1f3" stop-opacity=".25"/><stop offset=".93" stop-color="#ffffff" stop-opacity=".6"/><stop offset="1" stop-color="#c9ced2" stop-opacity=".9"/></linearGradient>
+                    <linearGradient id="liq" x1="0" x2="1"><stop offset="0" stop-color="#e8ecef" stop-opacity=".55"/><stop offset=".5" stop-color="#fbfcfd" stop-opacity=".25"/><stop offset="1" stop-color="#dfe4e8" stop-opacity=".55"/></linearGradient>
+                    <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#b7bcc0"/><stop offset=".35" stop-color="#f4f6f7"/><stop offset=".7" stop-color="#c3c8cc"/><stop offset="1" stop-color="#9ea4a9"/></linearGradient>
+                    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+                </defs>
+                <rect width="600" height="600" fill="url(#bg)"/>
+                <ellipse cx="300" cy="${by + bodyH + 6}" rx="${W * 0.75}" ry="9" fill="#000" opacity=".16" filter="url(#soft)"/>
+                <!-- cuerpo de vidrio -->
+                <rect x="${x}" y="${by}" width="${W}" height="${bodyH}" rx="10" fill="url(#glass)" stroke="#c8cdd1" stroke-width="1.5"/>
+                <rect x="${x + 5}" y="${by + bodyH * 0.06}" width="${W - 10}" height="${bodyH * 0.92}" rx="7" fill="url(#liq)"/>
+                <line x1="300" y1="${by - 2}" x2="300" y2="${by + bodyH - 10}" stroke="#c4cacf" stroke-width="2.2" opacity=".8"/>
+                <rect x="${x + 3}" y="${by + bodyH - 14}" width="${W - 6}" height="11" rx="5" fill="#e3e7ea" opacity=".8"/>
+                <!-- etiqueta -->
+                <rect x="${x + 5}" y="${ly}" width="${labelW}" height="${labelH}" fill="#ffffff"/>
+                <g transform="translate(300 ${ly + 17})"><circle r="8" fill="none" stroke="#111315" stroke-width="1.2"/><path d="M0 -5 C 3 -1, 3 2, 0 5 C -3 2, -3 -1, 0 -5 Z" fill="none" stroke="#111315" stroke-width="1.1"/></g>
+                <text x="300" y="${ly + 40}" text-anchor="middle" font-family="Didot, 'Bodoni MT', Georgia, serif" font-size="13" fill="#111315" letter-spacing=".5">Fragatta</text>
+                <text x="300" y="${ly + 49}" text-anchor="middle" font-family="Arial, sans-serif" font-size="4.8" letter-spacing="1.6" fill="#555">PARFUMS</text>
+                ${L.map((t, i) => `<text x="300" y="${ly + 66 + i * 13}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#111315">${xe(t)}</text>`).join('')}
+                <text x="300" y="${ly + 66 + L.length * 13 + 16}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="800" fill="#111315">${xe(ml)} ml</text>
+                <!-- brillos del vidrio por encima de la etiqueta -->
+                <rect x="${x + 8}" y="${by + 6}" width="4" height="${bodyH - 20}" rx="2" fill="#ffffff" opacity=".75"/>
+                <rect x="${x + W - 12}" y="${by + 10}" width="2.5" height="${bodyH - 28}" rx="1.2" fill="#ffffff" opacity=".55"/>
+                <!-- cuello metálico -->
+                <rect x="${x + 6}" y="${ny}" width="${W - 12}" height="${neckH + 2}" fill="url(#metal)"/>
+                <!-- collar negro con estrías -->
+                <rect x="${x - 1}" y="${coy}" width="${W + 2}" height="${collarH}" rx="3" fill="url(#cap)"/>
+                ${Array.from({ length: 13 }, (_, i) => `<rect x="${x + 2 + i * ((W - 4) / 13)}" y="${coy + 3}" width="2" height="${collarH - 6}" fill="#000" opacity=".55"/>`).join('')}
+                ${Array.from({ length: 13 }, (_, i) => `<rect x="${x + 4 + i * ((W - 4) / 13)}" y="${coy + 3}" width="1" height="${collarH - 6}" fill="#4a4a4a" opacity=".6"/>`).join('')}
+                <!-- tapa negra brillante -->
+                <rect x="${x + 2}" y="${cy}" width="${W - 4}" height="${capH}" rx="9" fill="url(#cap)"/>
+                <rect x="${x + 2}" y="${cy}" width="${W - 4}" height="12" rx="6" fill="url(#capTop)"/>
+                <rect x="${x + 12}" y="${cy + 10}" width="6" height="${capH - 18}" rx="3" fill="#ffffff" opacity=".18"/>
+                <text x="300" y="590" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" letter-spacing="3" fill="#a59a7d">DECANT ${({ S: 'PEQUEÑO', M: 'MEDIANO', L: 'GRANDE' })[size] || ''} · ${xe(ml)} ML</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+        function decantYieldHTML(o) {
+            const ml = Number(o.ml) || Number((String(o.label).match(/(\d+)\s*ml/i) || [])[1]) || 0; if (!ml) return '';
+            const sprays = Math.round(ml * 10), days = Math.round(sprays / 3.5);
+            const t = days >= 14 ? `unas ${Math.round(days / 7)} semanas` : `unos ${days} días`;
+            return `<div class="bg-luxury-gold-light border border-luxury-gold/40 rounded-2xl px-4 py-3 text-sm text-gray-800">🧪 Un decant de <b>${ml} ml</b> rinde ≈ <b>${sprays} sprays</b>: te alcanza para <b>${t}</b> usándolo a diario.</div>`;
+        }
+        // Confianza, medios de pago y cómo funciona
+        const PAY_BADGES = [['Contra entrega', '#0f7a3b', '#e8f6ee'], ['Nequi', '#3d0a6b', '#f3ecfb'], ['PSE', '#0b4f8a', '#e9f2fb'], ['Bancolombia', '#111315', '#fdf6d9'], ['Daviplata', '#c8102e', '#fdecee'], ['VISA', '#1a1f71', '#eef0fb'], ['Mastercard', '#eb001b', '#fff1e6'], ['AMEX', '#1f72cd', '#e8f2fd']];
+        function trustPayHTML() {
+            return `<div class="grid grid-cols-2 gap-2">
+                    <div class="flex items-center gap-2 bg-gray-50 rounded-2xl px-3 py-2.5"><span class="text-xl">🚚</span><span class="text-[12px] leading-tight"><b class="block text-gray-900">Envío a toda</b><span class="text-gray-500">Colombia</span></span></div>
+                    <div class="flex items-center gap-2 bg-gray-50 rounded-2xl px-3 py-2.5"><span class="text-xl">🔒</span><span class="text-[12px] leading-tight"><b class="block text-gray-900">Pago seguro</b><span class="text-gray-500">en línea con Wompi</span></span></div>
+                </div>
+                <div class="text-center space-y-2">
+                    <p class="text-xs font-bold text-gray-700"><i class="fas fa-lock text-luxury-gold-dark mr-1"></i> Paga como prefieras</p>
+                    <div class="flex flex-wrap items-center justify-center gap-1.5">${PAY_BADGES.map(([t, c, bg]) => `<span class="text-[11px] font-black rounded-lg px-2 py-1 border" style="color:${c};background:${bg};border-color:${c}33">${t}</span>`).join('')}</div>
+                </div>`;
+        }
+        function howItWorksHTML() {
+            const st = [['🛍️', '1. Pides', 'Eliges tu perfume o decant'], ['💬', '2. Confirmamos', 'Por WhatsApp y eliges cómo pagar'], ['📦', '3. Recibes', 'En la puerta de tu casa']];
+            return `<div class="pt-2"><p class="font-cinzel font-bold text-lg text-gray-900 mb-3">Cómo funciona</p>
+                <div class="grid grid-cols-3 gap-2 text-center">${st.map(([i, t, s]) => `<div><span class="w-12 h-12 mx-auto rounded-2xl bg-gray-50 flex items-center justify-center text-2xl">${i}</span><p class="mt-1.5 text-[13px] font-black text-gray-900">${t}</p><p class="text-[11px] text-gray-500 leading-tight">${s}</p></div>`).join('')}</div></div>`;
+        }
+        // ----- Editor (candado): pirámide y rendimiento, con botón "Sugerir" que lo arma con las notas -----
+        function fillPerfFields(p) {
+            const py = (p && p.pyramid) || {}, pf = (p && p.perf) || {};
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            set('prod-top', splitNotes(py.top).join(', ')); set('prod-heart', splitNotes(py.heart).join(', ')); set('prod-base', splitNotes(py.base).join(', '));
+            set('prod-intensity', pf.intensity || ''); set('prod-duration', pf.duration || ''); set('prod-sillage', pf.sillage || '');
+            document.querySelectorAll('.prod-ideal').forEach(c => c.checked = (pf.ideal || []).includes(c.value));
+        }
+        function readPerfFields() {
+            const g = id => document.getElementById(id)?.value || '';
+            const pyramid = { top: splitNotes(g('prod-top')), heart: splitNotes(g('prod-heart')), base: splitNotes(g('prod-base')) };
+            const perf = { intensity: Number(g('prod-intensity')) || 0, duration: Math.max(0, Math.min(10, Number(g('prod-duration')) || 0)), sillage: Math.max(0, Math.min(10, Number(g('prod-sillage')) || 0)), ideal: [...document.querySelectorAll('.prod-ideal:checked')].map(c => c.value) };
+            return { pyramid: (pyramid.top.length || pyramid.heart.length || pyramid.base.length) ? pyramid : null, perf: (perf.intensity || perf.duration || perf.sillage || perf.ideal.length) ? perf : null };
+        }
+        function suggestPerf() {
+            const notes = splitNotes(document.getElementById('prod-notes')?.value);
+            const all = notes.concat(splitNotes(document.getElementById('prod-top')?.value), splitNotes(document.getElementById('prod-heart')?.value), splitNotes(document.getElementById('prod-base')?.value));
+            if (!all.length) return alert('Primero escribe las notas del perfume (separadas por coma). Con ellas armo la pirámide y el rendimiento.');
+            if (!document.getElementById('prod-top').value && !document.getElementById('prod-heart').value && !document.getElementById('prod-base').value) {
+                const py = productPyramid({ notes: notes.join(',') }) || { top: notes.slice(0, 1), heart: notes.slice(1, 2), base: notes.slice(2) };
+                document.getElementById('prod-top').value = py.top.join(', '); document.getElementById('prod-heart').value = py.heart.join(', '); document.getElementById('prod-base').value = py.base.join(', ');
+            }
+            const fam = {}; all.forEach(n => { const f = noteInfo(n)[2]; if (f) fam[f] = (fam[f] || 0) + 1; });
+            const heavy = (fam.oriental || 0) + (fam.gourmand || 0) + (fam.especiado || 0) + (fam.amaderado || 0) * 0.5;
+            const fresh = (fam.citrico || 0) + (fam.fresco || 0) + (fam.aromatico || 0) * 0.5;
+            const conc = String(document.getElementById('prod-concentration')?.value || '').toLowerCase();
+            let dur = /extrait|parfum$|elixir|absolu/.test(conc) ? 8 : /edp|eau de parfum/.test(conc) ? 7 : /edt|toilette/.test(conc) ? 5 : /colonia|cologne|edc|body|splash|mist/.test(conc) ? 3 : 6;
+            if (heavy > fresh) dur = Math.min(10, dur + 1); else if (fresh > heavy + 1) dur = Math.max(2, dur - 1);
+            const inten = heavy >= fresh + 2 ? 3 : fresh >= heavy + 2 ? 1 : 2;
+            const sil = Math.max(2, Math.min(10, dur - 1 + (inten === 3 ? 1 : inten === 1 ? -1 : 0)));
+            const ideal = new Set();
+            if (fresh >= heavy) { ideal.add('dia'); ideal.add('calor'); if (fam.citrico || fam.aromatico) ideal.add('oficina'); if (fam.fresco) ideal.add('deporte'); }
+            if (heavy > fresh) { ideal.add('noche'); ideal.add('frio'); }
+            if (fam.gourmand || fam.floral || fam.frutal) ideal.add('citas');
+            if ((fam.frutal || 0) + (fam.gourmand || 0) >= 2 && inten >= 2) ideal.add('fiesta');
+            if (inten === 1) ideal.add('diario');
+            document.getElementById('prod-intensity').value = inten; document.getElementById('prod-duration').value = dur; document.getElementById('prod-sillage').value = sil;
+            document.querySelectorAll('.prod-ideal').forEach(c => c.checked = ideal.has(c.value));
+            showToast('✨ Listo: revisa y ajusta lo que quieras antes de guardar');
+        }
+
+
+        // ===================== HISTORIAS DE INSTAGRAM / TIKTOK =====================
+        // Eliges 2 a 6 perfumes → se arma una imagen 1080×1920 lista para la historia, más un enlace
+        // (?coleccion=…) que abre la tienda con solo esos perfumes (para el sticker de "Enlace").
+        let storyPick = [], storyQ = '', storyShowPrice = true, storyTitles = {};
+        const MOOD_TITLES = { gourmand: ['Cálido y goloso.', 'Dulce y envolvente.'], frutal: ['Dulce, alegre y coqueta.', 'Jugoso y alegre.'], citrico: ['Fresco y luminoso.', 'Limpio y radiante.'], fresco: ['Fresco y elegante.', 'Limpio y fresco.'], floral: ['Delicada y femenina.', 'Floral y elegante.'], oriental: ['Intenso y elegante.', 'Misterioso y seductor.'], amaderado: ['Elegante y seductor.', 'Profundo y elegante.'], especiado: ['Cálido y especiado.', 'Atrevido y cálido.'], aromatico: ['Fresco y elegante.', 'Clásico y limpio.'], almizclado: ['Suave y sensual.', 'Limpio y sensual.'] };
+        function storyMood(p) {
+            if (storyTitles[p.id]) return storyTitles[p.id];
+            const notes = [...splitNotes(p.notes), ...((productPyramid(p) || {}).heart || [])];
+            const fam = {}; notes.forEach((n, i) => { const f = noteInfo(n)[2]; if (f) fam[f] = (fam[f] || 0) + (notes.length - i); });
+            const top = Object.keys(fam).sort((a, b) => fam[b] - fam[a])[0];
+            const opts = MOOD_TITLES[top] || ['Elegante y único.'];
+            return opts[String(p.id).length % opts.length];
+        }
+        function storyTags(p) {
+            const g = /mujer/i.test(p.gender) ? 'PARA ELLA' : /hombre/i.test(p.gender) ? 'PARA ÉL' : 'PARA TODOS';
+            const ideal = (p.perf && p.perf.ideal) || [];
+            const t = ideal.includes('noche') && !ideal.includes('dia') ? 'DE NOCHE' : ideal.includes('dia') ? 'DE DÍA' : '';
+            return [g, t].filter(Boolean);
+        }
+        function openStoryMaker() {
+            let m = document.getElementById('story-maker');
+            if (!m) { m = document.createElement('div'); m.id = 'story-maker'; m.className = 'fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-3'; m.onclick = e => { if (e.target === m) m.remove(); }; document.body.appendChild(m); }
+            renderStoryMaker();
+        }
+        function renderStoryMaker() {
+            const m = document.getElementById('story-maker'); if (!m) return;
+            const q = storyQ.toLowerCase();
+            const list = products.filter(p => p.isActive && (!q || (p.brand + ' ' + p.title).toLowerCase().includes(q))).slice(0, 80);
+            const url = storyLink();
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-lg max-h-[92vh] flex flex-col p-5 space-y-3 text-sm">
+                <div class="flex justify-between items-start"><div><h3 class="font-cinzel font-bold text-lg">📲 Historia para Instagram</h3><p class="text-xs text-gray-500">Elige de 2 a 6 perfumes. Se arma la imagen y un enlace que abre la tienda solo con ellos.</p></div><button onclick="document.getElementById('story-maker').remove()" class="text-gray-400 text-xl">✕</button></div>
+                <input value="${esc(storyQ)}" oninput="storyQ=this.value; clearTimeout(window.__sq); window.__sq=setTimeout(() => { renderStoryMaker(); const i=document.querySelector('#story-maker input'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); }, 250)" placeholder="Buscar perfume…" class="w-full border rounded-xl px-3 py-2">
+                <div class="flex-1 overflow-y-auto space-y-1 min-h-[140px]">${list.map(p => { const on = storyPick.includes(p.id); return `<div class="flex items-center gap-2 border ${on ? 'border-luxury-gold bg-luxury-gold-light' : 'border-gray-100'} rounded-xl px-2 py-1.5">
+                    <button onclick="toggleStoryPick('${String(p.id).replace(/'/g, "\\'")}')" class="flex items-center gap-2 flex-1 min-w-0 text-left"><img src="${esc(p.image)}" class="w-10 h-10 rounded-lg object-cover bg-gray-50"><span class="min-w-0"><b class="block truncate text-[13px]">${esc(p.title)}</b><span class="text-[11px] text-gray-500">${esc(p.brand)} · ${formatPrice(p.price)}</span></span></button>
+                    ${on ? `<input value="${esc(storyMood(p))}" onchange="storyTitles['${String(p.id).replace(/'/g, "\\'")}']=this.value" class="w-36 border rounded-lg px-2 py-1 text-[11px]" title="Frase de la tarjeta">` : ''}
+                    <span class="w-6 h-6 rounded-full border-2 ${on ? 'bg-luxury-dark border-luxury-dark text-white' : 'border-gray-300'} flex items-center justify-center text-xs">${on ? storyPick.indexOf(p.id) + 1 : ''}</span></div>`; }).join('')}</div>
+                <label class="flex items-center gap-2 text-xs font-bold text-gray-600"><input type="checkbox" ${storyShowPrice ? 'checked' : ''} onchange="storyShowPrice=this.checked"> Mostrar precios</label>
+                ${storyPick.length ? `<div class="bg-gray-50 rounded-xl p-2 text-[11px] break-all"><b>Enlace para el sticker:</b> ${esc(url)}</div>` : ''}
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="copyStoryLink()" ${storyPick.length ? '' : 'disabled'} class="border-2 border-luxury-gold rounded-full py-2.5 font-bold text-xs disabled:opacity-40">🔗 Copiar enlace</button>
+                    <button onclick="makeStoryImage()" ${storyPick.length >= 1 ? '' : 'disabled'} class="bg-luxury-dark text-white rounded-full py-2.5 font-bold text-xs disabled:opacity-40">🖼️ Crear imagen (${storyPick.length})</button>
+                </div>
+                <p class="text-[10px] text-gray-500">En Instagram: sube la imagen a tu historia → toca el ícono de stickers → <b>Enlace</b> → pega el enlace → escribe "Comprar".</p>
+            </div>`;
+        }
+        function toggleStoryPick(id) {
+            if (storyPick.includes(id)) storyPick = storyPick.filter(x => x !== id);
+            else { if (storyPick.length >= 6) return showToast('Máximo 6 perfumes por historia'); storyPick.push(id); }
+            renderStoryMaker();
+        }
+        function storyLink() { return location.origin + location.pathname + '?coleccion=' + storyPick.map(encodeURIComponent).join(','); }
+        async function copyStoryLink() { const u = storyLink(); try { await navigator.clipboard.writeText(u); showToast('Enlace copiado'); } catch (e) { prompt('Copia el enlace:', u); } }
+        function storyImgSrc(p) {
+            const raw = String(p.image || '');
+            if (raw.startsWith('data:')) return raw;
+            const w = String(storeSettings.enviaUrl || '').replace(/\/+$/, '');
+            return w ? `${w}/foto/${encodeURIComponent(p.id)}.jpg` : raw;
+        }
+        function loadImgCors(src) { return new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
+        async function makeStoryImage() {
+            const items = storyPick.map(id => products.find(p => p.id === id)).filter(Boolean);
+            if (!items.length) return;
+            showToast('Creando la imagen…');
+            const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+            const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#16181b'); bg.addColorStop(1, '#0b0c0e'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+            const serif = 'Georgia, "Times New Roman", serif', sans = '-apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+            g.fillStyle = '#d4af37'; g.textAlign = 'center'; g.font = `700 54px ${serif}`; g.fillText('FRAGATTA PARFUMS', W / 2, 150);
+            g.fillStyle = '#bfb39a'; g.font = `500 30px ${sans}`; g.fillText('Encuentra tu aroma ✨', W / 2, 200);
+            const cols = items.length === 1 ? 1 : 2, rows = Math.ceil(items.length / cols);
+            const gap = 28, top = 260, bottomSpace = 260, cw = (W - 70 * 2 - gap * (cols - 1)) / cols, ch = Math.min(560, (H - top - bottomSpace - gap * (rows - 1)) / rows);
+            const imgs = await Promise.all(items.map(p => loadImgCors(storyImgSrc(p))));
+            items.forEach((p, i) => {
+                const col = i % cols, row = Math.floor(i / cols); const lone = cols === 2 && items.length % 2 === 1 && i === items.length - 1; const x = lone ? (W - cw) / 2 : 70 + col * (cw + gap), y = top + (H - top - bottomSpace - (rows * ch + (rows - 1) * gap)) / 2 + row * (ch + gap);
+                g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 24; g.fillStyle = '#fbfaf7'; roundRect(g, x, y, cw, ch, 34); g.fill(); g.restore();
+                g.textAlign = 'left';
+                // etiquetas
+                let tx = x + 26; g.font = `800 19px ${sans}`;
+                storyTags(p).forEach((t, k) => { const tw = g.measureText(t).width + 24; g.fillStyle = k === 0 ? '#b89228' : '#ece6d6'; roundRect(g, tx, y + 24, tw, 34, 17); g.fill(); g.fillStyle = k === 0 ? '#fff' : '#5b5340'; g.fillText(t, tx + 12, y + 48); tx += tw + 8; });
+                g.fillStyle = '#b89228'; g.font = `italic 600 22px ${serif}`; g.textAlign = 'right'; g.fillText('Fragatta', x + cw - 26, y + 48); g.textAlign = 'left';
+                // frase
+                g.fillStyle = '#111315'; g.font = `800 ${cols === 1 ? 52 : 38}px ${sans}`;
+                const title = storyMood(p); let line = '', ly = y + 108; const lines = [];
+                title.split(' ').forEach(w => { if (g.measureText(line + w).width > cw - 52 && line) { lines.push(line.trim()); line = ''; } line += w + ' '; }); lines.push(line.trim());
+                lines.slice(0, 2).forEach((t, k) => g.fillText(t, x + 26, ly + k * (cols === 1 ? 58 : 44)));
+                // foto
+                const imgTop = y + 108 + Math.min(2, lines.length) * (cols === 1 ? 58 : 44) - 20, imgH = ch - (imgTop - y) - 110;
+                const circR = Math.min(cw * 0.36, imgH * 0.5);
+                g.fillStyle = '#f1ebdd'; g.beginPath(); g.arc(x + cw * 0.62, imgTop + imgH / 2, circR, 0, Math.PI * 2); g.fill();
+                const im = imgs[i];
+                if (im) { const s = Math.min((cw - 60) / im.width, imgH / im.height); const iw = im.width * s, ih = im.height * s; try { g.drawImage(im, x + cw * 0.62 - iw / 2, imgTop + (imgH - ih) / 2, iw, ih); } catch (e) {} }
+                else { g.font = `${Math.round(circR)}px ${sans}`; g.textAlign = 'center'; g.fillText('🧴', x + cw * 0.62, imgTop + imgH / 2 + circR / 3); g.textAlign = 'left'; }
+                // pie
+                g.strokeStyle = '#e6dfcf'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 26, y + ch - 96); g.lineTo(x + cw - 26, y + ch - 96); g.stroke();
+                g.fillStyle = '#111315'; g.font = `700 ${cols === 1 ? 30 : 21}px ${sans}`;
+                let name = `${p.brand && p.brand !== 'LUXURY' ? p.brand + ' ' : ''}${p.title}`; while (g.measureText(name).width > cw - (storyShowPrice ? 210 : 60) && name.length > 6) name = name.slice(0, -2); if (name !== `${p.brand && p.brand !== 'LUXURY' ? p.brand + ' ' : ''}${p.title}`) name += '…';
+                g.fillText(name, x + 26, y + ch - 58);
+                if (storyShowPrice) { g.textAlign = 'right'; g.font = `900 ${cols === 1 ? 36 : 26}px ${sans}`; g.fillText(formatPrice(p.price), x + cw - 26, y + ch - 56); g.textAlign = 'left'; }
+                const bw = 170, bx = x + cw - 26 - bw, by = y + ch - 44; g.fillStyle = '#b89228'; roundRect(g, bx, by, bw, 32, 16); g.fill(); g.fillStyle = '#fff'; g.font = `800 18px ${sans}`; g.textAlign = 'center'; g.fillText('Pídelo hoy →', bx + bw / 2, by + 22); g.textAlign = 'left';
+            });
+            g.fillStyle = '#d4af37'; g.textAlign = 'center'; g.font = `700 34px ${sans}`; g.fillText('👇 Toca el enlace y compra', W / 2, H - 150);
+            g.fillStyle = '#8f877a'; g.font = `500 24px ${sans}`; g.fillText('Envíos a toda Colombia · Pago contraentrega', W / 2, H - 105);
+            let blob = null; try { blob = await new Promise(r => c.toBlob(r, 'image/png')); } catch (e) { blob = null; }
+            if (!blob) return alert('Algunas fotos no dejaron crear la imagen. Revisa que el enlace del cotizador (Cloudflare) esté configurado en Ajustes; así las fotos se cargan bien.');
+            const file = new File([blob], 'historia-fragatta.png', { type: 'image/png' });
+            try { await navigator.clipboard.writeText(storyLink()); } catch (e) {}
+            if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); showToast('El enlace también quedó copiado'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'historia-fragatta.png'; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            showToast('Imagen descargada · el enlace quedó copiado');
+        }
+        function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+        // Enlace de colección: ?coleccion=id1,id2 → la tienda muestra solo esos perfumes
+        let currentCollection = null;
+        function applyCollectionFromUrl() {
+            if (applyCollectionFromUrl.done || !products.length) return;
+            const c = new URLSearchParams(location.search).get('coleccion'); if (!c) return;
+            applyCollectionFromUrl.done = true;
+            currentCollection = c.split(',').map(decodeURIComponent).filter(Boolean);
+            renderProducts();
+            setTimeout(() => document.getElementById('brand-banner')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+        }
+        function clearCollection() {
+            currentCollection = null;
+            try { const u = new URL(location.href); u.searchParams.delete('coleccion'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
+            renderProducts();
+        }
+
         function renderDetail(id, keepState) {
             const p0 = products.find(prod => prod.id === id);
             if (!p0) return;
@@ -3219,8 +3578,8 @@
             if (!keepState || detailVariant >= sizeOptions.length) detailVariant = keepState ? Math.min(detailVariant, sizeOptions.length - 1) : 0;
             const opt = sizeOptions[detailVariant] || sizeOptions[0];
             const p = { ...p0, price: opt.price, oldPrice: opt.oldPrice || null };
-            const images = getImages(p);
-            if (!keepState) { detailImgIndex = 0; }
+            const images = opt.decant ? [decantImageURL(p0, opt)] : getImages(p);
+            if (!keepState || opt.decant) { detailImgIndex = 0; }
             if (detailImgIndex >= images.length) detailImgIndex = 0;
             const pct = discountPct(p);
             const savings = p.oldPrice && p.oldPrice > p.price ? p.oldPrice - p.price : 0;
@@ -3288,9 +3647,14 @@
                             </div>
                         </div>` : ''}
 
+                        ${opt.decant ? decantYieldHTML(opt) : ''}
+
                         ${p.similarTo ? `<div class="flex items-center gap-2 bg-luxury-gold-light border border-luxury-gold/50 rounded-xl px-3 py-2.5 text-sm"><i class="fas fa-wand-magic-sparkles text-luxury-gold-dark"></i><span><strong>Huele similar a:</strong> ${esc(p.similarTo)}</span></div>` : ''}
 
-                        ${accords ? `
+                        ${pyramidHTML(p0)}
+                        ${perfHTML(p0)}
+
+                        ${accords && !productPyramid(p0) ? `
                         <div class="bg-gray-50 border border-gray-100 rounded-2xl p-4">
                             <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2.5">Acordes principales</p>
                             <div class="space-y-1.5">${accords}</div>
@@ -3320,23 +3684,15 @@
                             </button>
                         </div>
 
-                        <div class="text-center space-y-1.5">
-                            <p class="text-[11px] font-bold text-gray-500"><i class="fas fa-lock text-luxury-gold-dark mr-1"></i> Pagos en línea seguros con Wompi</p>
-                            <div class="flex flex-wrap items-center justify-center gap-2">
-                                <span class="text-[11px] font-black text-gray-700 border border-gray-300 rounded-lg px-2 py-1">PSE</span>
-                                <span class="text-[11px] font-black text-gray-700 border border-gray-300 rounded-lg px-2 py-1">Nequi</span>
-                                <span class="text-[11px] font-black text-gray-700 border border-gray-300 rounded-lg px-2 py-1">Botón Bancolombia</span>
-                                <span class="text-[11px] font-black text-gray-700 border border-gray-300 rounded-lg px-2 py-1">Contraentrega</span>
-                            </div>
-                        </div>
-                        <p class="text-center text-[11px] text-gray-500 font-semibold"><i class="fas fa-shield-alt text-luxury-gold-dark mr-1"></i> ${esc(storeSettings.trustText)}</p>
+                        ${trustPayHTML()}
+                        ${howItWorksHTML()}
 
                         <div class="divide-y divide-gray-100 border-y border-gray-100">
                             <details class="detail-accordion py-1" open>
                                 <summary class="flex items-center justify-between py-3 font-bold text-gray-900"><span>Descripción</span><span class="acc-icon w-8 h-8 rounded-lg bg-luxury-dark text-luxury-gold flex items-center justify-center"><i class="fas fa-plus"></i></span></summary>
                                 <div class="pb-4 text-sm text-gray-600 leading-relaxed">${escMultiline(p.description || 'Fragancia exclusiva de alta calidad.')}</div>
                             </details>
-                            ${notes.length ? `
+                            ${notes.length && !productPyramid(p0) ? `
                             <details class="detail-accordion py-1">
                                 <summary class="flex items-center justify-between py-3 font-bold text-gray-900"><span>Notas olfativas</span><span class="acc-icon w-8 h-8 rounded-lg bg-luxury-dark text-luxury-gold flex items-center justify-center"><i class="fas fa-plus"></i></span></summary>
                                 <div class="pb-4 flex flex-wrap gap-1.5">${notes.map(n => `<span class="text-[11px] text-gray-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-100"><i class="fas fa-leaf text-amber-500 mr-1"></i>${esc(n)}</span>`).join('')}</div>
@@ -3475,27 +3831,29 @@
 
         // ===================== ENVÍO GRATIS =====================
         // Envío gratis: con 1 perfume el envío se cobra; llevando 2 o más (configurable) sale GRATIS
-        function cartUnits() { return cart.reduce((a, i) => a + (Number(i.quantity) || 0), 0); }
+        // Para el envío gratis solo cuentan los FRASCOS COMPLETOS (los decants y los kits de decants no cuentan)
+        function isDecantCartItem(i) { return /::DECANT/i.test(String(i.id || '')) || /\(DECANT/i.test(String(i.title || '')) || Array.isArray(i.kitItems); }
+        function fullBottleUnits() { return cart.filter(i => !isDecantCartItem(i)).reduce((a, i) => a + (Number(i.quantity) || 0), 0); }
         function freeShipItems() { return Math.max(0, parseInt(storeSettings.freeShippingMinItems) || 0); }
         function isFreeShipping(subtotal) {
             const min = Number(storeSettings.freeShippingMin) || 0;
             const items = freeShipItems();
-            return (min > 0 && subtotal >= min) || (items > 0 && cartUnits() >= items);
+            return (min > 0 && subtotal >= min) || (items > 0 && fullBottleUnits() >= items);
         }
-        function freeShipPromoText() { const n = freeShipItems(); return n > 0 ? `🚚 Envío GRATIS llevando ${n} o más perfumes` : ''; }
+        function freeShipPromoText() { const n = freeShipItems(); return n > 0 ? `🚚 Envío GRATIS llevando ${n} o más frascos` : ''; }
         function effectiveShipping(subtotal) {
             return isFreeShipping(subtotal) ? 0 : calculatedShippingCost;
         }
         function freeShipBarHTML(subtotal) {
             const items = freeShipItems();
             if (items > 0) {
-                const units = cartUnits();
+                const units = fullBottleUnits();
                 const missingItems = Math.max(0, items - units);
                 const pctI = Math.min(100, Math.round((units / items) * 100));
                 return `
                 <div class="bg-luxury-gold-light border border-luxury-gold/60 rounded-xl p-3 text-xs">
                     <p class="font-bold text-luxury-dark mb-1.5">${missingItems > 0 ? `<i class="fas fa-truck text-luxury-gold-dark mr-1"></i> ${units === 0 ? `Lleva ${items} perfumes y el envío es <span class="underline">GRATIS</span>` : `Agrega <span class="text-rose-600">${missingItems} perfume${missingItems > 1 ? 's' : ''} más</span> y tu envío sale <span class="underline">GRATIS</span>`}` : '<i class="fas fa-check-circle text-emerald-600 mr-1"></i> ¡Tu pedido tiene ENVÍO GRATIS!'}</p>
-                    ${missingItems > 0 ? `<p class="text-[10px] text-gray-500 mb-1.5">Con 1 solo perfume el envío se cobra.</p>` : ''}
+                    ${missingItems > 0 ? `<p class="text-[10px] text-gray-500 mb-1.5">Cuentan los frascos completos (los decants no suman para el envío gratis).</p>` : ''}
                     <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-luxury-gold/40"><div class="h-full rounded-full ${missingItems > 0 ? 'bg-luxury-gold' : 'bg-emerald-500'}" style="width:${pctI}%"></div></div>
                 </div>`;
             }
@@ -3596,6 +3954,11 @@
         }
         function renderBrandBanner(n) {
             const el = document.getElementById('brand-banner'); if (!el) return;
+            if (currentCollection && !currentBrand) {
+                el.classList.remove('hidden');
+                el.innerHTML = `<div class="bg-luxury-dark text-white rounded-2xl px-4 py-3 flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[0.25em] text-luxury-gold">Selección especial</p><h2 class="font-cinzel text-lg font-bold tracking-widest">PARA TI</h2><p class="text-[11px] text-gray-300">${n} perfume${n === 1 ? '' : 's'}</p></div><button onclick="clearCollection()" class="bg-white/10 text-white text-xs font-bold px-3 py-2 rounded-full">Ver toda la tienda</button></div>`;
+                return;
+            }
             el.classList.toggle('hidden', !currentBrand);
             if (!currentBrand) { el.innerHTML = ''; return; }
             const name = brandNameOf(currentBrand);
@@ -3697,6 +4060,21 @@
         }
 
         function productReviews(productId) { return reviews.filter(r => r.productId === productId); }
+        // Etiquetas de "Lo que dicen": se cuentan SOLO con las opiniones reales que agregas
+        const REVIEW_TAGS = [['huele', '😋', 'Huele delicioso'], ['dura', '⏳', 'Dura mucho'], ['estela', '🔥', 'Se nota'], ['fresco', '🌿', 'Fresco'], ['dulce', '🍬', 'Dulce'], ['elegante', '✨', 'Elegante'], ['rapido', '🚚', 'Llegó rápido'], ['empaque', '🎁', 'Buen empaque'], ['atencion', '💬', 'Buena atención'], ['precio', '💰', 'Buen precio']];
+        const REVIEW_SOURCES = { whatsapp: ['💬', 'por WhatsApp'], instagram: ['📸', 'por Instagram'], tiktok: ['🎵', 'por TikTok'], persona: ['🤝', 'en la tienda'], web: ['🛒', 'compra en la web'] };
+        function reviewTagChipsHTML(list) {
+            const count = {}; list.forEach(r => (r.tags || []).forEach(t => count[t] = (count[t] || 0) + 1));
+            const tags = REVIEW_TAGS.filter(t => count[t[0]]).sort((a, b) => count[b[0]] - count[a[0]]).slice(0, 6);
+            if (!tags.length) return '';
+            return `<div class="flex flex-wrap justify-center gap-1.5 mt-3">${tags.map(t => `<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200 rounded-full pl-2 pr-1 py-1 text-xs font-bold text-gray-800 shadow-sm">${t[1]} ${t[2]} <span class="bg-gray-100 rounded-full px-1.5 text-[11px]">${count[t[0]]}</span></span>`).join('')}</div>`;
+        }
+        function openReviewProof(id) {
+            const r = reviews.find(x => x.id === id); if (!r || !r.image) return;
+            const m = document.createElement('div'); m.className = 'fixed inset-0 z-[95] bg-black/85 flex items-center justify-center p-4'; m.onclick = () => m.remove();
+            m.innerHTML = `<div class="max-w-md w-full text-center"><img src="${r.image}" alt="Captura de la opinión" class="max-h-[80vh] mx-auto rounded-xl"><p class="text-white text-xs mt-3">Captura real enviada por ${esc(r.name)} · toca para cerrar</p></div>`;
+            document.body.appendChild(m);
+        }
 
         function productStarsHTML(productId, compact) {
             const list = productReviews(productId);
@@ -3715,13 +4093,14 @@
                     <div class="flex items-center gap-2">
                         <span class="w-9 h-9 rounded-full bg-luxury-dark text-luxury-gold font-bold flex items-center justify-center">${esc(String(r.name || '?').charAt(0).toUpperCase())}</span>
                         <div class="leading-tight">
-                            <p class="font-bold text-sm text-gray-900">${esc(r.name)} <i class="fas fa-circle-check text-emerald-500 text-[10px]" title="Compra verificada"></i></p>
-                            <p class="text-[10px] text-gray-500">${esc(r.city || '')}${r.city ? ' · ' : ''}Compra verificada</p>
+                            <p class="font-bold text-sm text-gray-900">${esc(r.name)} ${r.image ? '<i class="fas fa-circle-check text-emerald-500 text-[10px]" title="Verificada con captura"></i>' : ''}</p>
+                            <p class="text-[10px] text-gray-500">${esc(r.city || '')}${r.city ? ' · ' : ''}${r.image ? '<span class="text-emerald-700 font-bold">✓ Verificada</span> · ' : ''}${(REVIEW_SOURCES[r.source] || ['', 'Cliente'])[0]} ${(REVIEW_SOURCES[r.source] || ['', 'Cliente'])[1]}</p>
                         </div>
                     </div>
                     ${starsHTML(Number(r.rating) || 5, 'text-sm')}
                     <p class="text-sm text-gray-700 leading-relaxed">"${esc(r.text)}"</p>
-                    ${r.image ? `<img src="${r.image}" loading="lazy" alt="" class="rounded-xl max-h-48 w-full object-cover border border-gray-100">` : ''}
+                    ${(r.tags || []).length ? `<div class="flex flex-wrap gap-1">${(r.tags || []).map(t => { const d = REVIEW_TAGS.find(x => x[0] === t); return d ? `<span class="text-[10px] bg-gray-50 border border-gray-100 rounded-full px-2 py-0.5">${d[1]} ${d[2]}</span>` : ''; }).join('')}</div>` : ''}
+                    ${r.image ? `<button onclick="openReviewProof('${r.id}')" class="flex items-center gap-2 text-[11px] font-bold text-gray-700"><img src="${r.image}" loading="lazy" alt="" class="w-10 h-10 rounded-lg object-cover border border-gray-200"> 📷 Ver captura</button>` : ''}
                     ${prod && !wide ? `<button onclick="openDetailModal('${prod.id}')" class="text-[11px] font-bold text-luxury-gold-dark hover:underline"><i class="fas fa-spray-can-sparkles mr-1"></i> ${esc(prod.brand + ' ' + prod.title)}</button>` : ''}
                 </div>`;
         }
@@ -3741,7 +4120,8 @@
             }
             if (reviews.length) {
                 const avg = reviews.reduce((a, r) => a + (Number(r.rating) || 0), 0) / reviews.length;
-                summary.innerHTML = `${starsHTML(avg, 'text-base')} <span class="font-bold ml-1">${avg.toFixed(1)} de 5</span> · ${reviews.length} ${reviews.length === 1 ? 'opinión' : 'opiniones'}`;
+                const proofs = reviews.filter(r => r.image).length;
+                summary.innerHTML = `${starsHTML(avg, 'text-base')} <span class="font-bold ml-1">${avg.toFixed(1)} de 5</span> · ${reviews.length} ${reviews.length === 1 ? 'opinión' : 'opiniones'}${proofs ? ` · <span class="text-emerald-700 font-bold">${proofs} con captura</span>` : ''}${reviewTagChipsHTML(reviews)}`;
             } else {
                 summary.innerHTML = isAdmin ? '<span class="text-gray-400">Aún no hay opiniones. Agrega las de tus clientes felices.</span>' : '';
             }
@@ -3754,7 +4134,7 @@
             return `
                 <details class="detail-accordion py-1">
                     <summary class="flex items-center justify-between py-3 font-bold text-gray-900"><span>Opiniones (${list.length})</span><span class="acc-icon w-8 h-8 rounded-lg bg-luxury-dark text-luxury-gold flex items-center justify-center"><i class="fas fa-plus"></i></span></summary>
-                    <div class="pb-4 space-y-3">${list.map(r => reviewCardHTML(r, true)).join('')}</div>
+                    <div class="pb-4 space-y-3">${reviewTagChipsHTML(list)}${list.map(r => reviewCardHTML(r, true)).join('')}</div>
                 </details>`;
         }
 
@@ -3766,6 +4146,9 @@
             sel.value = productId || '';
             ['rev-name', 'rev-city', 'rev-text'].forEach(id => document.getElementById(id).value = '');
             document.getElementById('rev-rating').value = '5';
+            const srcSel = document.getElementById('rev-source'); if (srcSel) srcSel.value = 'whatsapp';
+            const tg = document.getElementById('rev-tags');
+            if (tg) tg.innerHTML = REVIEW_TAGS.map(t => `<label class="cursor-pointer"><input type="checkbox" class="rev-tag peer hidden" value="${t[0]}"><span class="inline-block border border-gray-200 rounded-full px-2.5 py-1 text-[11px] font-semibold peer-checked:bg-luxury-dark peer-checked:text-white peer-checked:border-luxury-dark">${t[1]} ${t[2]}</span></label>`).join('');
             reviewImageData = '';
             const prev = document.getElementById('rev-image-preview');
             prev.classList.add('hidden'); prev.src = '';
@@ -3794,6 +4177,8 @@
                 text: document.getElementById('rev-text').value.trim(),
                 productId: document.getElementById('rev-product').value || '',
                 image: reviewImageData || '',
+                source: document.getElementById('rev-source')?.value || 'whatsapp',
+                tags: [...document.querySelectorAll('.rev-tag:checked')].map(c => c.value),
                 isActive: true,
                 createdAt: Date.now()
             };
@@ -5008,6 +5393,122 @@
             document.body.appendChild(m);
         }
 
+
+        // ===================== SECCIÓN DECANTS =====================
+        // Página propia: primero se elige el tamaño (pequeño, mediano, grande) y luego el perfume entre todas
+        // las referencias que tienen ese decant. Enlace para compartir: ?decants=1
+        const DECANT_SIZE_NAMES = { S: 'Pequeño', M: 'Mediano', L: 'Grande' };
+        let decantSize = '', decantGender = 'Todos', decantQuery = '';
+        function decantOptionOf(p, size) {
+            const opts = getProductOptions(p);
+            const i = opts.findIndex(o => o.decant && o.size === size);
+            return i > 0 ? { idx: i, opt: opts[i] } : null;
+        }
+        function decantSizesAvailable() {
+            const map = {};
+            products.filter(p => p.isActive).forEach(p => (p.variants || []).forEach(v => {
+                if (!v.decant || !v.size) return;
+                const m = map[v.size] || (map[v.size] = { size: v.size, count: 0, mls: new Set(), min: Infinity });
+                m.count++; if (v.ml) m.mls.add(Number(v.ml)); m.min = Math.min(m.min, Number(v.price) || Infinity);
+            }));
+            return ['S', 'M', 'L'].filter(k => map[k]).map(k => map[k]);
+        }
+        function openDecantShop(size, fromUrl) {
+            const sizes = decantSizesAvailable();
+            if (!sizes.length) { if (!fromUrl) showToast('Pronto tendremos decants disponibles'); return; }
+            decantSize = sizes.some(s => s.size === size) ? size : (decantSize && sizes.some(s => s.size === decantSize) ? decantSize : (sizes.find(s => s.size === 'M') || sizes[0]).size);
+            let m = document.getElementById('decant-shop');
+            if (!m) { m = document.createElement('div'); m.id = 'decant-shop'; m.className = 'fixed inset-0 z-[85] bg-luxury-bg flex flex-col'; document.body.appendChild(m); }
+            m.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            try { const u = new URL(location.href); u.searchParams.set('decants', '1'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (err) {}
+            renderDecantShop();
+        }
+        function closeDecantShop() {
+            document.getElementById('decant-shop')?.classList.add('hidden');
+            document.body.style.overflow = '';
+            try { const u = new URL(location.href); u.searchParams.delete('decants'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (err) {}
+        }
+        function decantCartCount() { return cart.filter(i => /::DECANT/i.test(String(i.id)) || /\(DECANT/i.test(String(i.title))).reduce((a, i) => a + (Number(i.quantity) || 0), 0); }
+        function renderDecantShop() {
+            const m = document.getElementById('decant-shop'); if (!m || m.classList.contains('hidden')) return;
+            const sizes = decantSizesAvailable();
+            const q = (typeof normalizeText === 'function' ? normalizeText(decantQuery) : decantQuery.toLowerCase()).trim();
+            const list = products.filter(p => p.isActive && decantOptionOf(p, decantSize)
+                && (decantGender === 'Todos' || p.gender === decantGender)
+                && (!q || [p.title, p.brand, p.notes].join(' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q.normalize('NFD').replace(/[̀-ͯ]/g, ''))))
+                .sort((a, b) => (isSoldOut(a) - isSoldOut(b)) || (decantOptionOf(a, decantSize).opt.price - decantOptionOf(b, decantSize).opt.price));
+            const inCart = (p) => { const d = decantOptionOf(p, decantSize); if (!d) return 0; const id = cartItemForOption(p, d.idx, 1).id; return (cart.find(i => i.id === id) || {}).quantity || 0; };
+            const k = typeof kitConfig === 'function' ? kitConfig() : null;
+            const nDec = decantCartCount();
+            const total = cart.reduce((a, i) => a + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0);
+            m.innerHTML = `
+                <div class="bg-luxury-dark text-white px-4 pt-3 pb-3 shrink-0">
+                    <div class="flex items-center gap-3">
+                        <button onclick="closeDecantShop()" class="text-2xl leading-none w-8" aria-label="Volver">←</button>
+                        <div class="flex-1 min-w-0"><p class="text-[10px] tracking-[0.25em] uppercase text-luxury-gold">Prueba antes de comprar</p><h2 class="font-cinzel text-lg font-bold tracking-widest">DECANTS</h2></div>
+                        <button onclick="shareDecants()" class="text-xs font-bold bg-white/10 rounded-full px-3 py-1.5"><i class="fas fa-share-nodes"></i></button>
+                    </div>
+                    <p class="text-[11px] text-gray-300 mt-1">1. Elige el tamaño · 2. Escoge tus fragancias</p>
+                    <div class="grid grid-cols-${Math.max(1, sizes.length)} gap-2 mt-3">
+                        ${sizes.map(s => { const on = s.size === decantSize; const ml = s.mls.size === 1 ? [...s.mls][0] + ' ml' : [...s.mls].sort((a, b) => a - b).join(' / ') + ' ml'; return `<button onclick="decantSize='${s.size}'; renderDecantShop()" class="rounded-2xl px-2 py-2 border-2 ${on ? 'border-luxury-gold bg-luxury-gold text-luxury-dark' : 'border-white/20 text-white'} flex flex-col items-center gap-0.5">
+                            <span class="inline-flex items-end h-8">${bottleIcon(s.size, on)}</span>
+                            <span class="text-[11px] font-black uppercase">${DECANT_SIZE_NAMES[s.size]}</span>
+                            <span class="text-[11px] font-semibold ${on ? '' : 'text-gray-300'}">${ml}</span>
+                            <span class="text-[10px] ${on ? 'font-bold' : 'text-gray-400'}">desde ${formatPrice(s.min)}</span>
+                        </button>`; }).join('')}
+                    </div>
+                </div>
+                <div class="flex-1 overflow-y-auto px-3 pt-3 pb-28">
+                    ${k && k.size === decantSize && list.length >= k.count ? `<button onclick="closeDecantShop(); openKitBuilder()" class="w-full mb-3 text-left flex items-center gap-3 bg-luxury-dark border border-luxury-gold rounded-2xl px-3 py-2.5"><span class="flex items-end gap-0.5">${Array.from({ length: Math.min(k.count, 5) }, () => bottleIcon(k.size, true)).join('')}</span><span class="flex-1 text-white text-xs font-bold">Arma tu set de ${k.count} por <span class="text-luxury-gold">${formatPrice(k.price)}</span></span><span class="bg-luxury-gold text-luxury-dark text-[11px] font-bold px-3 py-1.5 rounded-full">Armar</span></button>` : ''}
+                    <div class="flex gap-2 mb-3">
+                        <input id="decant-q" value="${esc(decantQuery)}" oninput="decantQuery=this.value; clearTimeout(window.__dq); window.__dq=setTimeout(() => { renderDecantShop(); const i=document.getElementById('decant-q'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250)" placeholder="Buscar fragancia o nota…" class="flex-1 min-w-0 bg-white border border-gray-200 rounded-full px-4 py-2 text-sm">
+                    </div>
+                    <div class="flex gap-1.5 mb-3 overflow-x-auto hide-scrollbar">${['Todos', 'Mujer', 'Hombre', 'Unisex'].map(g => `<button onclick="decantGender='${g}'; renderDecantShop()" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border ${decantGender === g ? 'bg-luxury-dark text-white border-luxury-dark' : 'bg-white text-gray-600 border-gray-200'}">${g}</button>`).join('')}</div>
+                    <p class="text-[11px] text-gray-500 mb-2">${list.length} fragancia${list.length === 1 ? '' : 's'} en decant ${DECANT_SIZE_NAMES[decantSize].toLowerCase()}</p>
+                    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+                        ${list.map(p => { const d = decantOptionOf(p, decantSize); const n = inCart(p); const out = isSoldOut(p); const jid = String(p.id).replace(/'/g, "\\'"); return `<div class="bg-white rounded-2xl border ${n ? 'border-luxury-gold' : 'border-gray-100'} overflow-hidden flex flex-col ${out ? 'opacity-60' : ''}">
+                            <button onclick="openDetailModal('${jid}'); document.getElementById('detail-modal').style.zIndex = 90" class="relative aspect-square bg-gray-50"><img src="${esc(p.image)}" alt="" loading="lazy" class="w-full h-full object-cover">${out ? '<span class="absolute inset-0 flex items-center justify-center"><span class="bg-gray-800 text-white text-[10px] font-bold px-2 py-1 rounded-full">AGOTADO</span></span>' : ''}<span class="absolute bottom-1.5 left-1.5 bg-white/90 rounded-full px-2 py-0.5 text-[10px] font-black text-gray-800">${d.opt.ml ? d.opt.ml + ' ml' : esc(d.opt.label)}</span></button>
+                            <div class="p-2.5 flex-1 flex flex-col">
+                                ${p.brand && p.brand !== 'LUXURY' ? `<p class="text-[9px] font-bold tracking-[0.15em] uppercase text-luxury-gold-dark truncate">${esc(p.brand)}</p>` : ''}
+                                <p class="font-bold text-[13px] text-gray-900 leading-tight line-clamp-2">${esc(p.title)}</p>
+                                <p class="text-sm font-black text-gray-900 mt-1">${formatPrice(d.opt.price)}${d.opt.oldPrice && d.opt.oldPrice > d.opt.price ? ` <span class="text-[10px] text-gray-400 line-through font-semibold">${formatPrice(d.opt.oldPrice)}</span>` : ''}</p>
+                                <div class="mt-auto pt-2">${out ? '<span class="block text-center text-[11px] text-gray-400 font-bold py-2">No disponible</span>' : n
+                                    ? `<div class="flex items-center justify-between bg-luxury-gold-light rounded-full p-1"><button onclick="decantAdd('${jid}', -1)" class="w-8 h-8 rounded-full bg-white font-black">−</button><span class="text-sm font-black">${n}</span><button onclick="decantAdd('${jid}', 1)" class="w-8 h-8 rounded-full bg-luxury-dark text-white font-black">+</button></div>`
+                                    : `<button onclick="decantAdd('${jid}', 1)" class="w-full bg-luxury-dark text-white rounded-full py-2 text-xs font-bold">+ Agregar</button>`}</div>
+                            </div>
+                        </div>`; }).join('') || '<p class="col-span-full text-center text-gray-400 py-10">No hay fragancias con ese filtro.</p>'}
+                    </div>
+                </div>
+                ${nDec ? `<div class="fixed bottom-0 inset-x-0 z-[86] p-3" style="padding-bottom:calc(12px + env(safe-area-inset-bottom))"><button onclick="closeDecantShop(); toggleCartModal()" class="w-full max-w-xl mx-auto flex items-center justify-between bg-luxury-dark text-white rounded-full px-5 py-3.5 shadow-2xl border border-luxury-gold"><span class="text-sm font-bold">🧪 ${nDec} decant${nDec === 1 ? '' : 's'} en el carrito</span><span class="text-sm font-black text-luxury-gold">Ver carrito · ${formatPrice(total)}</span></button></div>` : ''}`;
+        }
+        function decantAdd(id, d) {
+            const p = products.find(x => String(x.id) === String(id)); if (!p) return;
+            const opt = decantOptionOf(p, decantSize); if (!opt) return;
+            const item = cartItemForOption(p, opt.idx, 1);
+            const ex = cart.find(i => i.id === item.id);
+            if (d > 0) { if (ex) ex.quantity += 1; else cart.push(item); try { trackEvent('cart', p.id); } catch (err) {} }
+            else if (ex) { ex.quantity -= 1; if (ex.quantity <= 0) cart = cart.filter(i => i !== ex); }
+            saveCart(); updateCartUI(); renderDecantShop();
+            if (navigator.vibrate) try { navigator.vibrate(20); } catch (err) {}
+        }
+        async function shareDecants() {
+            const url = location.origin + location.pathname + '?decants=1';
+            const text = 'Decants de perfumes: prueba tu fragancia antes de comprar el frasco ✨';
+            try { if (navigator.share) { await navigator.share({ title: 'Decants', text, url }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
+            try { await navigator.clipboard.writeText(url); showToast('Enlace de decants copiado'); } catch (err) { prompt('Copia el enlace:', url); }
+        }
+        function applyDecantsFromUrl() {
+            if (applyDecantsFromUrl.done || !products.length) return;
+            if (new URLSearchParams(location.search).get('decants') === null) return;
+            applyDecantsFromUrl.done = true;
+            openDecantShop('', true);
+        }
+        function syncDecantCircle() {
+            const b = document.getElementById('cat-decants'); if (!b) return;
+            b.classList.toggle('hidden', !decantSizesAvailable().length);
+        }
+
         function openProductFromHash() {
             // Acepta #producto=ID (enlaces compartidos) y ?producto=ID (enlaces de Google Shopping e Instagram)
             const qp = new URLSearchParams(location.search).get('producto');
@@ -5123,7 +5624,7 @@
         // La tienda le pregunta el precio al "puente" (Cloudflare), que tiene tu clave de Envía guardada.
         // Si no responde, se usa el envío nacional fijo: la compra nunca se queda trabada.
         const enviaCache = {};
-        function cartUnits(items) { return Math.max(1, (items || cart).reduce((a, i) => a + (Number(i.quantity) || 1), 0)); }
+        function cartUnits(items) { return Math.max(1, Math.ceil((items || cart).reduce((a, i) => a + (Number(i.quantity) || 1) * (isDecantCartItem(i) ? 0.25 : 1), 0))); }
         function enviaKey(dept, city, units) { return [normalizeTxt(dept), normalizeTxt(city), units].join('|'); }
         function deptForCity(city) {
             const c = normalizeTxt(city);
