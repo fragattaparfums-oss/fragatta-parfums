@@ -42,13 +42,13 @@
 
         // CONEXIÓN ÚNICA A LA NUEVA BASE DE DATOS (FRAGATTAWEB)
         const firebaseConfig = {
-            apiKey: "AIzaSyBod9P6gjzM2_gKlO7Q5_c8INLVmmw5Qu0",
+            apiKey: "AIzaSyC4q7ZZB5WKJKMZJG87ox7UUAcQ9gezfyc",
             authDomain: "fragattaweb.firebaseapp.com",
             projectId: "fragattaweb",
             storageBucket: "fragattaweb.firebasestorage.app",
-            messagingSenderId: "664676301597",
-            appId: "1:664676301597:web:3c704ebc6c21fd50553ff4",
-            measurementId: "G-973P7Z8SN3"
+            messagingSenderId: "460028259081",
+            appId: "1:460028259081:web:25c9c8fa848c27af9cc1d8",
+            measurementId: "G-2NLV3R6NHP"
         };
 
         const app = initializeApp(firebaseConfig, 'tienda'); // sesión propia: no se mezcla con la del sistema
@@ -1712,7 +1712,7 @@
                 const all = []; let token = '';
                 for (let page = 0; page < 10; page++) {
                     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
-                    const url = `https://firestore.googleapis.com/v1/projects/fragattaweb/databases/(default)/documents/products?pageSize=300&key=AIzaSyBod9P6gjzM2_gKlO7Q5_c8INLVmmw5Qu0${token ? '&pageToken=' + encodeURIComponent(token) : ''}`;
+                    const url = `https://firestore.googleapis.com/v1/projects/fragattaweb/databases/(default)/documents/products?pageSize=300&key=AIzaSyC4q7ZZB5WKJKMZJG87ox7UUAcQ9gezfyc${token ? '&pageToken=' + encodeURIComponent(token) : ''}`;
                     const r = await fetch(url, { signal: ctl.signal }); clearTimeout(tm);
                     if (!r.ok) throw new Error('HTTP ' + r.status);
                     const j = await r.json();
