@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -31,7 +30,7 @@
             measurementId: "G-973P7Z8SN3"
         };
 
-        const app = initializeApp(firebaseConfig);
+        const app = initializeApp(firebaseConfig, 'catalogo'); // sesión propia: no se mezcla con la del sistema
         // Caché en el dispositivo + conexión estable con señal débil: la tienda abre rápido aunque el internet esté lento
         let db;
         try {
@@ -886,8 +885,13 @@
                             try { await Promise.race([window.fbSignIn(STORE_ACCTS[k], pass), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 9000))]); signed = true; break; } catch (e) {}
                         }
                     }
-                    // Mientras no se active la seguridad en Firebase, funciona como siempre con la contraseña
-                    if (signed || h === ADMIN_PASSWORD_HASH || h === ADMIN_MASTER_HASH) return close(true);
+                    // Con la seguridad activa, solo entra si Firebase también acepta la contraseña
+                    if (signed) return close(true);
+                    if (typeof window.fbSignIn !== 'function' && (h === ADMIN_PASSWORD_HASH || h === ADMIN_MASTER_HASH)) return close(true);
+                    if (h === ADMIN_PASSWORD_HASH || h === ADMIN_MASTER_HASH) {
+                        err.innerText = 'La contraseña es correcta, pero Firebase no la aceptó. Revisa tu internet o que la cuenta ' + (h === ADMIN_MASTER_HASH ? 'admin' : 'caja') + '@pos-sistema.example.com tenga en Firebase esta misma contraseña.';
+                        err.style.display = 'block'; btn.disabled = false; btn.innerText = 'Entrar'; return;
+                    }
                     err.innerText = 'Contraseña incorrecta.'; err.style.display = 'block'; btn.disabled = false; btn.innerText = 'Entrar';
                 };
             });
