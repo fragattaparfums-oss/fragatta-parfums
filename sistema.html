@@ -1342,7 +1342,8 @@
                             <button onclick="exportOrderSim()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-md"><i class="fa-solid fa-file-excel"></i> Exportar a Excel</button>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+                    <div id="ped-tabs" class="flex gap-1.5 overflow-x-auto hide-scrollbar bg-white border border-slate-200 rounded-2xl p-1.5 text-xs font-black"></div>
+                    <div id="ped-build" class="grid grid-cols-1 lg:grid-cols-5 gap-5">
                         <div class="lg:col-span-3 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 space-y-3">
                             <div class="flex flex-col sm:flex-row gap-2">
                                 <input type="text" id="order-search" oninput="renderOrderCatalog()" placeholder="Buscar producto por nombre o SKU..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500">
@@ -1357,7 +1358,7 @@
                                 </table>
                             </div>
                         </div>
-                        <div class="lg:col-span-2 bg-white rounded-3xl border border-purple-200 shadow-sm p-4 space-y-3 self-start lg:sticky lg:top-4">
+                        <div id="order-panel" class="lg:col-span-2 bg-white rounded-3xl border border-purple-200 shadow-sm p-4 space-y-3 self-start lg:sticky lg:top-4 scroll-mt-4">
                             <div class="flex items-center justify-between gap-2">
                                 <h3 class="font-black text-slate-900"><i class="fa-solid fa-clipboard-list text-purple-600"></i> Pedido</h3>
                                 <span id="order-status-badge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Sin pedido</span>
@@ -1385,8 +1386,9 @@
                             <div id="order-receive-panel" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2"></div>
                         </div>
                     </div>
-                    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 space-y-2">
-                        <h3 class="font-black text-slate-900 text-sm"><i class="fa-solid fa-folder-open text-purple-600"></i> Mis pedidos</h3>
+                    <div id="order-mini" class="hidden lg:hidden fixed left-3 right-3 bottom-20 z-30"></div>
+                    <div id="ped-list" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 space-y-2">
+                        <div class="flex flex-wrap items-center gap-2"><h3 class="font-black text-slate-900 text-sm mr-auto"><i class="fa-solid fa-folder-open text-purple-600"></i> <span id="ped-list-title">Mis pedidos</span></h3><div id="ped-filter" class="flex flex-wrap gap-1.5"></div></div>
                         <div class="overflow-x-auto"><table class="w-full text-left text-xs whitespace-nowrap">
                             <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase"><tr><th class="p-3">Pedido</th><th class="p-3">Fecha</th><th class="p-3">Proveedor</th><th class="p-3">Contenido</th><th class="p-3">Total</th><th class="p-3">Estado</th><th class="p-3 text-center">Acciones</th></tr></thead>
                             <tbody id="orders-list" class="divide-y divide-slate-100"></tbody>
@@ -2991,7 +2993,8 @@
             }
         }
 
-        function exportExcelByMonth() {
+        function exportExcelByMonth(opts) {
+            opts = opts || {};
             if (!isAdmin) return showToast('Esta exportación detallada solo está disponible en Modo Admin', 'error');
             const filter = document.getElementById('dash-month-filter')?.value || 'CURRENT';
             const targetKey = filter === 'CURRENT' ? getMonthKey(new Date()) : filter;
@@ -3204,6 +3207,7 @@
                 });
             }
 
+            if (opts.accountant) return writeAccountantBook({ summary, salesRows, detailedRows, prodRows, opExpRows, payRows, supPayRows, debtRows, witRows, pSales, pOpExpenses, inPeriod, isAll, targetKey, periodLabel, num, r0 });
             const wb = XLSX.utils.book_new();
             const wsSummary = makeSheet(summary);
             wsSummary['!cols'] = [{ wch: 48 }, { wch: 18 }, { wch: 40 }];
@@ -3654,7 +3658,7 @@
             });
             const histSales = sales.filter(s => {
                 const matchesType = (filterHist === 'ALL') || (s.saleType || 'DETAL') === filterHist;
-                const matchesSearch = s.id.toLowerCase().includes(searchHist) || (s.clientName || '').toLowerCase().includes(searchHist);
+                const matchesSearch = String(s.id || '').toLowerCase().includes(searchHist) || (s.clientName || '').toLowerCase().includes(searchHist);
                 return matchesType && matchesSearch;
             });
             const mesBody = document.getElementById('mes-actual-body');
@@ -3754,9 +3758,28 @@
                 if (document.getElementById('edit-sale-discount')) document.getElementById('edit-sale-discount').value = s.discount || 0;
                 if (document.getElementById('edit-sale-paid')) document.getElementById('edit-sale-paid').value = s.paid || s.total;
                 if (document.getElementById('edit-sale-total')) document.getElementById('edit-sale-total').value = s.total || 0;
+                bindSaleEditAutoTotal(s);
                 const m = document.getElementById('sale-edit-modal');
                 if (m) m.classList.remove('hidden');
             }
+        }
+
+        // Al cambiar el descuento o el envío, el total (y lo cobrado, si ya estaba pagada) se recalcula solo
+        function bindSaleEditAutoTotal(s) {
+            const tEl = document.getElementById('edit-sale-total'), pEl = document.getElementById('edit-sale-paid');
+            const shEl = document.getElementById('edit-sale-shipping'), dEl = document.getElementById('edit-sale-discount');
+            if (!tEl || !shEl || !dEl) return;
+            const oldTotal = parseFloat(s.total) || 0;
+            const base = oldTotal + (parseFloat(s.discount) || 0) - (parseFloat(s.shipping) || 0);
+            const wasPaid = s.status === 'PAGADO' || (parseFloat(s.paid) || 0) >= oldTotal - 0.01;
+            let paidTouched = false;
+            if (pEl) pEl.oninput = () => { paidTouched = true; };
+            const recalc = () => {
+                const t = Math.max(0, Math.round(base + (parseFloat(shEl.value) || 0) - (parseFloat(dEl.value) || 0)));
+                tEl.value = t;
+                if (pEl && wasPaid && !paidTouched) pEl.value = t;
+            };
+            shEl.oninput = recalc; dEl.oninput = recalc;
         }
 
         function closeSaleEditModal() {
@@ -6819,6 +6842,8 @@
             const passField = document.getElementById('admin-pass-input');
             const pass = passField ? passField.value.trim() : '';
             const legacyOk = passHash(pass) === ADMIN_PASS_HASH;
+            // Seguro: la contraseña de caja nunca abre el Modo Admin (aunque la cuenta admin quede mal configurada)
+            if (passHash(pass) === SYSTEM_PASS_HASH && SYSTEM_PASS_HASH !== ADMIN_PASS_HASH) return alert('Esa es la contraseña de caja. Para el Modo Admin usa la contraseña de administrador.');
             let ok = false;
             if (currentUser) {
                 try { const user = await firebaseSignIn(ACCT.admin, pass); currentUser = await resolveUserProfile(user); ok = true; } catch (e) { ok = false; }
@@ -8964,7 +8989,10 @@
                 }
                 else info.classList.add('hidden');
             }
-            closeReceivePanel();
+            // Si estás llenando "Cargar productos", no se cierra cuando llega una actualización de la nube
+            const rp = document.getElementById('order-receive-panel');
+            const keepRp = rp && !rp.classList.contains('hidden') && o && rp.dataset.order === o.id && o.status === 'BORRADOR';
+            if (!keepRp) closeReceivePanel();
             renderOrderCatalog();
             renderOrderItems();
             renderOrdersList();
@@ -9248,8 +9276,9 @@
         function renderOrdersList() {
             const tb = document.getElementById('orders-list');
             if (!tb) return;
-            const list = purchaseOrders.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-            if (!list.length) { tb.innerHTML = '<tr><td colspan="7" class="p-5 text-center text-slate-400 font-bold">Todavía no tienes pedidos guardados</td></tr>'; return; }
+            const list = purchaseOrders.slice().filter(pedFilterMatch).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+            try { renderPedTabs(); } catch (err) {}
+            if (!list.length) { tb.innerHTML = `<tr><td colspan="7" class="p-5 text-center text-slate-400 font-bold">${purchaseOrders.length ? 'No hay pedidos en este grupo' : 'Todavía no tienes pedidos guardados'}</td></tr>`; return; }
             tb.innerHTML = list.map(o => {
                 const rows = orderRows(o);
                 const total = o.status === 'RECIBIDO' && o.total !== undefined ? o.total : rows.reduce((a, r) => a + r.subtotal, 0);
@@ -9263,15 +9292,69 @@
                     <td class="p-3 font-bold">${o.supplier || '<span class="text-slate-400">Sin proveedor</span>'}</td>
                     <td class="p-3">${rows.length} prod. · ${rows.reduce((a, r) => a + r.qty, 0)} u.</td>
                     <td class="p-3 font-black text-purple-700">${moneySigned(total)}${payTxt}</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${st[1]}">${st[0]}</span></td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${st[1]}">${st[0]}</span>${o.status === 'RECIBIDO' || o.status === 'EDITANDO' ? `<span class="block mt-1 text-[10px] font-black ${o.fixed ? 'text-slate-600' : 'text-sky-700'}">${o.fixed ? '🔒 Fija' : '✏️ Editable'}</span>` : ''}</td>
                     <td class="p-3 text-center whitespace-nowrap">
-                        <button onclick="selectOrder('${o.id}')" class="text-purple-700 font-bold text-[11px] hover:underline mr-2">${active ? 'Abierto' : 'Abrir'}</button>
-                        ${o.status === 'RECIBIDO' ? `<button onclick="openSupplierInvoice('${o.id}')" class="text-purple-700 font-bold text-[11px] hover:underline mr-2">Factura</button><button onclick="startOrderEdit('${o.id}')" class="text-sky-700 font-bold text-[11px] hover:underline mr-2">Editar</button>` : ''}
+                        <button onclick="selectOrder('${o.id}'); setPedView('build')" class="text-purple-700 font-bold text-[11px] hover:underline mr-2">${active ? 'Abierto' : 'Abrir'}</button>
+                        ${o.status === 'RECIBIDO' ? `<button onclick="openSupplierInvoice('${o.id}')" class="text-purple-700 font-bold text-[11px] hover:underline mr-2">Factura</button>${o.fixed ? '' : `<button onclick="startOrderEdit('${o.id}')" class="text-sky-700 font-bold text-[11px] hover:underline mr-2">Editar</button>`}` : ''}
                         <button onclick="deleteOrder('${o.id}')" class="text-rose-600 font-bold text-[11px] hover:underline">Eliminar</button>
                     </td>
                 </tr>`;
             }).join('');
         }
+
+        // ===== Pedidos organizados: Armar pedido · En curso · Recibidos (facturas) =====
+        let pedView = (() => { try { return localStorage.getItem('pedView') || 'build'; } catch (e) { return 'build'; } })();
+        let pedFilter = 'open';
+        const pedIsOpen = o => o.status === 'BORRADOR' || o.status === 'EDITANDO';
+        const pedOwes = o => { const pay = o.payableId ? payables.find(x => x.id === o.payableId) : null; return !!pay && (parseFloat(pay.total) || 0) - (parseFloat(pay.paid) || 0) > 0.5; };
+        function pedFilterMatch(o) {
+            if (pedView === 'invoices') return o.status === 'RECIBIDO' && (pedFilter !== 'owe' || pedOwes(o));
+            if (pedView === 'list') return pedFilter === 'all' ? true : pedFilter === 'closed' ? (o.status === 'CANCELADO' || o.status === 'ANULADO') : pedIsOpen(o);
+            return true;
+        }
+        function setPedView(v) {
+            pedView = v; pedFilter = v === 'invoices' ? 'all' : 'open';
+            try { localStorage.setItem('pedView', v); } catch (e) {}
+            applyPedView(); renderOrdersList();
+            if (v === 'build') { try { document.getElementById('tab-pedidos').scrollIntoView({ block: 'start' }); } catch (e) {} }
+        }
+        function setPedFilter(f) { pedFilter = f; renderOrdersList(); }
+        function applyPedView() {
+            const b = document.getElementById('ped-build'), l = document.getElementById('ped-list');
+            if (b) b.classList.toggle('hidden', pedView !== 'build');
+            if (l) l.classList.toggle('hidden', pedView === 'build');
+            renderOrderMini();
+        }
+        function renderPedTabs() {
+            const t = document.getElementById('ped-tabs'); if (!t) return;
+            const open = purchaseOrders.filter(pedIsOpen).length, rec = purchaseOrders.filter(o => o.status === 'RECIBIDO'), owe = rec.filter(pedOwes).length;
+            const btn = (v, label, n) => `<button onclick="setPedView('${v}')" class="shrink-0 px-3.5 py-2 rounded-xl ${pedView === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}">${label}${n ? ` <span class="ml-0.5 px-1.5 rounded-full ${pedView === v ? 'bg-white/20' : 'bg-slate-100'}">${n}</span>` : ''}</button>`;
+            t.innerHTML = btn('build', '📝 Armar pedido', 0) + btn('list', '⏳ Pedidos en curso', open) + btn('invoices', '🧾 Recibidos y facturas', rec.length);
+            const title = document.getElementById('ped-list-title'); if (title) title.innerText = pedView === 'invoices' ? 'Pedidos recibidos (facturas del proveedor)' : 'Pedidos';
+            const f = document.getElementById('ped-filter');
+            if (f) {
+                const chip = (k, label) => `<button onclick="setPedFilter('${k}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${pedFilter === k ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-600 border-slate-200'}">${label}</button>`;
+                f.innerHTML = pedView === 'invoices' ? chip('all', 'Todos') + chip('owe', `Debo pagar (${owe})`) : chip('open', `En curso (${open})`) + chip('closed', 'Cancelados') + chip('all', 'Todos');
+            }
+        }
+        // Barra fija en el celular: el pedido abierto siempre a la vista sin bajar hasta él
+        function renderOrderMini() {
+            const el = document.getElementById('order-mini'); if (!el) return;
+            const o = getActiveOrder();
+            const show = pedView === 'build' && o && orderEditable(o) && (o.items || []).length && !document.getElementById('tab-pedidos')?.classList.contains('hidden');
+            el.classList.toggle('hidden', !show);
+            if (!show) return;
+            const rows = orderRows(o), units = rows.reduce((a, r) => a + r.qty, 0), total = rows.reduce((a, r) => a + r.subtotal, 0);
+            el.innerHTML = `<button onclick="document.getElementById('order-panel').scrollIntoView({ behavior: 'smooth', block: 'start' })" class="w-full bg-purple-700 text-white rounded-2xl shadow-2xl px-4 py-3 flex items-center gap-3 text-left">
+                <span class="text-xl">📋</span><span class="flex-1 min-w-0"><span class="block text-xs font-black truncate">Pedido #${o.number}${o.supplier ? ' · ' + escH(o.supplier) : ''}</span><span class="block text-[11px] text-purple-100">${rows.length} perfume(s) · ${units} u. · ${moneySigned(total)}</span></span>
+                <span class="text-[11px] font-black bg-white/20 rounded-lg px-2 py-1">Ver ↓</span></button>`;
+        }
+        (function wrapOrderSimView() {
+            const o = window.renderOrderSim;
+            if (typeof o === 'function' && !o._ped) { const w = function () { const r = o.apply(this, arguments); try { applyPedView(); renderPedTabs(); } catch (e) {} return r; }; w._ped = true; window.renderOrderSim = w; }
+            const st = window.switchTab;
+            if (typeof st === 'function' && !st._ped) { const w = function () { const r = st.apply(this, arguments); try { renderOrderMini(); } catch (e) {} return r; }; w._ped = true; Object.keys(st).forEach(k => w[k] = st[k]); window.switchTab = w; }
+        })();
 
         function duplicateOrder(id) {
             const src = purchaseOrders.find(o => o.id === id); if (!src) return;
@@ -9441,14 +9524,23 @@
                     <input type="text" id="order-invoice-num" placeholder="Nº factura del proveedor" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
                     <input type="text" id="order-supplier-confirm" value="${sup.replace(/"/g, '&quot;')}" placeholder="Proveedor" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
                 </div>
-                <label class="flex items-center gap-2 text-[11px] font-bold text-slate-700">Fecha límite para pagar la factura
+                <p class="text-[11px] font-black text-slate-700 pt-1">Tipo de factura</p>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <label class="flex items-start gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-2 cursor-pointer has-[:checked]:border-slate-900 has-[:checked]:ring-1 has-[:checked]:ring-slate-900"><input type="radio" name="order-kind" value="fixed" checked class="mt-0.5"><span><b>🔒 Fija</b><span class="block text-slate-500">Se paga completa, sí o sí</span></span></label>
+                    <label class="flex items-start gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-2 cursor-pointer has-[:checked]:border-sky-600 has-[:checked]:ring-1 has-[:checked]:ring-sky-600"><input type="radio" name="order-kind" value="edit" class="mt-0.5"><span><b>✏️ Editable</b><span class="block text-slate-500">Puedo devolver lo que no venda</span></span></label>
+                </div>
+                <p class="text-[11px] font-black text-slate-700">Pago</p>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <label class="flex items-start gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-2 cursor-pointer has-[:checked]:border-rose-500 has-[:checked]:ring-1 has-[:checked]:ring-rose-500"><input type="radio" name="order-paystate" value="pending" checked onchange="document.getElementById('order-due-row').classList.remove('hidden')" class="mt-0.5"><span><b>⏳ Pendiente por pagar</b><span class="block text-slate-500">Queda en cuentas por pagar</span></span></label>
+                    <label class="flex items-start gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-2 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:ring-1 has-[:checked]:ring-emerald-600"><input type="radio" name="order-paystate" value="paid" onchange="document.getElementById('order-due-row').classList.add('hidden')" class="mt-0.5"><span><b>✅ Ya la pagué</b><span class="block text-slate-500">Eliges con qué pagaste</span></span></label>
+                </div>
+                <label id="order-due-row" class="flex items-center gap-2 text-[11px] font-bold text-slate-700">Fecha límite para pagar la factura
                     <input type="date" id="order-due" value="${dayKey(new Date(Date.now() + 30 * 86400000))}" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs font-bold"></label>
-                <label class="flex items-center gap-2 text-[11px] font-bold text-sky-800 bg-sky-50 border border-sky-200 rounded-xl px-2 py-1.5"><input type="checkbox" id="order-returnable"> ↩️ A crédito: lo que no venda lo puedo devolver antes de pagar</label>
                 <div class="flex gap-2 justify-end">
                     <button onclick="closeReceivePanel()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Seguir editando</button>
                     <button onclick="confirmReceiveOrder()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"><i class="fa-solid fa-upload"></i> Cargar productos y crear la factura</button>
                 </div>`;
-            panel.classList.remove('hidden');
+            panel.classList.remove('hidden'); panel.dataset.order = o ? o.id : '';
             updateReceiveSummary();
         }
 
@@ -9492,7 +9584,11 @@
             payables.push(pay);
             if (isFirebaseConnected && db) db.collection("payables").doc(String(pay.id)).set(pay, { merge: true });
             o.status = 'RECIBIDO'; o.supplier = supplier; o.invoiceNum = invoiceNum; o.receivedAt = now.toISOString(); o.payableId = pay.id; o.total = total;
-            o.returnable = !!document.getElementById('order-returnable')?.checked; o.returns = []; o.priceLog = [];
+            const kindEl = document.querySelector('input[name="order-kind"]:checked');
+            const oldChk = document.getElementById('order-returnable');
+            o.fixed = kindEl ? kindEl.value === 'fixed' : !(oldChk && oldChk.checked);
+            o.returnable = !o.fixed; o.returns = []; o.priceLog = [];
+            const paidNow = document.querySelector('input[name="order-paystate"]:checked')?.value === 'paid';
             o.items = o.items.filter(it => rows.some(r => String(r.id) === String(it.id))).map(it => { const r = rows.find(x => String(x.id) === String(it.id)); return { ...it, qty: r.qty, name: r.name, sku: r.sku }; });
             o.receivedItems = o.items.map(it => ({ ...it }));
             if (missingItems.length) {
@@ -9507,6 +9603,8 @@
             renderOrderSim();
             showToast(missingItems.length ? `Pedido #${o.number} recibido incompleto · ${missingItems.reduce((a, x) => a + x.qty, 0)} faltante(s) quedaron en un pedido nuevo` : `Pedido #${o.number} recibido · stock actualizado y factura por pagar creada`);
             try { renderWaitlist(); waitlistReadyToast(rows.map(r => r.id)); } catch (err) {}
+            // Ya pagada: se abre el abono con el total para elegir con qué se pagó (sale de esa cuenta)
+            if (paidNow) setTimeout(() => { openPayableAbonoModal(pay.id); const a = document.getElementById('pay-abono-amount'); if (a) a.value = Math.round(total); showToast('Elige con qué pagaste y confirma el pago'); }, 300);
         }
 
         function exportOrderSim() {
@@ -10592,7 +10690,69 @@
             const sel = document.getElementById('dash-month-filter');
             const old = sel ? sel.value : null;
             if (sel) { if (![...sel.options].some(o => o.value === v.trim())) sel.add(new Option(v.trim(), v.trim())); sel.value = v.trim() === cur ? 'CURRENT' : v.trim(); }
-            try { exportExcelByMonth(); } finally { if (sel && old !== null) sel.value = old; }
+            try { exportExcelByMonth({ accountant: true }); } finally { if (sel && old !== null) sel.value = old; }
+        }
+        // Libro ordenado para el contador: hojas numeradas, un índice, sin hojas vacías, filtros y totales al final
+        function writeAccountantBook(d) {
+            const { num, r0, inPeriod } = d;
+            const sheets = [];
+            const add = (name, desc, rows, widths) => sheets.push({ name, desc, rows: (rows || []).filter(Boolean), widths });
+            // 1. Resumen (estado de resultados) sin la parte de socios
+            const sum = d.summary.filter(r => !/^Retiros Socio|^SOCIOS$/.test(String(r['Concepto'])));
+            add('Resumen', 'Estado de resultados del periodo: ventas, costo, utilidad, cartera y compras', sum, [{ wch: 48 }, { wch: 18 }, { wch: 40 }]);
+            // 2. Ventas: una fila por factura con lo que pide el contador
+            const sales = d.pSales.map(x => {
+                const items = Array.isArray(x.items) ? x.items : [];
+                const ship = num(x.shipping), disc = num(x.discount), total = num(x.total), paid = num(x.paid);
+                const gross = items.length ? items.reduce((a, i) => a + num(i.price) * (parseInt(i.qty) || 1), 0) : (total - ship + disc);
+                return { 'Fecha': x.date, 'Nº Factura': x.id, 'Cliente': x.clientName || 'Cliente General', 'Canal': x.saleType === 'POR_MAYOR' ? 'Por mayor' : 'Detal',
+                    'Medio de pago': payMethodName(x.paymentMethod || 'efectivo'), 'Subtotal productos': r0(gross), 'Descuento': r0(disc), 'Envío cobrado': r0(ship),
+                    'Total factura': r0(total), 'Costo mercancía': r0(num(x.cost)), 'Cobrado': r0(x.status === 'PAGADO' ? total : paid),
+                    'Saldo por cobrar': r0(x.status === 'PAGADO' ? 0 : Math.max(0, total - paid)), 'Estado': x.status === 'PAGADO' ? 'Pagada' : 'Con saldo' };
+            });
+            if (sales.length) { const t = k => sales.reduce((a, r) => a + (r[k] || 0), 0); sales.push({ 'Fecha': 'TOTAL', 'Nº Factura': `${sales.length} facturas`, 'Cliente': '', 'Canal': '', 'Medio de pago': '', 'Subtotal productos': t('Subtotal productos'), 'Descuento': t('Descuento'), 'Envío cobrado': t('Envío cobrado'), 'Total factura': t('Total factura'), 'Costo mercancía': t('Costo mercancía'), 'Cobrado': t('Cobrado'), 'Saldo por cobrar': t('Saldo por cobrar'), 'Estado': '' }); }
+            add('Ventas', 'Una fila por factura de venta (con medio de pago y saldo por cobrar)', sales);
+            add('Ventas detalle', 'Cada producto vendido, con su costo y el descuento repartido', d.detailedRows);
+            add('Productos vendidos', 'Unidades y ganancia por producto en el periodo', d.prodRows);
+            try {
+                const mim = moneyInByMethod(d.isAll ? '' : d.targetKey);
+                const med = Object.keys(mim).map(k => ({ 'Medio de pago': payMethodName(k), 'Entró': r0(mim[k].in), 'Comisiones plataforma': r0(mim[k].fees), 'Devoluciones': r0(mim[k].refunds || 0), 'Neto': r0(mim[k].in - mim[k].fees - (mim[k].refunds || 0)) }));
+                if (med.length) med.push({ 'Medio de pago': 'TOTAL', 'Entró': med.reduce((a, r) => a + r['Entró'], 0), 'Comisiones plataforma': med.reduce((a, r) => a + r['Comisiones plataforma'], 0), 'Devoluciones': med.reduce((a, r) => a + r['Devoluciones'], 0), 'Neto': med.reduce((a, r) => a + r['Neto'], 0) });
+                add('Ingresos por medio', 'Cuánto entró por efectivo, Nequi, banco, Wompi... y sus comisiones', med);
+            } catch (err) {}
+            add('Abonos de clientes', 'Pagos recibidos de clientes en el periodo', d.debtRows);
+            add('Compras proveedores', 'Facturas de mercancía e insumos registradas', d.payRows);
+            add('Pagos a proveedores', 'Abonos y pagos hechos a proveedores', d.supPayRows);
+            const gastos = d.pOpExpenses.map(e => ({ 'Fecha': e.date, 'Tipo': e.expType || '', 'Descripción': e.desc || '', 'Pagado con': e.payMethod ? payMethodName(e.payMethod) : '', 'Observación': e.notes || '', 'Monto': r0(num(e.amount)) }));
+            if (gastos.length) gastos.push({ 'Fecha': 'TOTAL', 'Tipo': '', 'Descripción': `${gastos.length} gastos`, 'Pagado con': '', 'Observación': '', 'Monto': gastos.reduce((a, r) => a + r['Monto'], 0) });
+            add('Gastos', 'Gastos operativos (sin pagos a proveedores)', gastos);
+            try {
+                const fees = expenses.filter(e => e.auto === 'fee' && inPeriod(parseEsDate(e.date))).map(e => ({ 'Fecha': e.date, 'Medio': payMethodName(e.method), 'Detalle': e.desc, 'Comisión': r0(num(e.amount)) }));
+                add('Comisiones', 'Comisiones cobradas por las plataformas de pago', fees);
+            } catch (err) {}
+            const loss = losses.filter(l => inPeriod(new Date(l.rawDate))).map(l => ({ 'Fecha': l.date, 'Producto': l.name, 'Cantidad': l.qty, 'Costo unit.': Math.round(l.unitCost), 'Valor pérdida': Math.round(l.total), 'Motivo': l.reason, 'Observaciones': l.notes || '' }));
+            add('Pérdidas y muestras', 'Productos dañados, perdidos o usados como tester (al costo)', loss);
+            add('Retiros del dueño', 'Dinero que el dueño sacó del negocio', d.witRows);
+            try {
+                const bal = accountBalances().filter(b => !b.personal).map(b => ({ 'Cuenta': b.name, 'Saldo hoy': r0(b.balance) }));
+                try { bal.push({ 'Cuenta': 'Dinero en camino (Wompi, transportadoras)', 'Saldo hoy': r0(transitTotals().amount) }); } catch (err) {}
+                add('Saldos de cuentas', 'Cuánto hay hoy en cada cuenta del negocio', bal);
+            } catch (err) {}
+            // Índice + hojas numeradas (las vacías no se incluyen, se indican en el índice)
+            const wb = XLSX.utils.book_new();
+            let n = 0; const index = [];
+            const used = sheets.map(sh => { const has = sh.rows.length > 0; const name = has ? `${++n}. ${sh.name}`.slice(0, 31) : ''; index.push({ 'Hoja': has ? name : `— ${sh.name}`, 'Qué contiene': sh.desc, 'Filas': has ? sh.rows.length : 'Sin movimientos' }); return { ...sh, sheet: name }; });
+            const head = [{ 'Hoja': 'FRAGATTA PARFUMS · INFORME PARA EL CONTADOR', 'Qué contiene': `Periodo: ${d.periodLabel}`, 'Filas': '' }, { 'Hoja': 'Generado', 'Qué contiene': new Date().toLocaleString('es-CO'), 'Filas': '' }, { 'Hoja': '', 'Qué contiene': '', 'Filas': '' }];
+            const wsI = XLSX.utils.json_to_sheet(head.concat(index)); wsI['!cols'] = [{ wch: 34 }, { wch: 70 }, { wch: 16 }];
+            XLSX.utils.book_append_sheet(wb, wsI, 'Índice');
+            used.filter(sh => sh.sheet).forEach(sh => {
+                const ws = makeSheet(sh.rows);
+                if (sh.widths) ws['!cols'] = sh.widths;
+                try { if (ws['!ref']) ws['!autofilter'] = { ref: ws['!ref'] }; } catch (err) {}
+                XLSX.utils.book_append_sheet(wb, ws, sh.sheet);
+            });
+            XLSX.writeFile(wb, `Contador_Fragatta_${d.isAll ? 'Historico' : d.targetKey}.xlsx`);
+            showToast('📒 Informe para el contador descargado');
         }
                 function adjustAccount(id) {
             const b = accountBalances().find(x => x.id === id); if (!b) return;
@@ -11853,9 +12013,15 @@
                 const p = products.find(x => String(x.id) === String(it.id)) || {};
                 const owner = p.id ? stockOwner(p) : null;
                 const recv = parseInt(it.qty) || 0, back = ret[String(it.id)] || 0;
-                const sold = sales.filter(s => new Date(s.rawDate || 0).getTime() >= since).reduce((a, s) => a + (s.items || []).reduce((b, i) => b + (String(i.id) === String(it.id) || (owner && String(stockOwner(products.find(x => String(x.id) === String(i.id)) || {}).id) === String(owner.id) && !i.decant) ? (parseInt(i.qty) || 0) : 0), 0), 0);
                 const stock = owner ? (parseInt(owner.stock) || 0) : 0;
-                const canReturn = Math.max(0, Math.min(stock, recv - back));
+                // Primero se vende lo más viejo: lo que queda en bodega son las unidades más nuevas. Si después de esta
+                // factura llegaron otras con este perfume, esas van "encima"; lo que sobre es de esta factura.
+                const later = purchaseOrders.filter(x => x !== o && (x.status === 'RECIBIDO' || x.status === 'EDITANDO') && new Date(x.receivedAt || 0).getTime() > since).reduce((a, x) => {
+                    const xr = (x.returns || []).filter(r => String(r.id) === String(it.id)).reduce((b, r) => b + (parseInt(r.qty) || 0), 0);
+                    return a + (x.items || []).filter(y => String(y.id) === String(it.id)).reduce((b, y) => b + (parseInt(y.qty) || 0), 0) - xr;
+                }, 0);
+                const canReturn = Math.max(0, Math.min(recv - back, stock - Math.max(0, later)));
+                const sold = Math.max(0, recv - back - canReturn);
                 return { it, p, id: String(it.id), name: p.name || it.name || '(producto eliminado)', recv, back, sold, stock, canReturn, cost: parseFloat(it.cost) || 0, toPay: (recv - back) * (parseFloat(it.cost) || 0) };
             });
         }
@@ -11878,12 +12044,13 @@
                     <div class="bg-purple-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-purple-700">Total factura</p><p class="text-base font-black text-purple-900">${moneySigned(total)}</p></div>
                     <div class="bg-emerald-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-emerald-700">Abonado</p><p class="text-base font-black text-emerald-800">${moneySigned(paid)}</p></div>
                     <div class="bg-rose-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-rose-700">${paid > total + 0.5 ? 'A tu favor' : 'Debes'}</p><p class="text-base font-black text-rose-800">${moneySigned(Math.abs(total - paid))}</p></div>
-                    <div class="bg-sky-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-sky-700">Sin vender (puedes devolver)</p><p class="text-base font-black text-sky-800">${moneySigned(returnable)}</p></div>
+                    <div class="bg-sky-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-sky-700">${o.fixed ? 'Sin vender (en bodega)' : 'Sin vender (puedes devolver)'}</p><p class="text-base font-black text-sky-800">${moneySigned(returnable)}</p></div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <label class="font-bold text-slate-600">Fecha de pago <input type="date" value="${pay.dueDate || ''}" onchange="setInvoiceDue('${o.id}', this.value)" class="ml-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-bold"></label>
-                    <label class="flex items-center gap-1.5 font-bold text-sky-800"><input type="checkbox" ${o.returnable ? 'checked' : ''} onchange="setInvoiceReturnable('${o.id}', this.checked)"> ↩️ Puedo devolver lo que no venda</label>
-                    <button onclick="document.getElementById('sinv-modal').classList.add('hidden'); startOrderEdit('${o.id}')" class="ml-auto bg-sky-50 border border-sky-200 text-sky-800 px-2.5 py-1.5 rounded-lg font-bold">+ Agregar / quitar productos</button>
+                    <span class="inline-flex rounded-lg border border-slate-200 overflow-hidden font-bold"><button onclick="setInvoiceFixed('${o.id}', true)" class="px-2.5 py-1.5 ${o.fixed ? 'bg-slate-900 text-white' : 'bg-white text-slate-600'}">🔒 Fija</button><button onclick="setInvoiceFixed('${o.id}', false)" class="px-2.5 py-1.5 ${o.fixed ? 'bg-white text-slate-600' : 'bg-sky-600 text-white'}">✏️ Editable</button></span>
+                    ${paid >= total - 0.5 && total > 0 ? '<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-black">✅ Pagada</span>' : `<button onclick="openPayableAbonoModal('${pay.id || ''}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">💵 Pagar / abonar</button>`}
+                    ${o.fixed ? '' : `<button onclick="document.getElementById('sinv-modal').classList.add('hidden'); startOrderEdit('${o.id}')" class="ml-auto bg-sky-50 border border-sky-200 text-sky-800 px-2.5 py-1.5 rounded-lg font-bold">+ Agregar / quitar productos</button>`}
                 </div>
                 <div class="overflow-x-auto"><table class="w-full text-left whitespace-nowrap">
                     <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase"><tr><th class="p-2">Perfume</th><th class="p-2 text-center">Llegaron</th><th class="p-2 text-center">Vendidos*</th><th class="p-2 text-center">Devueltos</th><th class="p-2 text-center">Quedan</th><th class="p-2">Costo unit.</th><th class="p-2 text-right">A pagar</th><th class="p-2">Devolver</th></tr></thead>
@@ -11893,14 +12060,15 @@
                         <td class="p-2 text-center text-emerald-700 font-bold">${l.sold}</td>
                         <td class="p-2 text-center ${l.back ? 'text-rose-600 font-bold' : 'text-slate-400'}">${l.back || '—'}</td>
                         <td class="p-2 text-center font-bold ${l.canReturn ? 'text-sky-700' : 'text-slate-400'}">${l.canReturn}</td>
-                        <td class="p-2"><input type="number" min="0" value="${l.cost}" onchange="setInvoicePrice('${o.id}', '${l.id}', this.value)" class="w-24 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-right" title="Cambia el precio que te cobra el proveedor"></td>
+                        <td class="p-2">${o.fixed ? `<span class="font-bold">${moneySigned(l.cost)}</span>` : `<input type="number" min="0" value="${l.cost}" onchange="setInvoicePrice('${o.id}', '${l.id}', this.value)" class="w-24 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-right" title="Cambia el precio que te cobra el proveedor">`}</td>
                         <td class="p-2 text-right font-black text-purple-700">${moneySigned(l.toPay)}</td>
-                        <td class="p-2">${l.canReturn ? `<div class="flex items-center gap-1"><input type="checkbox" class="ret-chk" data-pid="${l.id}" ${o.returnable ? 'checked' : ''} onchange="updateReturnSummary('${o.id}')"><input type="number" min="0" max="${l.canReturn}" value="${l.canReturn}" id="ret-${o.id}-${l.id}" oninput="updateReturnSummary('${o.id}')" class="w-12 bg-white border border-slate-200 rounded-lg px-1 py-1 text-center font-bold"><button onclick="returnToSupplier('${o.id}', '${l.id}')" title="Devolver solo este" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2 py-1 rounded-lg font-bold">↩️</button></div>` : '<span class="text-slate-300">—</span>'}</td>
+                        <td class="p-2">${o.fixed ? '<span class="text-slate-300">🔒</span>' : l.canReturn ? `<div class="flex items-center gap-1"><input type="checkbox" class="ret-chk" data-pid="${l.id}" ${o.returnable ? 'checked' : ''} onchange="updateReturnSummary('${o.id}')"><input type="number" min="0" max="${l.canReturn}" value="${l.canReturn}" id="ret-${o.id}-${l.id}" oninput="updateReturnSummary('${o.id}')" class="w-12 bg-white border border-slate-200 rounded-lg px-1 py-1 text-center font-bold"><button onclick="returnToSupplier('${o.id}', '${l.id}')" title="Devolver solo este" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2 py-1 rounded-lg font-bold">↩️</button></div>` : '<span class="text-slate-300">—</span>'}</td>
                     </tr>`).join('')}</tbody>
                 </table></div>
-                <p class="text-[10px] text-slate-400">* Vendidos desde que llegó la factura (pueden incluir unidades que ya tenías antes). "Quedan" = lo máximo que puedes devolver hoy. Al devolver se descuenta del stock y de la factura. Al cambiar un precio, las ventas que ya hiciste no cambian: solo lo que queda y la factura.</p>
+                <p class="text-[10px] text-slate-400">* Vendidos de esta factura: primero se vende lo que ya tenías y después lo de esta factura. Si un cliente te devuelve un perfume, vuelve a contar como "Queda". "Quedan" = lo que puedes devolver hoy. Al devolver se descuenta del stock y de la factura. Al cambiar un precio, las ventas que ya hiciste no cambian: solo lo que queda y la factura.</p>
                 ${(o.returns || []).length || (o.priceLog || []).length ? `<details class="text-[11px] text-slate-600"><summary class="cursor-pointer font-bold">Historial de esta factura</summary><div class="mt-1 space-y-0.5">${[...(o.returns || []).map(r => [r.date, `↩️ Devolviste ${r.qty} × ${r.name} (${moneySigned(r.qty * r.cost)})`]), ...(o.priceLog || []).map(r => [r.date, `💲 ${r.name}: ${moneySigned(r.from)} → ${moneySigned(r.to)}`])].sort((a, b) => String(a[0]).localeCompare(String(b[0]))).map(x => `<p>${new Date(x[0]).toLocaleDateString('es-CO')} · ${x[1]}</p>`).join('')}</div></details>` : ''}
-                ${returnable > 0 ? `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 space-y-2">
+                ${o.fixed ? `<p class="bg-slate-100 border border-slate-200 rounded-2xl p-3 font-bold text-slate-700">🔒 Factura fija: se paga completa. No se devuelve ni se cambian precios. Si el proveedor acepta cambios, toca <b>✏️ Editable</b>.</p>` : ''}
+                ${!o.fixed && returnable > 0 ? `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 space-y-2">
                     <div class="flex flex-wrap items-center gap-2"><p class="font-black text-rose-800 mr-auto">↩️ Devolución en bloque</p>
                         <button onclick="setAllReturn('${o.id}', true)" class="bg-white border border-rose-200 text-rose-700 px-2 py-1 rounded-lg font-bold">Marcar todo</button>
                         <button onclick="setAllReturn('${o.id}', false)" class="bg-white border border-slate-200 text-slate-600 px-2 py-1 rounded-lg font-bold">Desmarcar todo</button></div>
@@ -11914,7 +12082,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <button onclick="printSupplierInvoice('${o.id}', 'cost')" class="bg-slate-900 hover:bg-black text-white py-2 rounded-xl font-bold"><i class="fa-solid fa-print"></i> Imprimir con costos y total</button>
                     <button onclick="printSupplierInvoice('${o.id}', 'nocost')" class="bg-white border border-slate-300 text-slate-800 py-2 rounded-xl font-bold"><i class="fa-solid fa-print"></i> Imprimir sin costos</button>
-                    <button onclick="printSupplierInvoice('${o.id}', 'return')" class="bg-white border border-rose-300 text-rose-700 py-2 rounded-xl font-bold"><i class="fa-solid fa-print"></i> Imprimir lista de devolución</button>
+                    ${o.fixed ? '' : `<button onclick="printSupplierInvoice('${o.id}', 'return')" class="bg-white border border-rose-300 text-rose-700 py-2 rounded-xl font-bold"><i class="fa-solid fa-print"></i> Imprimir lista de devolución</button>`}
                 </div>
             </div>`;
             m.classList.remove('hidden');
@@ -11961,22 +12129,25 @@
             const o = purchaseOrders.find(x => x.id === id); if (!o) return;
             const lines = invLines(o); const pay = payables.find(x => x.id === o.payableId) || {};
             const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            // Foto de cada perfume junto al nombre
+            const ph = l => { const src = productRawImage(l.p && l.p.id ? l.p : products.find(x => String(x.id) === String(l.id))); return src ? `<img class="ph" src="${esc(src)}">` : '<span class="ph ph0">🧴</span>'; };
+            lines.forEach(l => { l.nameHtml = `<span class="pn">${ph(l)}<span>${esc(l.name)}</span></span>`; });
             let rows = lines, head = '', body = '', foot = '';
             const ret = mode === 'return';
             if (ret) {
                 const marked = document.querySelector('#sinv-modal .ret-chk') ? markedReturns(id) : [];
                 rows = marked.length ? marked.map(x => ({ ...x.l, qtyOut: x.q })) : lines.filter(l => l.canReturn > 0).map(l => ({ ...l, qtyOut: l.canReturn }));
                 head = '<tr><th>#</th><th style="text-align:left">Perfume</th><th>Cantidad a devolver</th><th>Revisado</th></tr>';
-                body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${esc(l.name)}</td><td><b>${l.qtyOut}</b></td><td>☐</td></tr>`).join('');
+                body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left"><span class="pn">${ph(l)}<span>${esc(l.name)}</span></span></td><td><b>${l.qtyOut}</b></td><td>☐</td></tr>`).join('');
                 foot = `<tr><td></td><td style="text-align:right"><b>Total unidades</b></td><td><b>${rows.reduce((a, l) => a + l.qtyOut, 0)}</b></td><td></td></tr>`;
             } else if (mode === 'nocost') {
                 head = '<tr><th>#</th><th style="text-align:left">Perfume</th><th>Llegaron</th><th>Devueltos</th><th>Quedan en factura</th></tr>';
-                body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${esc(l.name)}</td><td>${l.recv}</td><td>${l.back || '—'}</td><td><b>${l.recv - l.back}</b></td></tr>`).join('');
+                body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${l.nameHtml}</td><td>${l.recv}</td><td>${l.back || '—'}</td><td><b>${l.recv - l.back}</b></td></tr>`).join('');
                 foot = `<tr><td></td><td style="text-align:right"><b>Total unidades</b></td><td><b>${rows.reduce((a, l) => a + l.recv, 0)}</b></td><td><b>${rows.reduce((a, l) => a + l.back, 0) || '—'}</b></td><td><b>${rows.reduce((a, l) => a + l.recv - l.back, 0)}</b></td></tr>`;
             } else {
                 const total = lines.reduce((a, l) => a + l.toPay, 0), paid = parseFloat(pay.paid) || 0;
                 head = '<tr><th>#</th><th style="text-align:left">Perfume</th><th>Cant.</th><th>Devueltos</th><th>Costo unit.</th><th style="text-align:right">Subtotal</th></tr>';
-                body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${esc(l.name)}</td><td>${l.recv}</td><td>${l.back || '—'}</td><td>${moneySigned(l.cost)}</td><td style="text-align:right">${moneySigned(l.toPay)}</td></tr>`).join('');
+                body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${l.nameHtml}</td><td>${l.recv}</td><td>${l.back || '—'}</td><td>${moneySigned(l.cost)}</td><td style="text-align:right">${moneySigned(l.toPay)}</td></tr>`).join('');
                 foot = `<tr><td colspan="5" style="text-align:right"><b>TOTAL FACTURA</b></td><td style="text-align:right"><b>${moneySigned(total)}</b></td></tr>
                         <tr><td colspan="5" style="text-align:right">Abonado</td><td style="text-align:right">${moneySigned(paid)}</td></tr>
                         <tr><td colspan="5" style="text-align:right"><b>${paid > total + 0.5 ? 'A favor' : 'Saldo por pagar'}</b></td><td style="text-align:right"><b>${moneySigned(Math.abs(total - paid))}</b></td></tr>`;
@@ -11990,6 +12161,7 @@
                 .hd img{width:56px;height:56px;border-radius:10px;object-fit:cover}
                 h1{font-size:18px;margin:0}.muted{color:#555}
                 table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #ccc;padding:6px;text-align:center}th{background:#f2f2f2;font-size:11px;text-transform:uppercase}
+                .pn{display:flex;align-items:center;gap:8px}.ph{width:38px;height:38px;border-radius:8px;object-fit:cover;flex-shrink:0;background:#f4f4f4}.ph0{display:inline-flex;align-items:center;justify-content:center;font-size:18px}
                 .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}.sign{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.sign div{border-top:1px solid #111;padding-top:4px;text-align:center}
                 @media print{button{display:none}}
             </style></head><body>
@@ -12012,6 +12184,24 @@
             saveDataLocalOnly(); try { renderPayablesTable(); renderDueAlerts(); updateDashboard(); } catch (e) {}
             showToast('Fecha de pago guardada');
         }
+        function setInvoiceFixed(id, fixed) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            if (!!o.fixed === !!fixed) return;
+            if (!fixed && !confirm('¿Volver editable esta factura?\n\nPodrás devolver lo que no vendas, cambiar precios y agregar o quitar productos.')) return;
+            o.fixed = !!fixed; o.returnable = !fixed; persistOrder(o); openSupplierInvoice(id);
+            try { renderOrdersList(); updateDashboard(); } catch (e) {}
+            showToast(fixed ? '🔒 Factura fija: se paga completa' : '✏️ Factura editable');
+        }
+        // Una factura fija no se puede devolver, cambiar de precio ni editar
+        (function guardFixedInvoices() {
+            const isFixed = id => { const o = purchaseOrders.find(x => x.id === id); return !!(o && o.fixed); };
+            const msg = () => alert('🔒 Esta factura es fija (se paga completa).\n\nSi el proveedor acepta cambios, ábrela y toca "✏️ Editable".');
+            ['setInvoicePrice', 'returnToSupplier', 'returnBulk', 'startOrderEdit'].forEach(fn => {
+                const o = window[fn]; if (typeof o !== 'function' || o._fx) return;
+                const w = function (id) { if (isFixed(id)) { msg(); return; } return o.apply(this, arguments); };
+                w._fx = true; Object.keys(o).forEach(k => w[k] = o[k]); window[fn] = w;
+            });
+        })();
         function setInvoiceReturnable(id, v) { const o = purchaseOrders.find(x => x.id === id); if (!o) return; o.returnable = !!v; persistOrder(o); openSupplierInvoice(id); try { updateDashboard(); } catch (e) {} }
         function setInvoicePrice(id, pid, val) {
             const o = purchaseOrders.find(x => x.id === id); if (!o) return;
@@ -12193,5 +12383,3 @@
     </script>
 </body>
 </html>
-
-                                    
