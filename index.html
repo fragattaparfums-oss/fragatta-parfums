@@ -51,7 +51,7 @@
             measurementId: "G-973P7Z8SN3"
         };
 
-        const app = initializeApp(firebaseConfig);
+        const app = initializeApp(firebaseConfig, 'tienda'); // sesión propia: no se mezcla con la del sistema
         // Caché en el dispositivo + conexión estable con señal débil: la tienda abre rápido aunque el internet esté lento
         let db;
         try {
@@ -461,6 +461,9 @@
                     </button>
                     <button onclick="migrateImagesToStorage()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-3.5 py-2 rounded-lg font-bold transition flex items-center gap-1.5 shadow">
                         <i class="fas fa-bolt"></i> Optimizar fotos (página más rápida)
+                    </button>
+                    <button onclick="downloadPricedCatalogPdf()" class="bg-white hover:bg-amber-50 text-luxury-dark border border-luxury-gold text-xs px-3.5 py-2 rounded-lg font-bold transition flex items-center gap-1.5 shadow">
+                        <i class="fas fa-file-pdf text-rose-600"></i> Catálogo PDF con precios
                     </button>
                     <button onclick="openStoryMaker()" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs px-3.5 py-2 rounded-lg font-bold transition flex items-center gap-1.5 shadow">
                         📲 Historia de Instagram
@@ -2440,8 +2443,13 @@
                             try { await Promise.race([window.fbSignIn(STORE_ACCTS[k], pass), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 9000))]); signed = true; break; } catch (e) {}
                         }
                     }
-                    // Mientras no se active la seguridad en Firebase, funciona como siempre con la contraseña
-                    if (signed || h === ADMIN_PASSWORD_HASH || h === ADMIN_MASTER_HASH) return close(true);
+                    // Con la seguridad activa, solo entra si Firebase también acepta la contraseña
+                    if (signed) return close(true);
+                    if (typeof window.fbSignIn !== 'function' && (h === ADMIN_PASSWORD_HASH || h === ADMIN_MASTER_HASH)) return close(true);
+                    if (h === ADMIN_PASSWORD_HASH || h === ADMIN_MASTER_HASH) {
+                        err.innerText = 'La contraseña es correcta, pero Firebase no la aceptó. Revisa tu internet o que la cuenta ' + (h === ADMIN_MASTER_HASH ? 'admin' : 'caja') + '@pos-sistema.example.com tenga en Firebase esta misma contraseña.';
+                        err.style.display = 'block'; btn.disabled = false; btn.innerText = 'Entrar'; return;
+                    }
                     err.innerText = 'Contraseña incorrecta.'; err.style.display = 'block'; btn.disabled = false; btn.innerText = 'Entrar';
                 };
             });
@@ -3474,6 +3482,40 @@
             const t = ideal.includes('noche') && !ideal.includes('dia') ? 'DE NOCHE' : ideal.includes('dia') ? 'DE DÍA' : '';
             return [g, t].filter(Boolean);
         }
+        // ===== Catálogo en PDF CON precios (igual al del catálogo, solo para el administrador) =====
+        function downloadPricedCatalogPdf() {
+            const inclSold = confirm('¿Incluir también los perfumes agotados?\n\nAceptar = Sí (salen marcados "Agotado")\nCancelar = No, solo los disponibles');
+            const list = products.filter(p => p.isActive && (inclSold || !isSoldOut(p)))
+                .sort((a, b) => String(a.category || '').localeCompare(String(b.category || ''), 'es') || String(a.title || '').localeCompare(String(b.title || ''), 'es')).slice(0, 600);
+            if (!list.length) return alert('Todavía no cargan los perfumes. Intenta en unos segundos.');
+            const e = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const w = window.open('', '_blank');
+            if (!w) return alert('Permite las ventanas emergentes para descargar el PDF.');
+            const card = p => {
+                const decs = getProductOptions(p).filter(o => !o.main).map(o => `${e(o.decant && o.ml ? o.ml + ' ml' : o.label)} ${formatPrice(o.price)}`).join(' · ');
+                const img = p.image && !/placehold/.test(p.image) ? `<img src="${e(p.image)}">` : '🧴';
+                return `<div class="c">${isSoldOut(p) ? '<span class="ag">Agotado</span>' : ''}<div class="im">${img}</div><div class="b">${e(p.brand && p.brand !== 'LUXURY' ? p.brand : '')}</div><div class="n">${e(p.title)}</div><div class="g">${e([p.gender, p.size].filter(Boolean).join(' · '))}</div>
+                    <div class="pr">${p.oldPrice && p.oldPrice > p.price ? `<s>${formatPrice(p.oldPrice)}</s> ` : ''}${formatPrice(p.price)}</div>${decs ? `<div class="dc">${decs}</div>` : ''}</div>`;
+            };
+            const groups = {}; list.forEach(p => (groups[p.category || 'Otros'] = groups[p.category || 'Otros'] || []).push(p));
+            const body = Object.entries(groups).map(([cat, ps]) => `<h2>${e(cat)} <span>(${ps.length})</span></h2><div class="grid">${ps.map(card).join('')}</div>`).join('');
+            w.document.write(`<html><head><meta charset="utf-8"><title>Catálogo con precios</title><style>
+                @page{size:letter;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0}
+                h1{font-family:Georgia,serif;letter-spacing:.2em;text-align:center;font-size:20px;margin:6px 0 2px;text-transform:uppercase}.sub{text-align:center;color:#777;font-size:11px;margin-bottom:6px}
+                h2{font-family:Georgia,serif;font-size:14px;margin:12px 0 6px;border-bottom:2px solid #d4af37;padding-bottom:3px;break-after:avoid}h2 span{color:#999;font-size:11px;font-weight:normal}
+                .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.c{position:relative;border:1px solid #e6e1d3;border-radius:10px;padding:6px;text-align:center;break-inside:avoid}
+                .im{width:100%;aspect-ratio:1;border-radius:8px;background:#f6f4ee;display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden}.im img{width:100%;height:100%;object-fit:cover}
+                .b{font-size:9px;letter-spacing:.15em;color:#b89228;font-weight:bold;margin-top:5px;text-transform:uppercase}.n{font-weight:bold;font-size:11px;margin-top:2px}.g{font-size:9px;color:#666;margin-top:2px}
+                .pr{font-size:13px;font-weight:900;color:#be123c;margin-top:3px}.pr s{color:#999;font-weight:normal;font-size:10px}.dc{font-size:8.5px;color:#555;margin-top:2px}
+                .ag{position:absolute;top:8px;left:8px;background:#111;color:#fff;font-size:8px;font-weight:bold;padding:2px 6px;border-radius:99px}
+                .np{text-align:center;padding:8px}@media print{.np{display:none}}
+            </style></head><body><div class="np"><button onclick="window.print()" style="padding:10px 18px;font-weight:bold">Guardar como PDF / Imprimir</button></div>
+                <h1>Catálogo de Perfumes</h1><div class="sub">${list.length} fragancias · precios de ${new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                ${body}
+                <script>window.onload=function(){setTimeout(function(){window.print();},900);}<\/script></body></html>`);
+            w.document.close();
+        }
+
         function openStoryMaker() {
             let m = document.getElementById('story-maker');
             if (!m) { m = document.createElement('div'); m.id = 'story-maker'; m.className = 'fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-3'; m.onclick = e => { if (e.target === m) m.remove(); }; document.body.appendChild(m); }
