@@ -1896,6 +1896,13 @@
                     <div class="flex gap-2"><input type="text" id="prod-barcode" placeholder="Escanéalo o escríbelo" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"><button type="button" onclick="openScanner('form')" class="bg-slate-900 text-white px-3 rounded-xl font-bold"><i class="fa-solid fa-barcode"></i></button></div>
                 </div>
                 <div id="price-hint" class="hidden p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] text-emerald-900"></div>
+                <div id="prod-combo-box" class="p-3 bg-sky-50/70 border border-sky-200 rounded-xl space-y-1.5">
+                    <p class="font-black text-sky-900 text-xs">🎁 ¿Es una promoción o kit con perfumes del inventario?</p>
+                    <p class="text-[10px] text-sky-800">Elige los perfumes que trae. Al venderla se descuentan de esos perfumes (no tiene stock propio) y su costo es la suma de ellos. Si es de una sola loción, deja esto vacío.</p>
+                    <div id="prod-combo-rows" class="space-y-1"></div>
+                    <div class="relative"><input type="text" id="prod-combo-search" oninput="prodComboSearch()" autocomplete="off" placeholder="Buscar perfume para agregar…" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
+                        <div id="prod-combo-results" class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-10 hidden max-h-56 overflow-y-auto"></div></div>
+                </div>
                 <div id="prod-decant-box" class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                         <label class="font-bold text-slate-700">💧 Decants <span class="font-normal text-slate-500">(marca los que vendes)</span></label>
@@ -2080,6 +2087,14 @@
             <p class="font-bold text-slate-600 pt-1">2. ¿Se lleva otro producto a cambio? (opcional)</p>
             <div class="flex gap-2"><select id="ret-add-product" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select><button onclick="addReturnProduct()" class="bg-emerald-600 text-white px-3 rounded-xl font-bold">Agregar</button></div>
             <div id="ret-adds" class="space-y-1.5"></div>
+            <div id="ret-ship-box" class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+                <p class="font-bold text-amber-900">3. Envío</p>
+                <label id="ret-shipback-row" class="hidden flex items-center gap-2 font-bold text-slate-700"><input type="checkbox" id="ret-shipback" onchange="updateReturnSummary()"> <span id="ret-shipback-label">Devolverle también el envío que pagó</span></label>
+                <div class="flex flex-wrap items-center gap-2"><span class="font-bold text-slate-700">¿Cuánto pierdes en envíos por esta devolución?</span><input type="number" min="0" id="ret-shiploss" value="0" oninput="updateReturnSummary()" class="w-28 bg-white border border-amber-300 rounded-lg px-2 py-1 font-black text-right"><select id="ret-shiploss-method" class="bg-white border border-slate-200 rounded-lg px-2 py-1"></select></div>
+                <p class="text-[10px] text-amber-800">Lo que pagaste o te cobra la transportadora por el envío de ida que se perdió y/o el regreso. Sale de la caja como gasto de envío. Deja 0 si no perdiste nada.</p>
+                <label id="ret-shipshare-row" class="hidden flex items-center gap-2 font-bold text-slate-700"><input type="checkbox" id="ret-shipshare" checked onchange="updateReturnSummary()"> <span id="ret-shipshare-label">Descontar ese envío de la ganancia del vendedor (baja su comisión)</span></label>
+            </div>
+            <p id="ret-seller" class="hidden bg-purple-50 border border-purple-200 rounded-xl p-3 leading-relaxed font-bold text-purple-900"></p>
             <p id="ret-summary" class="bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed"></p>
             <div id="ret-refund-box" class="hidden bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2">
                 <p class="font-bold text-sky-800">¿Qué hacer con el dinero que sobra?</p>
@@ -3189,6 +3204,7 @@
             const netSales = tGross - tDisc;
             const grossProfit = netSales + tShip - tCost;
             const opProfit = grossProfit - sumOpExp;
+            const sumSellerCom = pOpExpenses.filter(e => e.auto === 'commission').reduce((a, e) => a + num(e.amount), 0);
             const periodLabel = isAll ? 'Histórico completo' : targetKey;
             const summary = [
                 { 'Concepto': 'FRAGATTA PARFUMS - REPORTE CONTABLE', 'Valor': '', 'Nota': `Periodo: ${periodLabel}` },
@@ -3204,7 +3220,8 @@
                 { 'Concepto': '= Total facturado', 'Valor': r0(tTotal), 'Nota': '' },
                 { 'Concepto': '(-) Costo de la mercancía vendida', 'Valor': r0(tCost), 'Nota': 'Costo unitario x unidades vendidas' },
                 { 'Concepto': '= UTILIDAD BRUTA', 'Valor': r0(grossProfit), 'Nota': `Margen ${pctTxt(grossProfit, tTotal)}` },
-                { 'Concepto': '(-) Gastos operativos', 'Valor': r0(sumOpExp), 'Nota': 'No incluye pagos a proveedores' },
+                { 'Concepto': '(-) Gastos operativos', 'Valor': r0(sumOpExp - sumSellerCom), 'Nota': 'No incluye pagos a proveedores ni comisiones de vendedores' },
+                { 'Concepto': '(-) Comisiones pagadas a vendedores', 'Valor': r0(sumSellerCom), 'Nota': '% de la ganancia que se le paga a quien vendió (no es utilidad del negocio)' },
                 { 'Concepto': '= UTILIDAD OPERACIONAL', 'Valor': r0(opProfit), 'Nota': `Margen ${pctTxt(opProfit, tTotal)}` },
                 { 'Concepto': '', 'Valor': '', 'Nota': '' },
                 { 'Concepto': 'COBROS Y CARTERA', 'Valor': '', 'Nota': '' },
@@ -3231,7 +3248,7 @@
             let monthlyRows = null;
             if (isAll) {
                 const months = {};
-                const ensure = (k) => months[k] || (months[k] = { ventas: 0, desc: 0, env: 0, total: 0, costo: 0, gastos: 0, comprasMerc: 0, comprasIns: 0, pagosProv: 0, retiros: 0, cobrado: 0, n: 0 });
+                const ensure = (k) => months[k] || (months[k] = { ventas: 0, desc: 0, env: 0, total: 0, costo: 0, gastos: 0, comVend: 0, comprasMerc: 0, comprasIns: 0, pagosProv: 0, retiros: 0, cobrado: 0, n: 0 });
                 sales.forEach(s => {
                     const d = saleDate(s); if (isNaN(d)) return;
                     const m = ensure(getMonthKey(d));
@@ -3239,7 +3256,7 @@
                     const gross = items.length ? items.reduce((a, i) => a + num(i.price) * (parseInt(i.qty) || 1), 0) : (num(s.total) - num(s.shipping) + num(s.discount));
                     m.ventas += gross; m.desc += num(s.discount); m.env += num(s.shipping); m.total += num(s.total); m.costo += num(s.cost); m.cobrado += num(s.paid); m.n++;
                 });
-                expenses.forEach(e => { const d = parseEsDate(e.date); if (!d) return; const m = ensure(getMonthKey(d)); if (isSupplierPaymentExpense(e)) m.pagosProv += num(e.amount); else m.gastos += num(e.amount); });
+                expenses.forEach(e => { const d = parseEsDate(e.date); if (!d) return; const m = ensure(getMonthKey(d)); if (isSupplierPaymentExpense(e)) m.pagosProv += num(e.amount); else { m.gastos += num(e.amount); if (e.auto === 'commission') m.comVend += num(e.amount); } });
                 payables.forEach(pb => { const d = getPayableDate(pb); if (!d || d.getTime() <= 0) return; const m = ensure(getMonthKey(d)); if (getPayableType(pb) === 'INSUMOS') m.comprasIns += num(pb.total); else m.comprasMerc += num(pb.total); });
                 withdrawals.forEach(w => { const d = parseEsDate(w.date); if (!d) return; ensure(getMonthKey(d)).retiros += num(w.amount); });
                 monthlyRows = Object.keys(months).sort().map(k => {
@@ -3247,7 +3264,7 @@
                     const ub = m.total - m.costo;
                     return {
                         'Año-Mes': k, 'Nº Ventas': m.n, 'Ventas Brutas': r0(m.ventas), 'Descuentos': r0(m.desc), 'Envíos': r0(m.env), 'Total Facturado': r0(m.total),
-                        'Costo Mercancía': r0(m.costo), 'Utilidad Bruta': r0(ub), 'Margen %': pctTxt(ub, m.total), 'Gastos Operativos': r0(m.gastos),
+                        'Costo Mercancía': r0(m.costo), 'Utilidad Bruta': r0(ub), 'Margen %': pctTxt(ub, m.total), 'Gastos Operativos': r0(m.gastos - m.comVend), 'Comisiones Vendedores': r0(m.comVend),
                         'Utilidad Operacional': r0(ub - m.gastos), 'Compras Mercancía': r0(m.comprasMerc), 'Compras Insumos': r0(m.comprasIns),
                         'Pagos a Proveedores': r0(m.pagosProv), 'Retiros Socios': r0(m.retiros), 'Cobrado': r0(m.cobrado)
                     };
@@ -3355,7 +3372,7 @@
                         </div>
                         <div class="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2">
                             <span class="font-black text-emerald-600 text-xs">$${safePrice.toLocaleString('es-CO')}</span>
-                            <span id="pos-stock-${p.id}" class="text-[10px] font-bold ${safeStock <= 3 ? 'text-rose-500' : 'text-slate-500'}">${isCombo ? 'Combo' : 'Stock: ' + safeStock}</span>
+                            <span id="pos-stock-${p.id}" class="text-[10px] font-bold ${safeStock <= 3 ? 'text-rose-500' : 'text-slate-500'}">${isCombo ? (comboParts(p).length ? 'Alcanza: ' + comboAvail(p) : 'Combo') : 'Stock: ' + safeStock}</span>
                         </div>
                     </div>
                 `);
@@ -3370,6 +3387,10 @@
             const product = products.find(p => String(p.id) === String(productId));
             if (!product) return;
             const safeStock = isNaN(parseInt(product.stock)) ? 0 : parseInt(product.stock);
+            if (isComboProduct(product) && comboParts(product).length) {
+                const short = comboShort(product, 1);
+                if (short.length) return alert(`No alcanza para vender "${product.name}".\n\nFalta stock de:\n• ${short.join('\n• ')}`);
+            }
             if (!isComboProduct(product) && safeStock <= 0) {
                 return showToast('Sin existencias en stock', 'error');
             }
@@ -4184,6 +4205,32 @@
             return Array.isArray(p.items) && p.items.length > 0 && p.items.some(x => x && x.prodId !== undefined);
         }
 
+        // Promoción/kit con perfumes del inventario: cuántas alcanzan con el stock de esos perfumes (sin contar lo que ya está en el carrito si cart=false)
+        function comboParts(p) { return Array.isArray(p && p.items) ? p.items.filter(x => x && x.prodId !== undefined) : []; }
+        function comboAvail(p, minusCart) {
+            const parts = comboParts(p); if (!parts.length) return null;
+            let n = Infinity;
+            parts.forEach(sub => {
+                const sp = products.find(x => String(x.id) === String(sub.prodId)); const q = Math.max(1, parseInt(sub.qty) || 1);
+                if (!sp) { n = 0; return; }
+                const owner = stockOwner(sp);
+                const have = (parseInt(owner.stock) || 0) - (minusCart ? cartQtyForOwner(owner) : 0);
+                n = Math.min(n, Math.floor(Math.max(0, have) / q));
+            });
+            return n === Infinity ? 0 : n;
+        }
+        // ¿Qué perfume falta para vender 'extra' promociones más?
+        function comboShort(p, extra) {
+            const out = [];
+            comboParts(p).forEach(sub => {
+                const sp = products.find(x => String(x.id) === String(sub.prodId)); const q = Math.max(1, parseInt(sub.qty) || 1);
+                if (!sp) { out.push(`${sub.name || 'un perfume'} (ya no está en el inventario)`); return; }
+                const owner = stockOwner(sp); const have = (parseInt(owner.stock) || 0) - cartQtyForOwner(owner);
+                if (have < q * extra) out.push(`${sp.name} (hay ${Math.max(0, have)} libre${have === 1 ? '' : 's'})`);
+            });
+            return out;
+        }
+
         function isWholesaleCategory(cat) {
             return (cat || '').toLowerCase().trim() === 'por mayor';
         }
@@ -4583,7 +4630,7 @@
                         <td class="p-4 admin-only-cell text-amber-600 font-bold" style="${isAdmin ? '' : 'display:none;'}">$${costVal.toLocaleString('es-CO')}${costQueueNote(p)}</td>
                         <td class="p-4 font-bold text-emerald-600">$${priceVal.toLocaleString('es-CO')}</td>
                         <td class="p-4 font-bold">
-                            ${isCombo ? '<span class="text-xs text-amber-600">Paquete</span>' : `
+                            ${isCombo ? `<span class="text-xs text-amber-600">${comboParts(p).length ? `🎁 ${comboParts(p).map(x => (Math.max(1, parseInt(x.qty) || 1) > 1 ? x.qty + '× ' : '') + escB((products.find(y => String(y.id) === String(x.prodId)) || x).name || '')).join(' + ')}<br><span class="text-slate-500">alcanza: ${comboAvail(p)}</span>` : 'Paquete'}</span>` : `
                             <div class="flex items-center gap-1.5">
                                 <button onclick="adjustStock('${p.id}', -1)" class="w-6 h-6 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs flex items-center justify-center transition">-</button>
                                 <span id="stock-val-${p.id}" class="px-1.5">${safeStock}</span>
@@ -5667,9 +5714,10 @@
             if (!isFirebaseConnected || !db || !posProductsLoaded || !webProductsLoaded) return;
             const byWeb = new Map(webProducts.map(w => [String(w.id), w]));
             products.forEach(p => {
-                if (!p.webId || isWholesaleCategory(p.category) || isComboProduct(p)) return;
+                if (!p.webId || isWholesaleCategory(p.category)) return;
+                if (isComboProduct(p) && !comboParts(p).length) return;
                 const w = byWeb.get(String(p.webId)); if (!w) return;
-                const st = Math.max(0, parseInt((stockOwner(p) || p).stock) || 0);
+                const st = isComboProduct(p) ? comboAvail(p) : Math.max(0, parseInt((stockOwner(p) || p).stock) || 0);
                 if (w.webStock === st) return;
                 w.webStock = st;
                 db.collection('products').doc(String(w.id)).set({ webStock: st }, { merge: true }).catch(() => {});
@@ -6052,6 +6100,7 @@
                 const p = products.find(x => String(x.id) === String(id));
                 const stock = p ? (parseInt(p.stock) || 0) : 0;
                 if (p && !isComboProduct(p) && (it.qty + 1 > stock || cartQtyForOwner(stockOwner(p)) + 1 > (parseInt(stockOwner(p).stock) || 0))) return showToast('Excede el stock disponible', 'error');
+                if (p && isComboProduct(p) && comboParts(p).length) { const sh = comboShort(p, 1); if (sh.length) return showToast(`No alcanza: falta ${sh.join(', ')}`, 'error'); }
             }
             it.qty += d;
             if (it.qty <= 0) cart = cart.filter(x => x !== it);
@@ -6440,6 +6489,13 @@
             const sel = document.getElementById('ret-add-product');
             if (sel) sel.innerHTML = '<option value="">Elegir producto de cambio...</option>' + products.filter(p => !isWholesaleCategory(p.category) && (isComboProduct(p) || (parseInt(p.stock) || 0) > 0)).sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${p.id}">${p.name} · ${moneySigned(parseFloat(p.price) || 0)} (stock ${parseInt(p.stock) || 0})</option>`).join('');
             fillPayMethodSelects();
+            { const sh = parseFloat(s.shipping) || 0; const sb = document.getElementById('ret-shipback'); if (sb) sb.checked = false;
+              document.getElementById('ret-shipback-row')?.classList.toggle('hidden', !(sh > 0));
+              const sl = document.getElementById('ret-shipback-label'); if (sl) sl.innerText = `Devolverle también el envío que pagó (${moneySigned(sh)})`;
+              const lo = document.getElementById('ret-shiploss'); if (lo) lo.value = 0;
+              const lm = document.getElementById('ret-shiploss-method'); if (lm) lm.innerHTML = payMethodOptions('efectivo');
+              const ss = document.getElementById('ret-shipshare'); if (ss) ss.checked = true;
+              const sr = document.getElementById('ret-shipshare-label'); if (sr) sr.innerText = `Descontar ese envío de la ganancia de ${s.sellerName || 'el vendedor'} (baja su comisión)`; }
             renderReturnAdds(); updateReturnSummary();
             document.getElementById('return-modal')?.classList.remove('hidden');
         }
@@ -6467,9 +6523,11 @@
             const backValue = back.reduce((a, b) => a + b.qty * (parseFloat(s.items[b.i].price) || 0), 0);
             const addValue = returnAdds.reduce((a, x) => a + x.qty * x.price, 0);
             const oldTotal = parseFloat(s.total) || 0;
-            const newTotal = Math.max(0, oldTotal - backValue + addValue);
+            const shipBack = document.getElementById('ret-shipback')?.checked ? Math.max(0, parseFloat(s.shipping) || 0) : 0;
+            const shipLoss = Math.max(0, parseFloat(document.getElementById('ret-shiploss')?.value) || 0);
+            const newTotal = Math.max(0, oldTotal - backValue + addValue - shipBack);
             const paid = parseFloat(s.paid) || 0;
-            return { s, back, backValue, addValue, oldTotal, newTotal, paid, diff: paid - newTotal };
+            return { s, back, backValue, addValue, oldTotal, newTotal, paid, diff: paid - newTotal, shipBack, shipLoss };
         }
 
         function updateReturnSummary() {
@@ -6478,11 +6536,22 @@
             el.innerHTML = `Total antes: <strong>${moneySigned(plan.oldTotal)}</strong> · Devuelve: <strong class="text-rose-600">-${moneySigned(plan.backValue)}</strong>${plan.addValue ? ` · Cambio: <strong class="text-emerald-600">+${moneySigned(plan.addValue)}</strong>` : ''}<br>Nuevo total: <strong>${moneySigned(plan.newTotal)}</strong> · Ya pagó: <strong>${moneySigned(plan.paid)}</strong><br>` +
                 (plan.diff > 0.5 ? `<span class="text-sky-700 font-black">Sobran ${moneySigned(plan.diff)} a favor del cliente.</span>` : plan.diff < -0.5 ? `<span class="text-rose-600 font-black">El cliente queda debiendo ${moneySigned(-plan.diff)}.</span>` : '<span class="text-emerald-600 font-black">Queda a paz y salvo.</span>');
             if (refundBox) refundBox.classList.toggle('hidden', !(plan.diff > 0.5));
+            if (plan.shipBack > 0 || plan.shipLoss > 0) el.insertAdjacentHTML('beforeend', `<br>${plan.shipBack > 0 ? `Envío devuelto al cliente: <strong class="text-rose-600">-${moneySigned(plan.shipBack)}</strong> ` : ''}${plan.shipLoss > 0 ? `· Envío perdido (sale de la caja como gasto): <strong class="text-rose-600">-${moneySigned(plan.shipLoss)}</strong>` : ''}`);
+            const s = plan.s, sb = document.getElementById('ret-seller');
+            document.getElementById('ret-shipshare-row')?.classList.toggle('hidden', !(s.sellerUid && plan.shipLoss > 0));
+            if (sb) {
+                sb.classList.toggle('hidden', !s.sellerUid);
+                if (s.sellerUid) {
+                    const mk = getMonthKey(new Date(s.rawDate || 0)); const r = commissionSummary(mk).find(x => x.uid === s.sellerUid);
+                    const paidC = r ? r.paid : 0, earnedC = r ? r.earned : 0;
+                    sb.innerHTML = `💼 Esta venta es de <strong>${escB(s.sellerName || 'un vendedor')}</strong> (${parseFloat(s.sellerPct) || 0}% de la ganancia). Al registrar, su comisión se recalcula sola.${paidC > 0.5 ? `<br>Ya le pagaste ${moneySigned(Math.round(paidC))} de comisión de ${mk} (le tocaban ${moneySigned(Math.round(earnedC))}). Si con la devolución le toca menos, te aviso cuánto te debe devolver.` : `<br>Todavía no le has pagado la comisión de ${mk}: solo se le pagará lo que quede.`}`;
+                }
+            }
         }
 
         function saveReturn() {
             const plan = computeReturnPlan(); if (!plan) return;
-            if (!plan.back.length && !returnAdds.length) return showToast('Indica qué devuelve o qué se lleva de cambio', 'error');
+            if (!plan.back.length && !returnAdds.length && !plan.shipBack && !plan.shipLoss) return showToast('Indica qué devuelve, qué se lleva de cambio o el envío', 'error');
             for (const a of returnAdds) { const p = products.find(x => String(x.id) === String(a.id)); if (p && !isComboProduct(p) && (parseInt(p.stock) || 0) < a.qty) return showToast(`No hay stock suficiente de ${p.name}`, 'error'); }
             const s = plan.s;
             const now = new Date();
@@ -6507,6 +6576,16 @@
             });
             s.total = plan.newTotal;
             s.cost = s.items.reduce((a, it) => a + (parseFloat(it.cost) || 0) * (parseInt(it.qty) || 0), 0);
+            if (plan.shipBack > 0) { s.shipping = Math.max(0, (parseFloat(s.shipping) || 0) - plan.shipBack); log.shipBack = plan.shipBack; }
+            if (plan.shipLoss > 0) {
+                const mid = document.getElementById('ret-shiploss-method')?.value || 'efectivo';
+                const shared = !!(s.sellerUid && document.getElementById('ret-shipshare')?.checked);
+                const ex = { id: 'EXP-RET-' + Date.now(), date: log.date, desc: `Envío perdido por devolución ${s.id}${s.clientName ? ' · ' + s.clientName : ''}`, amount: plan.shipLoss, expType: 'Envío a cliente', payMethod: mid, auto: 'retship', saleId: s.id, notes: shared ? `Descontado de la comisión de ${s.sellerName || 'vendedor'}` : '' };
+                expenses.push(ex); if (isFirebaseConnected && db) db.collection('expenses').doc(ex.id).set(ex);
+                log.shipLoss = plan.shipLoss; s.shipLoss = (parseFloat(s.shipLoss) || 0) + plan.shipLoss;
+                if (shared) s.shipLossShared = (parseFloat(s.shipLossShared) || 0) + plan.shipLoss;
+                try { renderExpensesTable(); } catch (er) {}
+            }
             if (plan.diff > 0.5 && document.querySelector('input[name="ret-mode"]:checked')?.value === 'refund') {
                 log.refund = plan.diff; log.refundMethod = document.getElementById('ret-refund-method')?.value || 'efectivo';
                 s.paid = plan.newTotal; s.refundOut = (parseFloat(s.refundOut) || 0) + plan.diff;
@@ -7135,7 +7214,7 @@
             const pct = parseFloat(s.sellerPct) || 0;
             const prods = (s.items || []).reduce((a, it) => a + (parseFloat(it.price) || 0) * (parseInt(it.qty) || 0), 0);
             const fees = expenses.filter(e => e.auto === 'fee' && (e.ref === s.id || debts.some(d => d.id === e.ref && d.saleId === s.id))).reduce((a, e) => a + (parseFloat(e.amount) || 0), 0);
-            const profit = prods - (parseFloat(s.discount) || 0) - (parseFloat(s.cost) || 0) - fees;
+            const profit = prods - (parseFloat(s.discount) || 0) - (parseFloat(s.cost) || 0) - fees - (parseFloat(s.shipLossShared) || 0);
             const full = Math.max(0, profit) * pct / 100;
             const total = parseFloat(s.total) || 0;
             const ratio = total > 0 ? Math.min(1, Math.max(0, parseFloat(s.paid) || 0) / total) : 1;
@@ -7196,15 +7275,15 @@
                     <td class="p-2.5 font-bold text-purple-700">${moneySigned(r.profit)}</td>
                     <td class="p-2.5 font-black text-emerald-600">${moneySigned(r.earned)}${r.pending > 0.5 ? `<span class="block text-[10px] text-amber-600 font-bold">+${moneySigned(r.pending)} cuando los clientes paguen</span>` : ''}</td>
                     <td class="p-2.5 font-bold">${moneySigned(r.paid)}</td>
-                    <td class="p-2.5 font-black ${owed > 0.5 ? 'text-rose-600' : 'text-slate-400'}">${moneySigned(owed)}</td>
-                    <td class="p-2.5">${isAdm && owed > 0.5 ? `<button onclick="payCommission('${r.uid}', ${Math.round(owed)})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Pagar</button>` : ''}</td>
+                    <td class="p-2.5 font-black ${owed > 0.5 ? 'text-rose-600' : 'text-slate-400'}">${moneySigned(owed)}${r.paid - r.earned > 0.5 ? `<span class="block text-[10px] text-amber-700 font-black whitespace-normal">⚠️ Por devoluciones, ${escB(r.name)} te debe devolver ${moneySigned(Math.round(r.paid - r.earned))}</span>` : ''}</td>
+                    <td class="p-2.5">${isAdm && owed > 0.5 ? `<button onclick="payCommission('${r.uid}', ${Math.round(owed)})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Pagar</button>` : ''}${isAdm && r.paid - r.earned > 0.5 ? `<button onclick="commissionGiveBack('${r.uid}', ${Math.round(r.paid - r.earned)})" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Ya me devolvió</button>` : ''}</td>
                 </tr>`;
             }).join('') : '<tr><td colspan="7" class="p-4 text-center text-slate-400 font-bold">Sin ventas de vendedores en este periodo</td></tr>';
         }
 
         function payCommission(uid, amount) {
-            const u = teamUsers.find(x => x.uid === uid) || { name: uid };
             const mk = document.getElementById('team-month')?.value || getMonthKey(new Date());
+            const u = sellerById(uid) || teamUsers.find(x => x.uid === uid) || (commissionSummary(mk).find(r => r.uid === uid) || { name: 'Vendedor' });
             const val = parseFloat(prompt(`Pagar comisión a ${u.name} (${mk === 'ALL' ? 'todo' : mk}):`, amount));
             if (!(val > 0)) return;
             const now = new Date();
@@ -7214,6 +7293,64 @@
             saveDataLocalOnly(); renderTeam(); updateDashboard();
             showToast(`Comisión de ${moneySigned(val)} registrada como gasto`);
         }
+
+        // La persona devuelve comisión cobrada de más (por una devolución o una venta eliminada):
+        // se descuenta de sus pagos de ese mes (la plata vuelve a la caja y deja de contar como gasto)
+        function commissionGiveBack(uid, amount) {
+            const mk = document.getElementById('team-month')?.value || getMonthKey(new Date());
+            const r = commissionSummary(mk).find(x => x.uid === uid); const name = r ? r.name : 'el vendedor';
+            const val = parseFloat(prompt(`¿Cuánto te devolvió ${name}?\n\n(Le pagaste ${moneySigned(r ? r.paid : 0)} y por las devoluciones solo le tocan ${moneySigned(r ? Math.round(r.earned) : 0)})`, amount));
+            if (!(val > 0)) return;
+            const inMonth = e => { if (mk === 'ALL') return true; const t = parseEsDateTime(e.date); return (e.forMonth && e.forMonth !== 'ALL' ? e.forMonth : (t ? getMonthKey(t) : '')) === mk; };
+            const pays = expenses.filter(e => e.auto === 'commission' && e.sellerUid === uid && inMonth(e)).sort((a, b) => String(b.id).localeCompare(String(a.id)));
+            let rest = Math.min(val, pays.reduce((a, e) => a + (parseFloat(e.amount) || 0), 0));
+            const now = new Date().toLocaleDateString('es-CO');
+            pays.forEach(e => {
+                if (rest <= 0) return;
+                const am = parseFloat(e.amount) || 0, cut = Math.min(am, rest); rest -= cut;
+                e.refunded = (parseFloat(e.refunded) || 0) + cut; e.amount = am - cut;
+                e.notes = `${e.notes || ''} · ${now}: devolvió ${moneySigned(cut)} (devolución de venta)`.replace(/^ · /, '');
+                if (e.amount <= 0.5) { expenses = expenses.filter(x => x !== e); if (isFirebaseConnected && db) db.collection('expenses').doc(String(e.id)).delete(); }
+                else if (isFirebaseConnected && db) db.collection('expenses').doc(String(e.id)).set(e);
+            });
+            saveDataLocalOnly(); renderTeam(); try { renderExpensesTable(); updateDashboard(); logAudit('Comisión devuelta', name, moneySigned(val), '↩️'); } catch (er) {}
+            showToast(`↩️ ${name} devolvió ${moneySigned(val)}: volvió a la caja`);
+        }
+        // Al devolver productos o eliminar una venta de un vendedor: avisar cómo queda su comisión
+        function commissionCheckAfter(sale, before) {
+            if (!sale || !sale.sellerUid) return;
+            const mk = getMonthKey(new Date(sale.rawDate || 0));
+            const r = commissionSummary(mk).find(x => x.uid === sale.sellerUid);
+            const name = sale.sellerName || (r && r.name) || 'el vendedor';
+            const earned = r ? r.earned : 0, paid = r ? r.paid : 0;
+            if (paid - earned > 0.5) setTimeout(() => alert(`⚠️ Comisión de ${name}\n\nYa le pagaste ${moneySigned(paid)} de comisión de ${mk}, pero con esta devolución solo le tocan ${moneySigned(Math.round(earned))}.\n\n${name} te debe devolver ${moneySigned(Math.round(paid - earned))}.\n\nCuando te lo devuelva: Vendedores y comisiones → "Ya me devolvió" (vuelve a la caja).`), 500);
+            else if (before !== undefined && before - earned > 0.5) showToast(`La comisión de ${name} en ${mk} bajó de ${moneySigned(Math.round(before))} a ${moneySigned(Math.round(earned))} (todavía no se la habías pagado)`);
+        }
+        (function wrapCommissionReturns() {
+            const earnedOf = (sale) => { if (!sale || !sale.sellerUid) return undefined; const r = commissionSummary(getMonthKey(new Date(sale.rawDate || 0))).find(x => x.uid === sale.sellerUid); return r ? r.earned : 0; };
+            const os = window.saveReturn;
+            if (typeof os === 'function' && !os._com) {
+                const w = function () {
+                    const id = (typeof computeReturnPlan === 'function' && computeReturnPlan()) ? computeReturnPlan().s.id : null;
+                    const sale = id ? sales.find(x => x.id === id) : null; const before = earnedOf(sale);
+                    const nRet = sale ? (sale.returns || []).length : 0;
+                    const r = os.apply(this, arguments);
+                    if (sale && (sale.returns || []).length > nRet) commissionCheckAfter(sale, before);
+                    return r;
+                };
+                w._com = true; Object.keys(os).forEach(k => w[k] = os[k]); window.saveReturn = w;
+            }
+            const od = window.deleteSale;
+            if (typeof od === 'function' && !od._com) {
+                const w = function (saleId) {
+                    const sale = sales.find(x => x.id === saleId); const before = earnedOf(sale); const copy = sale ? { ...sale } : null;
+                    const r = od.apply(this, arguments);
+                    if (copy && !sales.some(x => x.id === saleId)) commissionCheckAfter(copy, before);
+                    return r;
+                };
+                w._com = true; Object.keys(od).forEach(k => w[k] = od[k]); window.deleteSale = w;
+            }
+        })();
 
         // ===================== SINCRONIZACIÓN EN LA NUBE (v4) =====================
         function syncV4Collections() {
@@ -7229,7 +7366,7 @@
                 const known = new Set(webOrders.map(o => o.id));
                 webOrders = []; snap.forEach(d => webOrders.push({ id: String(d.id), ...d.data() }));
                 renderWebOrders();
-                if (syncV4Collections._ordersLoaded) notifyNewWebOrders(webOrders.filter(o => !known.has(o.id) && o.status === 'POR_CONFIRMAR'));
+                if (syncV4Collections._ordersLoaded) notifyNewWebOrdersSound(webOrders.filter(o => !known.has(o.id) && o.status === 'POR_CONFIRMAR'));
                 syncV4Collections._ordersLoaded = true;
                 updateTitleBadge();
             }, err => console.warn('web_orders', err)));
@@ -7546,6 +7683,64 @@
             }
         }
         wrapAddToCartDecants(); wrapProductDecants();
+        // ===== Promociones / kits: qué perfumes del inventario trae =====
+        window.__prodCombo = [];
+        function renderProdCombo() {
+            const box = document.getElementById('prod-combo-rows'); if (!box) return;
+            const list = window.__prodCombo;
+            box.innerHTML = list.map((x, i) => { const sp = products.find(y => String(y.id) === String(x.prodId)); return `<div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-1.5">${sp ? productThumb(sp, 'w-8 h-8') : ''}<span class="flex-1 min-w-0 text-xs font-bold text-slate-800 truncate">${escB(sp ? sp.name : x.name)} <span class="font-normal text-slate-400">· stock ${sp ? parseInt(stockOwner(sp).stock) || 0 : 0}</span></span><input type="number" min="1" value="${Math.max(1, parseInt(x.qty) || 1)}" onchange="window.__prodCombo[${i}].qty=Math.max(1,parseInt(this.value)||1);renderProdCombo()" class="w-12 border border-slate-200 rounded-lg p-1 text-xs font-black text-center"><button type="button" onclick="window.__prodCombo.splice(${i},1);renderProdCombo()" class="text-rose-500 font-black px-1.5">✕</button></div>`; }).join('');
+            if (list.length) {
+                const cost = list.reduce((a, x) => { const sp = products.find(y => String(y.id) === String(x.prodId)); return a + (sp ? (parseFloat(stockOwner(sp).cost) || 0) * Math.max(1, parseInt(x.qty) || 1) : 0); }, 0);
+                box.insertAdjacentHTML('beforeend', `<p class="text-[10px] font-bold text-sky-900">Costo de la promoción: ${moneySigned(Math.round(cost))} (suma de los perfumes). El stock que escribas arriba no se usa.</p>`);
+            }
+            document.getElementById('prod-decant-box')?.classList.toggle('hidden', !!list.length || isWholesaleCategory(document.getElementById('prod-category')?.value));
+        }
+        function prodComboSearch() {
+            const q = normProdName(document.getElementById('prod-combo-search')?.value || ''); const res = document.getElementById('prod-combo-results'); if (!res) return;
+            if (!q) { res.classList.add('hidden'); return; }
+            const editId = document.getElementById('prod-id')?.value;
+            const words = q.split(' ');
+            const list = products.filter(x => String(x.id) !== String(editId) && !isComboProduct(x) && !isWholesaleCategory(x.category) && words.every(w => normProdName(x.name + ' ' + (x.sku || '')).includes(w))).slice(0, 8);
+            res.innerHTML = list.map(x => `<button type="button" onclick="prodComboAdd('${String(x.id).replace(/'/g, "\\'")}')" class="w-full flex items-center gap-2 p-2 hover:bg-sky-50 text-left">${productThumb(x, 'w-8 h-8')}<span class="flex-1 text-xs font-bold text-slate-800">${escB(x.name)}</span><span class="text-[10px] text-slate-500">stock ${parseInt(stockOwner(x).stock) || 0}</span></button>`).join('') || '<p class="p-2 text-xs text-slate-400">No encontré ese perfume</p>';
+            res.classList.remove('hidden');
+        }
+        function prodComboAdd(id) {
+            const sp = products.find(x => String(x.id) === String(id)); if (!sp) return;
+            const ex = window.__prodCombo.find(x => String(x.prodId) === String(id));
+            if (ex) ex.qty = (parseInt(ex.qty) || 1) + 1; else window.__prodCombo.push({ prodId: String(sp.id), qty: 1, name: sp.name });
+            const si = document.getElementById('prod-combo-search'); if (si) si.value = '';
+            document.getElementById('prod-combo-results')?.classList.add('hidden');
+            renderProdCombo();
+        }
+        (function wrapProductCombo() {
+            const oe = window.editProduct, oo = window.openProductModal, os = window.saveProduct;
+            const show = (p) => { const b = document.getElementById('prod-combo-box'); if (b) b.classList.toggle('hidden', !!(p && isWholesaleCategory(p.category))); window.__prodCombo = p ? comboParts(p).map(x => ({ ...x })) : []; const si = document.getElementById('prod-combo-search'); if (si) si.value = ''; document.getElementById('prod-combo-results')?.classList.add('hidden'); renderProdCombo(); };
+            if (typeof oe === 'function' && !oe._cmb) { const w = function (id) { const r = oe.apply(this, arguments); show(products.find(x => String(x.id) === String(id))); return r; }; w._cmb = true; Object.keys(oe).forEach(k => w[k] = oe[k]); window.editProduct = w; }
+            if (typeof oo === 'function' && !oo._cmb) { const w = function () { const r = oo.apply(this, arguments); show(null); return r; }; w._cmb = true; Object.keys(oo).forEach(k => w[k] = oo[k]); window.openProductModal = w; }
+            if (typeof os === 'function' && !os._cmb) {
+                const w = function (e) {
+                    const editId = document.getElementById('prod-id')?.value;
+                    const before = new Set(products.map(x => String(x.id)));
+                    const list = (window.__prodCombo || []).filter(x => products.some(y => String(y.id) === String(x.prodId))).map(x => ({ prodId: String(x.prodId), qty: Math.max(1, parseInt(x.qty) || 1), name: (products.find(y => String(y.id) === String(x.prodId)) || x).name }));
+                    const r = os.apply(this, arguments);
+                    const p = editId ? products.find(x => String(x.id) === String(editId)) : products.find(x => !before.has(String(x.id)));
+                    if (p && !isWholesaleCategory(p.category)) {
+                        const had = comboParts(p).length;
+                        if (list.length) {
+                            p.items = list;
+                            p.cost = Math.round(list.reduce((a, x) => { const sp = products.find(y => String(y.id) === String(x.prodId)); return a + (sp ? (parseFloat(stockOwner(sp).cost) || 0) * x.qty : 0); }, 0));
+                            if (isFirebaseConnected && db) db.collection('pos_products').doc(String(p.id)).set({ items: list, cost: p.cost }, { merge: true });
+                        } else if (had) {
+                            p.items = [];
+                            if (isFirebaseConnected && db) db.collection('pos_products').doc(String(p.id)).set({ items: [] }, { merge: true });
+                        }
+                        if (list.length || had) { saveDataLocalOnly(); renderInventoryTable(); renderPosProducts(); try { scheduleWebStockSync(); } catch (er) {} }
+                    }
+                    return r;
+                };
+                w._cmb = true; Object.keys(os).forEach(k => w[k] = os[k]); window.saveProduct = w;
+            }
+        })();
 
 
         // =====================================================================
@@ -7570,7 +7765,12 @@
             });
         }
         function cartQtyForOwner(owner) {
-            return cart.reduce((a, it) => { const pr = products.find(x => String(x.id) === String(it.id)); return a + (pr && stockOwner(pr) === owner ? (parseInt(it.qty) || 0) : 0); }, 0);
+            return cart.reduce((a, it) => {
+                const pr = products.find(x => String(x.id) === String(it.id)); if (!pr) return a;
+                const parts = isComboProduct(pr) ? comboParts(pr) : [];
+                if (parts.length) return a + parts.reduce((b, sub) => { const sp = products.find(x => String(x.id) === String(sub.prodId)); return b + (sp && stockOwner(sp) === owner ? Math.max(1, parseInt(sub.qty) || 1) * (parseInt(it.qty) || 0) : 0); }, 0);
+                return a + (stockOwner(pr) === owner ? (parseInt(it.qty) || 0) : 0);
+            }, 0);
         }
         // Crea sola la versión Por Mayor de cada perfume que no la tenga (precio 75% del detal; se puede editar)
         let wholesaleEnsureTimer = null;
@@ -7755,19 +7955,11 @@
                 [0, 0.18, 0.36].forEach((t, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = [880, 1175, 1568][i]; g.gain.setValueAtTime(0.0001, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.16); o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.18); });
             } catch (err) {}
         }
-        function notifyNewWebOrders(newOnes) {
+        // Pedido web nuevo: sonido y vibración (el aviso y la notificación los pone notifyNewWebOrders)
+        function notifyNewWebOrdersSound(newOnes) {
             if (!newOnes.length) return;
             playOrderSound();
             try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (err) {}
-            const o = newOnes[0];
-            const body = `${(o.customer || {}).name || 'Cliente'} · ${moneySigned(o.total || 0)}${newOnes.length > 1 ? ` (+${newOnes.length - 1} más)` : ''}`;
-            try {
-                if ('Notification' in window && Notification.permission === 'granted') {
-                    const n = new Notification(`🛒 Nuevo pedido web #${o.number || ''}`, { body, tag: 'pedido-web', renotify: true });
-                    n.onclick = () => { window.focus(); switchTab('web-orders'); n.close(); };
-                }
-            } catch (err) {}
-            showToast(`🛒 Nuevo pedido web #${o.number || ''}: ${body}`);
         }
         function updateTitleBadge() {
             const pend = webOrders.filter(o => o.status === 'POR_CONFIRMAR').length;
@@ -10836,9 +11028,18 @@
             add('Abonos de clientes', 'Pagos recibidos de clientes en el periodo', d.debtRows);
             add('Compras proveedores', 'Facturas de mercancía e insumos registradas', d.payRows);
             add('Pagos a proveedores', 'Abonos y pagos hechos a proveedores', d.supPayRows);
-            const gastos = d.pOpExpenses.map(e => ({ 'Fecha': e.date, 'Tipo': e.expType || '', 'Descripción': e.desc || '', 'Pagado con': e.payMethod ? payMethodName(e.payMethod) : '', 'Observación': e.notes || '', 'Monto': r0(num(e.amount)) }));
+            const gastos = d.pOpExpenses.filter(e => e.auto !== 'commission').map(e => ({ 'Fecha': e.date, 'Tipo': e.expType || '', 'Descripción': e.desc || '', 'Pagado con': e.payMethod ? payMethodName(e.payMethod) : '', 'Observación': e.notes || '', 'Monto': r0(num(e.amount)) }));
             if (gastos.length) gastos.push({ 'Fecha': 'TOTAL', 'Tipo': '', 'Descripción': `${gastos.length} gastos`, 'Pagado con': '', 'Observación': '', 'Monto': gastos.reduce((a, r) => a + r['Monto'], 0) });
-            add('Gastos', 'Gastos operativos (sin pagos a proveedores)', gastos);
+            add('Gastos', 'Gastos operativos (sin pagos a proveedores ni comisiones de vendedores)', gastos);
+            try {
+                // Comisiones de vendedores: lo causado por sus ventas del periodo y lo que se les pagó
+                const comRows = commissionSummary(d.isAll ? 'ALL' : d.targetKey).map(r => ({ 'Vendedor': r.name, 'Ventas': r.n, 'Total vendido': r0(r.sold), 'Ganancia de sus ventas': r0(r.profit), 'Comisión ganada': r0(r.earned), 'Pagado': r0(r.paid), 'Pendiente por pagar': r0(Math.max(0, r.earned - r.paid)) }));
+                if (comRows.length) { const t = k => comRows.reduce((a, r) => a + (r[k] || 0), 0); comRows.push({ 'Vendedor': 'TOTAL', 'Ventas': t('Ventas'), 'Total vendido': t('Total vendido'), 'Ganancia de sus ventas': t('Ganancia de sus ventas'), 'Comisión ganada': t('Comisión ganada'), 'Pagado': t('Pagado'), 'Pendiente por pagar': t('Pendiente por pagar') }); }
+                const paidRows = d.pOpExpenses.filter(e => e.auto === 'commission').map(e => ({ 'Fecha de pago': e.date, 'Vendedor': e.sellerName || '', 'Por las ventas de': e.forMonth === 'ALL' ? 'Todo el historial' : (e.forMonth || ''), 'Pagado con': payMethodName(e.payMethod || 'efectivo'), 'Monto': r0(num(e.amount)) }));
+                if (paidRows.length) paidRows.push({ 'Fecha de pago': 'TOTAL', 'Vendedor': '', 'Por las ventas de': '', 'Pagado con': '', 'Monto': paidRows.reduce((a, r) => a + r['Monto'], 0) });
+                add('Comisiones vendedores', 'Por vendedor: ventas, ganancia, % ganado, pagado y pendiente (no es utilidad del negocio)', comRows);
+                add('Pagos a vendedores', 'Cada pago de comisión hecho a un vendedor', paidRows);
+            } catch (err) {}
             try {
                 const fees = expenses.filter(e => e.auto === 'fee' && inPeriod(parseEsDate(e.date))).map(e => ({ 'Fecha': e.date, 'Medio': payMethodName(e.method), 'Detalle': e.desc, 'Comisión': r0(num(e.amount)) }));
                 add('Comisiones', 'Comisiones cobradas por las plataformas de pago', fees);
@@ -11268,7 +11469,7 @@
             rows.forEach(r => { if (r.cat !== cur) { cur = r.cat; lines.push('', `*${cur.toUpperCase()}*`); } lines.push(`• ${r.name}: ${moneySigned(r.price)}`); });
             const note = document.getElementById('pl-note')?.value || ''; if (note) lines.push('', note);
             const txt = lines.join('\n');
-            try { navigator.clipboard.writeText(txt); } catch (err) {}
+            try { navigator.clipboard.writeText(txt).catch(() => {}); } catch (err) {}
             window.open(waLink('', txt), '_blank');
         }
 
@@ -11648,7 +11849,7 @@
                 <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">🔔 Avisos al celular</h3><p class="text-[11px] text-slate-500">Te llega un aviso cuando entra un pedido web, se aprueba un pago Wompi o el proveedor responde, aunque tengas el sistema cerrado.</p></div><button onclick="document.getElementById('push-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
                 <ol class="list-decimal pl-4 space-y-2 text-slate-700">
                     <li>Instala la app gratis <b>ntfy</b> (Play Store o App Store).</li>
-                    <li>En la app toca <b>+</b> (Suscribirse) y escribe este nombre de canal:<div class="flex gap-2 mt-1"><code class="flex-1 bg-slate-100 rounded-lg px-2 py-1.5 font-bold text-slate-900 select-all">${topic}</code><button onclick="navigator.clipboard && navigator.clipboard.writeText('${topic}'); showToast('Copiado')" class="bg-slate-900 text-white px-2 rounded-lg font-bold">Copiar</button></div><span class="text-[10px] text-slate-500">Es como una contraseña: no lo compartas.</span></li>
+                    <li>En la app toca <b>+</b> (Suscribirse) y escribe este nombre de canal:<div class="flex gap-2 mt-1"><code class="flex-1 bg-slate-100 rounded-lg px-2 py-1.5 font-bold text-slate-900 select-all">${topic}</code><button onclick="navigator.clipboard && navigator.clipboard.writeText('${topic}').catch(() => {}); showToast('Copiado')" class="bg-slate-900 text-white px-2 rounded-lg font-bold">Copiar</button></div><span class="text-[10px] text-slate-500">Es como una contraseña: no lo compartas.</span></li>
                     <li>En <b>Cloudflare</b> → tu worker → Settings → Variables and Secrets → agrega:<br>• <b>Secret</b> <code>NTFY_TOPIC</code> = el mismo nombre de arriba<br>• Text <code>SYSTEM_URL</code> = <code class="break-all">${escH(sysUrl)}</code> (para que al tocar el aviso se abra el sistema)</li>
                     <li>Toca <b>Probar</b>: te debe llegar un aviso al celular.</li>
                     <li><b>Pagos Wompi (opcional):</b> en comercios.wompi.co → Desarrolladores → <b>URL de eventos</b> pon <code class="break-all">${escH(wompiBase() || 'https://TU-WORKER.workers.dev')}/wompi-evento</code> y copia el <b>Secreto de eventos</b> a Cloudflare como Secret <code>WOMPI_EVENTS</code>.</li>
@@ -11707,6 +11908,15 @@
                 if ((Array.isArray(it.kit) && it.kit.length) || /DECANT/i.test(String(it.id || '') + ' ' + String(it.title || ''))) { review.push(it.title); return; }
                 const p = webOrderPosProduct(it); const owner = p ? stockOwner(p) : null;
                 if (!owner) { missing.push(`${it.title} (no está en el inventario)`); return; }
+                if (isComboProduct(p) && comboParts(p).length) {
+                    comboParts(p).forEach(sub => {
+                        const sp = products.find(x => String(x.id) === String(sub.prodId)); const so = sp ? stockOwner(sp) : null;
+                        if (!so) { missing.push(`${sub.name || 'perfume'} de ${it.title} (no está en el inventario)`); return; }
+                        const n = need.get(so) || { qty: 0, title: so.name }; n.qty += Math.max(1, parseInt(sub.qty) || 1) * (parseInt(it.qty) || 1); need.set(so, n);
+                    });
+                    return;
+                }
+                if (isComboProduct(p)) { review.push(it.title); return; }
                 const n = need.get(owner) || { qty: 0, title: owner.name }; n.qty += parseInt(it.qty) || 1; need.set(owner, n);
             });
             need.forEach((n, owner) => { const st = parseInt(owner.stock) || 0; if (st < n.qty) missing.push(`${n.title} (hay ${Math.max(0, st)}, piden ${n.qty})`); });
@@ -12333,7 +12543,7 @@
                         <td class="p-2 text-center font-bold ${l.canReturn ? 'text-sky-700' : 'text-slate-400'}">${l.canReturn}</td>
                         <td class="p-2">${o.fixed ? `<span class="font-bold">${moneySigned(l.cost)}</span>` : `<input type="number" min="0" value="${l.cost}" onchange="setInvoicePrice('${o.id}', '${l.id}', this.value)" class="w-24 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-right" title="Cambia el precio que te cobra el proveedor">`}</td>
                         <td class="p-2 text-right font-black text-purple-700">${moneySigned(l.toPay)}</td>
-                        <td class="p-2">${o.fixed ? '<span class="text-slate-300">🔒</span>' : l.canReturn ? `<div class="flex items-center gap-1"><input type="checkbox" class="ret-chk" data-pid="${l.id}" ${o.returnable ? 'checked' : ''} onchange="updateReturnSummary('${o.id}')"><input type="number" min="0" max="${l.canReturn}" value="${l.canReturn}" id="ret-${o.id}-${l.id}" oninput="updateReturnSummary('${o.id}')" class="w-12 bg-white border border-slate-200 rounded-lg px-1 py-1 text-center font-bold"><button onclick="returnToSupplier('${o.id}', '${l.id}')" title="Devolver solo este" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2 py-1 rounded-lg font-bold">↩️</button></div>` : '<span class="text-slate-300">—</span>'}</td>
+                        <td class="p-2">${o.fixed ? '<span class="text-slate-300">🔒</span>' : l.canReturn ? `<div class="flex items-center gap-1"><input type="checkbox" class="ret-chk" data-pid="${l.id}" ${o.returnable ? 'checked' : ''} onchange="updateSupReturnSummary('${o.id}')"><input type="number" min="0" max="${l.canReturn}" value="${l.canReturn}" id="ret-${o.id}-${l.id}" oninput="updateSupReturnSummary('${o.id}')" class="w-12 bg-white border border-slate-200 rounded-lg px-1 py-1 text-center font-bold"><button onclick="returnToSupplier('${o.id}', '${l.id}')" title="Devolver solo este" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2 py-1 rounded-lg font-bold">↩️</button></div>` : '<span class="text-slate-300">—</span>'}</td>
                     </tr>`).join('')}</tbody>
                 </table></div>
                 <p class="text-[10px] text-slate-400">* Vendidos de esta factura: primero se vende lo que ya tenías y después lo de esta factura. Si un cliente te devuelve un perfume, vuelve a contar como "Queda". "Quedan" = lo que puedes devolver hoy. Al devolver se descuenta del stock y de la factura. Al cambiar un precio se corrige lo que queda, la factura y las ventas que ya salieron de esta factura (lo que se vendió del stock viejo no cambia).</p>
@@ -12357,7 +12567,7 @@
                 </div>
             </div>`;
             m.classList.remove('hidden'); filterInvoiceLines();
-            try { updateReturnSummary(id); } catch (e) {}
+            try { updateSupReturnSummary(id); } catch (e) {}
         }
         // ===== Devolución en bloque =====
         function markedReturns(id) {
@@ -12369,12 +12579,12 @@
                 return q > 0 ? { l, q } : null;
             }).filter(Boolean);
         }
-        function updateReturnSummary(id) {
+        function updateSupReturnSummary(id) {
             const el = document.getElementById('ret-summary-' + id); if (!el) return;
             const list = markedReturns(id);
             el.innerText = list.length ? `Vas a devolver ${list.reduce((a, x) => a + x.q, 0)} unidad(es) de ${list.length} perfume(s) · la factura baja ${moneySigned(list.reduce((a, x) => a + x.q * x.l.cost, 0))}` : 'No hay nada marcado para devolver.';
         }
-        function setAllReturn(id, on) { document.querySelectorAll('#sinv-modal .ret-chk').forEach(c => c.checked = on); updateReturnSummary(id); }
+        function setAllReturn(id, on) { document.querySelectorAll('#sinv-modal .ret-chk').forEach(c => c.checked = on); updateSupReturnSummary(id); }
         function returnBulk(id) {
             const o = purchaseOrders.find(x => x.id === id); if (!o) return;
             const list = markedReturns(id);
