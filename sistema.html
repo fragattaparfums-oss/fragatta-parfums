@@ -5379,6 +5379,8 @@
                 events.push({ t: getPayableDate(p).getTime(), order: 0, kind: isIns ? 'expense' : 'invoice', amount });
             });
             expenses.forEach(e => {
+                // Frascos pagados de contado: son mercancía (como una factura pagada), no gasto
+                if (e.asset === 'frascos') { const am = parseFloat(e.amount) || 0; if (am > 0) { invMerc += am; events.push({ t: (parseEsDate(e.date) || new Date(0)).getTime(), order: 0, kind: 'invoice', amount: am }); } return; }
                 if (isSupplierPaymentExpense(e)) return;
                 const amount = parseFloat(e.amount) || 0;
                 if (amount <= 0) return;
@@ -12827,80 +12829,212 @@
         function openBottlesPanel() {
             let m = document.getElementById('bottles-modal');
             if (!m) { m = document.createElement('div'); m.id = 'bottles-modal'; m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3'; m.onclick = e => { if (e.target === m) m.classList.add('hidden'); }; document.body.appendChild(m); }
-            subscribeBottles(); renderBottlesPanel(); m.classList.remove('hidden');
+            subscribeBottles(); if (expenses.length || payables.length) reconcileBottles('compra borrada'); renderBottlesPanel(); m.classList.remove('hidden');
+        }
+        function escB(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function bottleProduct(b) { return b && b.productId ? products.find(x => String(x.id) === String(b.productId)) || null : null; }
+        function bottleThumb(b, cls) { const p = bottleProduct(b); return p ? productThumb(p, cls) : `<div class="${cls} rounded-lg bg-amber-50 flex items-center justify-center shrink-0 text-lg">🧴</div>`; }
+        // Compras de cada frasco (pagadas = gasto marcado como inventario; por pagar = cuenta por pagar)
+        function bottlePurchases(b) {
+            const ex = expenses.filter(e => e.asset === 'frascos' && String(e.bottleId) === String(b.id)).map(e => ({ kind: 'exp', id: e.id, date: e.date, qty: parseInt(e.bottleQty) || 0, total: parseFloat(e.amount) || 0, ref: e.supplier ? `${e.supplier}${e.invoiceNum ? ' · fact. ' + e.invoiceNum : ''}` : (e.convertedFrom ? 'pasado desde un gasto' : ''), status: 'Pagada', how: payMethodName(e.payMethod || 'efectivo'), converted: !!e.convertedFrom }));
+            const pa = payables.filter(p => String(p.bottleId) === String(b.id)).map(p => ({ kind: 'pay', id: p.id, date: p.date, qty: parseInt(p.bottleQty) || parseInt((String(p.notes || '').match(/Frascos:\s*(\d+)/) || [])[1]) || 0, total: parseFloat(p.total) || 0, ref: `${p.supplier || ''}${p.invoiceNum ? ' · fact. ' + p.invoiceNum : ''}`, status: (parseFloat(p.paid) || 0) >= (parseFloat(p.total) || 0) ? 'Pagada' : (parseFloat(p.paid) || 0) > 0 ? 'Abonada' : 'Por pagar', paid: parseFloat(p.paid) || 0 }));
+            return [...ex, ...pa];
+        }
+        function bottleUsed(b) { return bottleUsedNet(b) > 0; }
+        // Frascos que salieron en pedidos (menos los que regresaron por devoluciones)
+        function bottleUsedNet(b) {
+            if (typeof b.used === 'number') return b.used;
+            return (b.log || []).reduce((a, x) => { const t = String(x.text || ''); const u = t.match(/−(\d+) usados en/), r = t.match(/^\+(\d+) regresan/); return a + (u ? +u[1] : 0) - (r ? +r[1] : 0); }, 0);
+        }
+        // Los frascos siempre cuadran con las compras que existen: si borras una compra en Gastos o en Cuentas por pagar, se descuentan
+        function reconcileBottles(why) {
+            if (!bottles.length) return 0;
+            let fixed = 0;
+            bottles.forEach(b => {
+                const bought = bottlePurchases(b).reduce((a, x) => a + (x.qty || 0), 0);
+                const should = bought - bottleUsedNet(b);
+                if (should !== (parseInt(b.stock) || 0)) {
+                    const was = parseInt(b.stock) || 0;
+                    b.stock = should; recalcBottleCost(b);
+                    bottleLog(b, `Ajustado ${was} → ${should} (${why || 'una compra se borró'})`); pushBottle(b); fixed++;
+                }
+            });
+            return fixed;
+        }
+        (function wrapBottleDeletes() {
+            ['deleteExpense', 'deletePayable'].forEach(fn => {
+                const o = window[fn]; if (typeof o !== 'function' || o._botdel) return;
+                const w = function () {
+                    const r = o.apply(this, arguments);
+                    setTimeout(() => { const n = reconcileBottles(fn === 'deleteExpense' ? 'compra borrada en Gastos' : 'factura borrada en Cuentas por pagar'); if (n) { showToast('🧴 Se descontaron los frascos de esa compra'); try { renderBottlesPanel(); } catch (e) {} } }, 50);
+                    return r;
+                };
+                w._botdel = true; Object.keys(o).forEach(k => w[k] = o[k]); window[fn] = w;
+            });
+        })();
+        function recalcBottleCost(b) {
+            const list = bottlePurchases(b).filter(x => x.qty > 0);
+            const q = list.reduce((a, x) => a + x.qty, 0), t = list.reduce((a, x) => a + x.total, 0);
+            b.cost = q > 0 ? Math.round(t / q) : 0;
         }
         function renderBottlesPanel() {
             const m = document.getElementById('bottles-modal'); if (!m) return;
             const list = bottles.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
-            const value = list.reduce((a, b) => a + (parseInt(b.stock) || 0) * (parseFloat(b.cost) || 0), 0);
-            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto text-xs">
-                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">🧴 Mis frascos</h3><p class="text-[11px] text-slate-500">Frascos que compras tú. No son gasto: quedan aquí y, al cargar la factura del proveedor, eliges el frasco y su costo se suma al perfume. El proveedor solo te cobra la esencia.</p></div><button onclick="document.getElementById('bottles-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
-                <div class="grid grid-cols-2 gap-2"><div class="bg-amber-50 border border-amber-200 rounded-2xl p-3"><p class="text-[10px] font-black text-amber-700 uppercase">Frascos en bodega</p><p class="text-lg font-black text-slate-900">${list.reduce((a, b) => a + (parseInt(b.stock) || 0), 0)}</p></div><div class="bg-slate-50 border border-slate-200 rounded-2xl p-3"><p class="text-[10px] font-black text-slate-500 uppercase">Valor (a costo)</p><p class="text-lg font-black text-slate-900">${moneySigned(value)}</p></div></div>
-                <div class="flex flex-wrap gap-2"><button onclick="newBottleType()" class="bg-slate-900 text-white px-3 py-2 rounded-xl font-bold">+ Nuevo tipo de frasco</button><button onclick="expenseToBottles()" class="bg-white border border-amber-300 text-amber-800 px-3 py-2 rounded-xl font-bold">↪ Pasar un gasto a frascos</button></div>
-                ${list.map(b => `<div class="border border-slate-200 rounded-2xl p-3 space-y-1.5">
-                    <div class="flex justify-between gap-2"><div><p class="font-black text-slate-800">${escB(b.name)}</p><p class="text-[10px] text-slate-500">Costo promedio ${moneySigned(parseFloat(b.cost) || 0)} c/u · valor ${moneySigned((parseInt(b.stock) || 0) * (parseFloat(b.cost) || 0))}</p></div><p class="text-2xl font-black ${(parseInt(b.stock) || 0) > 0 ? 'text-slate-900' : 'text-rose-600'}">${parseInt(b.stock) || 0}</p></div>
-                    <div class="flex flex-wrap gap-1.5"><button onclick="buyBottles('${b.id}')" class="bg-amber-500 text-white px-2.5 py-1.5 rounded-lg font-bold">+ Compré frascos</button>${(parseInt(b.stock) || 0) <= 0 ? `<button onclick="deleteBottleType('${b.id}')" class="bg-white border border-slate-200 text-rose-600 px-2.5 py-1.5 rounded-lg font-bold">Eliminar tipo</button>` : ''}</div>
-                    ${(b.log || []).length ? `<details><summary class="text-[10px] font-bold text-slate-500 cursor-pointer">Movimientos</summary>${b.log.slice(0, 12).map(x => `<p class="text-[10px] text-slate-500">${new Date(x.at).toLocaleDateString('es-CO')} · ${escB(x.text)}</p>`).join('')}</details>` : ''}
-                </div>`).join('') || '<p class="text-center text-slate-400 py-6">Crea tu primer tipo de frasco (ej: "Frasco 100 ml cuadrado").</p>'}
+            const value = list.reduce((a, b) => a + Math.max(0, parseInt(b.stock) || 0) * (parseFloat(b.cost) || 0), 0);
+            const q = document.getElementById('bot-search')?.value || '';
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl p-5 space-y-3 max-h-[92vh] overflow-y-auto text-xs">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">🧴 Mis frascos</h3><p class="text-[11px] text-slate-500">Envases que compras tú. No son gasto: quedan aquí y, cuando el proveedor te vende solo la esencia, el frasco se suma al costo del perfume.</p></div><button onclick="document.getElementById('bottles-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+                <div class="grid grid-cols-2 gap-2"><div class="bg-amber-50 border border-amber-200 rounded-2xl p-3"><p class="text-[10px] font-black text-amber-700 uppercase">Frascos en bodega</p><p class="text-lg font-black text-slate-900">${list.reduce((a, b) => a + Math.max(0, parseInt(b.stock) || 0), 0)}</p></div><div class="bg-slate-50 border border-slate-200 rounded-2xl p-3"><p class="text-[10px] font-black text-slate-500 uppercase">Valor (a costo)</p><p class="text-lg font-black text-slate-900">${moneySigned(value)}</p></div></div>
+                <div class="border-2 border-amber-300 rounded-2xl p-3 space-y-2 bg-amber-50/40">
+                    <p class="font-black text-slate-800">🛒 Registrar frascos que compré</p>
+                    <div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i><input id="bot-search" type="search" value="${escB(q)}" oninput="botSearch()" placeholder="Busca el perfume del envase (ej: yara)…" class="w-full bg-white border border-slate-200 rounded-xl pl-8 pr-3 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"></div>
+                    <div id="bot-results" class="space-y-1"></div>
+                    <div id="bot-form"></div>
+                    <div class="flex flex-wrap gap-3 pt-1"><button onclick="newGenericBottle()" class="text-[11px] font-bold text-slate-600 underline">+ Frasco genérico (sin marca)</button><button onclick="expenseToBottles()" class="text-[11px] font-bold text-amber-800 underline">↪ Pasar un gasto a frascos</button></div>
+                </div>
+                ${list.map(b => { const st = parseInt(b.stock) || 0; const pur = bottlePurchases(b); return `<div class="border border-slate-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center gap-3">${bottleThumb(b, 'w-12 h-12')}<div class="flex-1 min-w-0"><p class="font-black text-slate-800 truncate">${escB(b.name)}</p><p class="text-[10px] text-slate-500">Costo promedio ${moneySigned(parseFloat(b.cost) || 0)} c/u · valor ${moneySigned(Math.max(0, st) * (parseFloat(b.cost) || 0))}</p></div><p class="text-2xl font-black ${st > 0 ? 'text-slate-900' : 'text-rose-600'}">${st}</p></div>
+                    <div class="flex flex-wrap gap-1.5"><button onclick="botPick('b', '${b.id}')" class="bg-amber-500 text-white px-2.5 py-1.5 rounded-lg font-bold">+ Compré más</button><button onclick="deleteBottleType('${b.id}')" class="bg-white border border-slate-200 text-rose-600 px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-trash"></i> Eliminar</button></div>
+                    ${pur.length ? `<details ${pur.length <= 3 ? 'open' : ''}><summary class="text-[10px] font-bold text-slate-600 cursor-pointer">Compras (${pur.length})</summary>${pur.map(x => `<div class="flex items-center gap-2 py-1 border-t border-slate-100 text-[10px]"><span class="flex-1 text-slate-600">${escB(x.date || '')} · <b>${x.qty} × ${moneySigned(x.qty ? Math.round(x.total / x.qty) : 0)}</b> = ${moneySigned(x.total)}${x.ref ? ' · ' + escB(x.ref) : ''} · <span class="${x.status === 'Pagada' ? 'text-emerald-700' : 'text-amber-700'} font-bold">${x.status}${x.how ? ' · ' + escB(x.how) : ''}</span></span><button onclick="voidBottlePurchase('${b.id}', '${x.kind}', '${x.id}')" class="text-rose-600 font-bold underline shrink-0">Anular</button></div>`).join('')}</details>` : ''}
+                    ${(b.log || []).length ? `<details><summary class="text-[10px] font-bold text-slate-500 cursor-pointer">Movimientos</summary>${b.log.slice(0, 15).map(x => `<p class="text-[10px] text-slate-500">${new Date(x.at).toLocaleDateString('es-CO')} · ${escB(x.text)}</p>`).join('')}</details>` : ''}
+                </div>`; }).join('') || '<p class="text-center text-slate-400 py-4">Aún no tienes frascos. Busca el perfume arriba para registrar tu primera compra.</p>'}
             </div>`;
+            botSearch(true); renderBotForm();
         }
-        function escB(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-        function askMoney(msg, def) { const v = prompt(msg, def === undefined ? '' : String(def)); if (v === null) return null; const n = parseFloat(String(v).replace(/\D/g, '')); return n > 0 ? n : NaN; }
-        function newBottleType() {
-            const q = prompt('¿De qué perfume es el envase? Escribe parte del nombre (ej: yara).\n\nDéjalo vacío si es un frasco genérico (sin marca).');
-            if (q === null) return;
-            let prod = null, name = '';
-            if (q.trim()) {
-                const words = normProdName(q).split(' ').filter(Boolean);
-                const found = products.filter(x => !isComboProduct(x) && !isWholesaleCategory(x.category) && words.every(w => normProdName(x.name + ' ' + (x.sku || '')).includes(w))).slice(0, 12);
-                if (!found.length) return alert('No encontré ese perfume.');
-                prod = found[0];
-                if (found.length > 1) { const k = prompt(`Encontré ${found.length}. Escribe el número:\n\n${found.map((x, i) => `${i + 1}. ${x.name}`).join('\n')}`, '1'); if (k === null) return; prod = found[(parseInt(k) || 0) - 1]; if (!prod) return; }
-                if (bottles.some(b => String(b.productId) === String(prod.id))) return alert(`Ya tienes el envase de ${prod.name}. Usa "+ Compré frascos" en ese.`);
-                let ml = 100; try { ml = bottleMlOf(prod) || 100; } catch (e) {}
-                name = `Envase ${prod.name} ${ml} ml`;
-            } else {
-                name = (prompt('Nombre del frasco genérico (ej: Frasco 100 ml cuadrado dorado):') || '').trim(); if (!name) return;
-            }
-            if (bottles.some(b => normProdName(b.name) === normProdName(name))) return alert('Ya existe un frasco con ese nombre.');
-            const b = { id: 'BOT-' + Date.now(), name, productId: prod ? String(prod.id) : '', stock: 0, cost: 0, createdAt: new Date().toISOString(), log: [] };
-            bottles.push(b); pushBottle(b); renderBottlesPanel();
-            if (confirm('¿Ya compraste frascos de este tipo? Regístralos ahora.')) buyBottles(b.id);
+        function botSearch(keep) {
+            const box = document.getElementById('bot-results'); if (!box) return;
+            const words = normProdName(document.getElementById('bot-search')?.value).split(' ').filter(Boolean);
+            if (!keep) window.__botSel = null;
+            if (!words.length) { box.innerHTML = ''; if (!keep) renderBotForm(); return; }
+            const gen = bottles.filter(b => !b.productId && words.every(w => normProdName(b.name).includes(w))).slice(0, 4);
+            const prods = products.filter(x => !isComboProduct(x) && !isWholesaleCategory(x.category) && words.every(w => normProdName(x.name + ' ' + (x.sku || '')).includes(w))).slice(0, 8);
+            box.innerHTML = [...gen.map(b => `<button onclick="botPick('b', '${b.id}')" class="w-full flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-white hover:border-amber-400 text-left">${bottleThumb(b, 'w-9 h-9')}<span class="flex-1 min-w-0"><span class="block font-bold text-slate-800 truncate">${escB(b.name)}</span><span class="block text-[10px] text-slate-500">Frasco genérico · ${parseInt(b.stock) || 0} en bodega</span></span></button>`),
+                ...prods.map(p => { const b = bottles.find(x => String(x.productId) === String(p.id)); return `<button onclick="botPick('p', '${String(p.id).replace(/'/g, "\\'")}')" class="w-full flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-white hover:border-amber-400 text-left">${productThumb(p, 'w-9 h-9')}<span class="flex-1 min-w-0"><span class="block font-bold text-slate-800 truncate">${escB(p.name)}</span><span class="block text-[10px] text-slate-500">${b ? `Envase ya registrado · ${parseInt(b.stock) || 0} en bodega` : 'Envase nuevo'}</span></span><span class="text-amber-700 font-black text-[10px]">Elegir</span></button>`; })].join('')
+                || '<p class="text-[11px] text-slate-400 px-1">No encontré ese perfume.</p>';
         }
-        function deleteBottleType(id) {
-            const b = bottleById(id); if (!b || (parseInt(b.stock) || 0) > 0) return;
-            if (!confirm(`¿Eliminar "${b.name}"?`)) return;
-            bottles = bottles.filter(x => x !== b); saveBottlesLocal();
-            if (isFirebaseConnected && db) db.collection('bottles').doc(String(b.id)).delete();
-            renderBottlesPanel();
+        function botPick(kind, id) {
+            window.__botSel = { kind, id: String(id) };
+            const box = document.getElementById('bot-results'); if (box) box.innerHTML = '';
+            renderBotForm();
+            const f = document.getElementById('bot-qty'); if (f) { f.scrollIntoView({ block: 'center' }); document.getElementById('bot-unit')?.focus(); }
         }
-        function buyBottles(id) {
-            const b = bottleById(id); if (!b) return;
-            const qty = parseInt(prompt(`¿Cuántos "${b.name}" compraste?`) || ''); if (!(qty > 0)) return;
-            const total = askMoney(`¿Cuánto vale en TOTAL la factura de los ${qty} frascos?`); if (total === null) return; if (!(total > 0)) return alert('Escribe un valor mayor a 0.');
-            const supplier = (prompt('¿A quién se los compraste? (proveedor)', b.lastSupplier || '') || '').trim() || 'Proveedor de frascos';
-            const invoiceNum = (prompt('Número de factura (opcional):') || '').trim();
-            const st = prompt('¿Ya la pagaste?\n\n1. Sí, ya está pagada\n2. No, queda por pagar (cuentas por pagar)', '1'); if (st === null) return;
-            const now = new Date(); const unit = total / qty; const ref = `${supplier}${invoiceNum ? ' · fact. ' + invoiceNum : ''}`;
-            let how = '';
-            if (String(st).trim() === '2') {
-                // Queda como factura por pagar de mercancía (no es gasto); al abonarla sale de la caja
-                const pay = { id: 'PAY-' + Date.now(), date: now.toLocaleDateString('es-CO'), rawDate: now.toISOString(), supplier, invoiceNum: invoiceNum || `Frascos ${now.toLocaleDateString('es-CO')}`, total: Math.round(total), paid: 0, type: 'MERCANCIA', notes: `Frascos: ${qty} × ${b.name}`, bottleId: b.id };
+        function botSelTarget() {
+            const s = window.__botSel; if (!s) return null;
+            if (s.kind === 'b') { const b = bottleById(s.id); return b ? { b, p: bottleProduct(b), name: b.name } : null; }
+            const p = products.find(x => String(x.id) === s.id); if (!p) return null;
+            const b = bottles.find(x => String(x.productId) === String(p.id)) || null;
+            let ml = 100; try { ml = bottleMlOf(p) || 100; } catch (e) {}
+            return { b, p, name: b ? b.name : `Envase ${p.name} ${ml} ml` };
+        }
+        function renderBotForm() {
+            const box = document.getElementById('bot-form'); if (!box) return;
+            const t = botSelTarget(); if (!t) { box.innerHTML = ''; return; }
+            const last = t.b && t.b.lastSupplier || '';
+            box.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+                <div class="flex items-center gap-2">${t.p ? productThumb(t.p, 'w-10 h-10') : '<div class="w-10 h-10 rounded-lg bg-amber-50 flex items-center justify-center text-lg">🧴</div>'}<div class="flex-1 min-w-0"><p class="font-black text-slate-800 truncate">${escB(t.name)}</p><p class="text-[10px] text-slate-500">${t.b ? `Tienes ${parseInt(t.b.stock) || 0} · costo promedio ${moneySigned(parseFloat(t.b.cost) || 0)}` : 'Se crea este envase al guardar'}</p></div><button onclick="window.__botSel=null;renderBotForm()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-[10px] font-bold text-slate-500">Cantidad<input id="bot-qty" type="number" min="1" value="1" oninput="botTotal()" class="mt-0.5 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-black"></label>
+                    <label class="text-[10px] font-bold text-slate-500">Valor de cada frasco<input id="bot-unit" type="number" min="0" placeholder="Ej: 4000" oninput="botTotal()" class="mt-0.5 w-full border border-amber-300 rounded-xl px-3 py-2 text-sm font-black"></label>
+                </div>
+                <p id="bot-total" class="text-[11px] font-black text-slate-700"></p>
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="bot-supplier" value="${escB(last)}" placeholder="Proveedor (opcional)" class="border border-slate-200 rounded-xl px-3 py-2 font-bold">
+                    <input id="bot-invoice" placeholder="Nº factura (opcional)" class="border border-slate-200 rounded-xl px-3 py-2 font-bold">
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-700">
+                    <label class="flex items-center gap-1.5"><input type="radio" name="bot-paid" value="paid" checked onchange="document.getElementById('bot-method').disabled=false"> Pagada</label>
+                    <label class="flex items-center gap-1.5"><input type="radio" name="bot-paid" value="due" onchange="document.getElementById('bot-method').disabled=true"> Por pagar</label>
+                    <select id="bot-method" class="flex-1 min-w-[120px] border border-slate-200 rounded-xl px-2 py-1.5 font-bold">${payMethodOptions('efectivo')}</select>
+                </div>
+                <button onclick="saveBottlePurchase()" class="w-full bg-amber-500 hover:bg-amber-600 text-white rounded-xl py-2.5 font-black">Guardar compra</button>
+                <p class="text-[10px] text-slate-500">Pagada: sale de la caja que elijas, pero no cuenta como gasto (es inventario). Por pagar: queda en cuentas por pagar.</p>
+            </div>`;
+            botTotal();
+        }
+        function botTotal() {
+            const q = parseInt(document.getElementById('bot-qty')?.value) || 0, u = parseFloat(document.getElementById('bot-unit')?.value) || 0;
+            const el = document.getElementById('bot-total'); if (el) el.innerText = q > 0 && u > 0 ? `Total: ${q} × ${moneySigned(u)} = ${moneySigned(q * u)}` : '';
+        }
+        function saveBottlePurchase() {
+            const t = botSelTarget(); if (!t) return;
+            const qty = parseInt(document.getElementById('bot-qty')?.value) || 0, unit = parseFloat(document.getElementById('bot-unit')?.value) || 0;
+            if (!(qty > 0)) return showToast('Escribe la cantidad', 'error');
+            if (!(unit > 0)) return showToast('Escribe el valor de cada frasco', 'error');
+            let b = t.b;
+            if (!b) { b = { id: 'BOT-' + Date.now(), name: t.name, productId: t.p ? String(t.p.id) : '', stock: 0, cost: 0, createdAt: new Date().toISOString(), log: [] }; bottles.push(b); }
+            const total = Math.round(qty * unit);
+            const supplier = (document.getElementById('bot-supplier')?.value || '').trim();
+            const invoiceNum = (document.getElementById('bot-invoice')?.value || '').trim();
+            const due = document.querySelector('input[name="bot-paid"]:checked')?.value === 'due';
+            const now = new Date(); const ref = supplier ? `${supplier}${invoiceNum ? ' · fact. ' + invoiceNum : ''}` : '';
+            let how;
+            if (due) {
+                const pay = { id: 'PAY-' + Date.now(), date: now.toLocaleDateString('es-CO'), rawDate: now.toISOString(), supplier: supplier || 'Proveedor de frascos', invoiceNum: invoiceNum || `Frascos ${now.toLocaleDateString('es-CO')}`, total, paid: 0, type: 'MERCANCIA', notes: `Frascos: ${qty} × ${b.name}`, bottleId: b.id, bottleQty: qty };
                 payables.push(pay); if (isFirebaseConnected && db) db.collection('payables').doc(pay.id).set(pay);
                 how = 'queda en cuentas por pagar';
             } else {
-                const opts = paymentMethods.map((x, k) => `${k + 1}. ${x.name}`).join('\n');
-                const pk = prompt(`¿Con qué pagaste?\n\n${opts}`, '1'); if (pk === null) return;
-                const pm = paymentMethods[(parseInt(pk) || 1) - 1] || paymentMethods[0] || { id: 'efectivo', name: 'Efectivo' };
-                const e = { id: 'EXP-BOT-' + Date.now(), date: now.toLocaleDateString('es-CO') + ' ' + now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }), desc: `Compra de frascos: ${qty} × ${b.name} (${ref})`, amount: Math.round(total), expType: 'Insumos', payMethod: pm.id, asset: 'frascos', bottleId: b.id, bottleQty: qty, supplier, invoiceNum, notes: 'Inventario de frascos (no es gasto: se suma al costo del perfume al usarlo)' };
+                const mid = document.getElementById('bot-method')?.value || 'efectivo';
+                const e = { id: 'EXP-BOT-' + Date.now(), date: now.toLocaleDateString('es-CO') + ' ' + now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }), desc: `Compra de frascos: ${qty} × ${b.name}${ref ? ' (' + ref + ')' : ''}`, amount: total, expType: 'Insumos', payMethod: mid, asset: 'frascos', bottleId: b.id, bottleQty: qty, supplier, invoiceNum, notes: 'Inventario de frascos (no es gasto: se suma al costo del perfume al usarlo)' };
                 expenses.push(e); if (isFirebaseConnected && db) db.collection('expenses').doc(e.id).set(e);
-                how = `salió de ${pm.name}`;
+                how = `salió de ${payMethodName(mid)}`;
             }
-            b.lastSupplier = supplier;
-            addBottlesToStock(b, qty, unit); bottleLog(b, `+${qty} a ${moneySigned(Math.round(unit))} c/u · ${ref} · ${how}`);
+            if (supplier) b.lastSupplier = supplier;
+            addBottlesToStock(b, qty, unit); bottleLog(b, `+${qty} a ${moneySigned(Math.round(unit))} c/u${ref ? ' · ' + ref : ''} · ${how}`);
             pushBottle(b); saveDataLocalOnly();
-            try { renderExpensesTable(); renderPayablesTable(); updateDashboard(); logAudit('Compra de frascos', b.name, `${qty} × ${moneySigned(Math.round(unit))} = ${moneySigned(total)} · ${ref} · ${how}`, '🧴'); } catch (er) {}
-            renderBottlesPanel(); showToast(`🧴 ${qty} frascos sumados · ${moneySigned(total)} ${how} (no cuenta como gasto)`);
+            try { renderExpensesTable(); renderPayablesTable(); updateDashboard(); logAudit('Compra de frascos', b.name, `${qty} × ${moneySigned(unit)} = ${moneySigned(total)}${ref ? ' · ' + ref : ''} · ${how}`, '🧴'); } catch (er) {}
+            window.__botSel = null; const s = document.getElementById('bot-search'); if (s) s.value = '';
+            renderBottlesPanel(); showToast(`🧴 ${qty} × ${b.name} · ${moneySigned(total)} ${how} (no cuenta como gasto)`);
+        }
+        function buyBottles(id) { botPick('b', id); }
+        function newBottleType() { document.getElementById('bot-search')?.focus(); }
+        function newGenericBottle() {
+            const name = (prompt('Nombre del frasco genérico (ej: Frasco 100 ml cuadrado dorado):') || '').trim(); if (!name) return;
+            if (bottles.some(b => normProdName(b.name) === normProdName(name))) return alert('Ya existe un frasco con ese nombre.');
+            const b = { id: 'BOT-' + Date.now(), name, productId: '', stock: 0, cost: 0, createdAt: new Date().toISOString(), log: [] };
+            bottles.push(b); pushBottle(b); renderBottlesPanel(); botPick('b', b.id);
+        }
+        // Anular una compra mal registrada: devuelve la plata a la caja (o borra la cuenta por pagar) y quita los frascos
+        function voidBottlePurchase(bid, kind, id) {
+            const b = bottleById(bid); if (!b) return;
+            const x = bottlePurchases(b).find(y => y.kind === kind && y.id === id); if (!x) return;
+            if (x.qty > (parseInt(b.stock) || 0)) return alert(`No se puede anular: de esa compra ya usaste frascos (te quedan ${parseInt(b.stock) || 0} y la compra era de ${x.qty}).`);
+            if (kind === 'pay' && x.paid > 0) return alert('Esa factura ya tiene abonos. Primero elimina los abonos en Cuentas por pagar.');
+            if (!confirm(`¿Anular esta compra?\n\n${x.qty} × ${b.name} = ${moneySigned(x.total)}\n\n${kind === 'exp' ? (x.converted ? 'Vuelve a quedar como un gasto normal.' : 'El dinero vuelve a la caja (se borra el pago).') : 'Se borra de cuentas por pagar.'}`)) return;
+            if (kind === 'exp') {
+                const e = expenses.find(y => y.id === id);
+                if (e && e.convertedFrom) {
+                    e.desc = e.convertedFrom; ['asset', 'bottleId', 'bottleQty', 'convertedFrom'].forEach(k => delete e[k]);
+                    if (isFirebaseConnected && db) db.collection('expenses').doc(String(id)).set(e);
+                } else {
+                    expenses = expenses.filter(y => y.id !== id);
+                    if (isFirebaseConnected && db) db.collection('expenses').doc(String(id)).delete();
+                }
+            } else {
+                payables = payables.filter(y => y.id !== id);
+                if (isFirebaseConnected && db) db.collection('payables').doc(String(id)).delete();
+            }
+            b.stock = (parseInt(b.stock) || 0) - x.qty; recalcBottleCost(b);
+            bottleLog(b, `Anulada compra de ${x.qty} (${moneySigned(x.total)})`); pushBottle(b); saveDataLocalOnly();
+            try { renderExpensesTable(); renderPayablesTable(); updateDashboard(); logAudit('Compra de frascos anulada', b.name, `${x.qty} × = ${moneySigned(x.total)}`, '🧴'); } catch (er) {}
+            renderBottlesPanel(); showToast('Compra anulada');
+        }
+        function deleteBottleType(id) {
+            const b = bottleById(id); if (!b) return;
+            const pur = bottlePurchases(b);
+            if (bottleUsed(b) && (parseInt(b.stock) || 0) > 0) return alert(`"${b.name}" ya se usó en pedidos. Para corregir, anula la compra equivocada en "Compras".`);
+            if (pur.some(x => x.kind === 'pay' && x.paid > 0)) return alert('Tiene una factura con abonos. Primero elimina los abonos en Cuentas por pagar.');
+            if (!confirm(`¿Eliminar "${b.name}"?${pur.length ? `\n\nTambién se anulan sus ${pur.length} compra(s): el dinero pagado vuelve a la caja y lo que estaba por pagar se borra.` : ''}`)) return;
+            pur.forEach(x => {
+                if (x.kind === 'exp') {
+                    const e = expenses.find(y => y.id === x.id);
+                    if (e && e.convertedFrom) { e.desc = e.convertedFrom; ['asset', 'bottleId', 'bottleQty', 'convertedFrom'].forEach(k => delete e[k]); if (isFirebaseConnected && db) db.collection('expenses').doc(String(e.id)).set(e); }
+                    else { expenses = expenses.filter(y => y.id !== x.id); if (isFirebaseConnected && db) db.collection('expenses').doc(String(x.id)).delete(); }
+                } else { payables = payables.filter(y => y.id !== x.id); if (isFirebaseConnected && db) db.collection('payables').doc(String(x.id)).delete(); }
+            });
+            bottles = bottles.filter(x => x !== b); saveBottlesLocal(); saveDataLocalOnly();
+            if (isFirebaseConnected && db) db.collection('bottles').doc(String(b.id)).delete();
+            try { renderExpensesTable(); renderPayablesTable(); updateDashboard(); logAudit('Frasco eliminado', b.name, `${pur.length} compra(s) anulada(s)`, '🧴'); } catch (er) {}
+            renderBottlesPanel(); showToast(`"${b.name}" eliminado`);
         }
         // Para los frascos que ya registraste como gasto: se vuelven inventario (sin tocar la caja)
         function expenseToBottles() {
@@ -12908,12 +13042,13 @@
             if (!cands.length) return alert('No hay gastos para pasar a frascos.');
             const pk = prompt(`¿Cuál gasto era de frascos? Escribe el número:\n\n${cands.map((e, k) => `${k + 1}. ${e.date} · ${e.desc} · ${moneySigned(e.amount)}`).join('\n')}`); if (pk === null) return;
             const e = cands[(parseInt(pk) || 0) - 1]; if (!e) return;
-            if (!bottles.length) { alert('Primero crea el tipo de frasco.'); return newBottleType(); }
+            if (!bottles.length) return alert('Primero registra el envase: búscalo arriba, elígelo y guarda una compra (o crea un frasco genérico).');
             const bp = prompt(`¿Qué frasco era?\n\n${bottles.map((b, k) => `${k + 1}. ${b.name}`).join('\n')}`, '1'); if (bp === null) return;
             const b = bottles[(parseInt(bp) || 0) - 1]; if (!b) return;
             const qty = parseInt(prompt(`¿Cuántos frascos fueron por ${moneySigned(e.amount)}?`) || ''); if (!(qty > 0)) return;
+            e.convertedFrom = e.desc || 'Gasto';
             e.asset = 'frascos'; e.bottleId = b.id; e.bottleQty = qty; e.desc = `Compra de frascos: ${qty} × ${b.name}${e.desc ? ' (' + e.desc + ')' : ''}`;
-            if (isFirebaseConnected && db) db.collection('expenses').doc(String(e.id)).set({ asset: 'frascos', bottleId: b.id, bottleQty: qty, desc: e.desc }, { merge: true });
+            if (isFirebaseConnected && db) db.collection('expenses').doc(String(e.id)).set({ asset: 'frascos', bottleId: b.id, bottleQty: qty, desc: e.desc, convertedFrom: e.convertedFrom }, { merge: true });
             addBottlesToStock(b, qty, (parseFloat(e.amount) || 0) / qty); bottleLog(b, `+${qty} desde un gasto (${moneySigned(Math.round((parseFloat(e.amount) || 0) / qty))} c/u)`);
             pushBottle(b); saveDataLocalOnly();
             try { renderExpensesTable(); updateDashboard(); logAudit('Gasto pasado a frascos', b.name, `${qty} frascos · ${moneySigned(e.amount)}`, '🧴'); } catch (er) {}
@@ -12949,7 +13084,7 @@
                     const ctx = window.__bottleCtx; const k = ctx && (ctx[String(p.id)] || ctx[String(stockOwner(p).id)]);
                     if (!k) return orr.apply(this, arguments);
                     const n = Math.max(0, parseInt(qty) || 0); const b = bottleById(k.bottleId);
-                    if (b && n > 0) { b.stock = (parseInt(b.stock) || 0) - n; bottleLog(b, `−${n} usados en ${k.label}`); pushBottle(b); }
+                    if (b && n > 0) { b.used = bottleUsedNet(b) + n; b.stock = (parseInt(b.stock) || 0) - n; bottleLog(b, `−${n} usados en ${k.label}`); pushBottle(b); }
                     return orr.call(this, p, qty, (parseFloat(cost) || 0) + k.unit);
                 };
                 w._bot = true; Object.keys(orr).forEach(x => w[x] = orr[x]); window.receiveStockCost = w;
@@ -12961,7 +13096,7 @@
                     if (!k) return orm.apply(this, arguments);
                     const r = orm.call(this, p, qty, (parseFloat(cost) || 0) + k.unit);
                     const b = bottleById(k.bottleId);
-                    if (b && r > 0) { b.stock = (parseInt(b.stock) || 0) + r; bottleLog(b, `+${r} regresan (${k.label})`); pushBottle(b); }
+                    if (b && r > 0) { b.used = bottleUsedNet(b) - r; b.stock = (parseInt(b.stock) || 0) + r; bottleLog(b, `+${r} regresan (${k.label})`); pushBottle(b); }
                     return r;
                 };
                 w._bot = true; Object.keys(orm).forEach(x => w[x] = orm[x]); window.removeStockLayer = w;
