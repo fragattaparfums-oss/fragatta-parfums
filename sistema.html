@@ -82,6 +82,43 @@
         html.dk ::placeholder { color:#6b7484; }
         html.dk img { opacity:.95; }
         }
+
+        /* ===== Estilo elegante: negro, blanco y dorado (los íconos del inicio conservan sus colores) ===== */
+        @media screen {
+        :root { --fg-ink:#111111; --fg-gold:#c9a227; --fg-gold-dk:#8a6d12; }
+        body { background:#f6f5f2; }
+        html:not(.dk) main, html:not(.dk) .bg-slate-50 { background-color:#f6f5f2; }
+        /* Morado → negro / dorado */
+        .bg-purple-600, .bg-purple-700, .hover\:bg-purple-700:hover, .hover\:bg-purple-600:hover { background-color:var(--fg-ink) !important; }
+        .from-purple-600 { --tw-gradient-from:#111 var(--tw-gradient-from-position) !important; --tw-gradient-to:rgb(17 17 17 / 0) var(--tw-gradient-to-position) !important; --tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to) !important; }
+        .to-fuchsia-600, .to-fuchsia-500 { --tw-gradient-to:#3a3a3a var(--tw-gradient-to-position) !important; }
+        html:not(.dk) .bg-purple-50, html:not(.dk) .bg-purple-50\/50, html:not(.dk) .bg-purple-50\/60, html:not(.dk) .bg-purple-100, html:not(.dk) .bg-purple-100\/70, html:not(.dk) .hover\:bg-purple-50:hover, html:not(.dk) .hover\:bg-purple-100:hover, html:not(.dk) .hover\:bg-purple-200\/70:hover { background-color:#f3efe4 !important; }
+        html:not(.dk) .text-purple-600, html:not(.dk) .text-purple-700, html:not(.dk) .text-purple-800, html:not(.dk) .text-purple-900 { color:var(--fg-gold-dk) !important; }
+        html:not(.dk) .border-purple-100, html:not(.dk) .border-purple-200, html:not(.dk) .border-purple-300, html:not(.dk) .border-purple-400, html:not(.dk) .hover\:border-purple-400:hover { border-color:#e3d9bf !important; }
+        .focus\:ring-purple-500:focus, .focus\:ring-purple-400:focus { --tw-ring-color:var(--fg-gold) !important; }
+        .shadow-purple-600\/20, .shadow-purple-500\/20, .shadow-purple-500\/30 { --tw-shadow-color:rgb(0 0 0 / .15) !important; }
+        /* Menú lateral negro y limpio */
+        #side-nav { background:#0e0e0f !important; border-color:#1f1f22 !important; color:#d4d4d8; }
+        #side-nav > div:first-child > div:first-child { background:#0e0e0f !important; border-color:#1f1f22 !important; }
+        #side-nav > div:first-child > div:nth-child(2) { background:#141416 !important; border-color:#1f1f22 !important; }
+        #side-nav h1 { color:#fff !important; letter-spacing:.04em; }
+        #side-nav .nav-btn, #side-nav .tool-btn { color:#c9c9cf !important; }
+        #side-nav .nav-btn:hover, #side-nav .tool-btn:hover { background:#1c1c1f !important; color:#fff !important; }
+        #side-nav .nav-btn.bg-purple-600 { background:#fff !important; color:#111 !important; box-shadow:none !important; }
+        #side-nav .nav-btn.bg-purple-600 i { color:var(--fg-gold-dk) !important; }
+        #side-nav .tool-btn { font-size:11px; padding-top:.4rem; padding-bottom:.4rem; padding-left:2.1rem; }
+        #side-nav .nav-group { color:var(--fg-gold) !important; letter-spacing:.18em; border-top:1px solid #1f1f22; margin-top:.35rem; padding-top:.7rem !important; }
+        #side-nav #btn-toggle-admin { background:#1c1c1f !important; color:#f5e7b8 !important; border-color:#2a2a2e !important; }
+        #side-nav #user-badge { color:#a1a1aa !important; }
+        #side-nav > div:last-child { background:#0e0e0f !important; border-color:#1f1f22 !important; }
+        #side-nav > div:last-child button { color:#a1a1aa !important; }
+        #side-nav > div:last-child button:hover { background:#1c1c1f !important; color:#fda4af !important; }
+        /* Barra de abajo del celular */
+        #bottom-nav { background:#0e0e0f !important; border-color:#1f1f22 !important; color:#a1a1aa !important; }
+        #bottom-nav .text-purple-700 { color:#f5e7b8 !important; }
+        /* Pantalla de entrada */
+        #login-screen { background:radial-gradient(circle at 30% 20%, #2a2a2e 0%, #0b0b0c 60%) !important; }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
@@ -742,6 +779,10 @@
                                                 </label>
                                                 <input type="number" id="pos-discount-amount" value="0" min="0" onchange="renderCart()" class="w-full bg-purple-50 border border-purple-200 text-purple-800 rounded-xl px-2 py-1 text-xs font-bold text-right focus:outline-none">
                                             </div>
+                                            <div>
+                                                <label class="text-[10px] text-sky-700 font-bold flex items-center gap-1 mb-0.5" title="No salen en la factura: se registran como gasto del negocio">🧪 Probadores de regalo:</label>
+                                                <input type="number" id="pos-testers" value="0" min="0" class="w-full bg-sky-50 border border-sky-200 text-sky-800 rounded-xl px-2 py-1 text-xs font-bold focus:outline-none">
+                                            </div>
                                         </div>
 
                                         <p id="pos-ship-note" class="hidden text-[10px] font-bold"></p>
@@ -765,6 +806,7 @@
                                             </select>
                                         </div>
                                         <label class="flex items-center gap-2 pt-1 text-[11px] font-bold text-sky-800 cursor-pointer"><input type="checkbox" id="pos-cod-carrier" onchange="onCodCarrierToggle()"> 🚚 Lo cobra la transportadora (te paga después)</label>
+                                        <label class="flex items-center gap-2 pt-1 text-[11px] font-bold text-amber-800 cursor-pointer"><input type="checkbox" id="pos-to-dispatch"> 📦 Queda pendiente por despachar (venta personal)</label>
                                         <div id="pos-abono-input-container" class="hidden pt-1">
                                             <input type="number" id="pos-abono-amount" placeholder="Monto Abonado ($)..." class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-700 focus:outline-none">
                                         </div>
@@ -1431,6 +1473,7 @@
                             <p class="text-xs text-slate-500">Cada pedido que hacen en la tienda llega aquí con su número. Confirma la disponibilidad, marca si ya pagó y pásalo a venta: se descuenta el stock y se aplica la comisión del método de pago.</p>
                         </div>
                         <button onclick="openPushPanel()" class="bg-slate-900 hover:bg-black text-white px-3 py-2 rounded-xl font-bold text-xs">🔔 Avisos al celular</button>
+                        <button id="autoweb-btn" onclick="toggleAutoWeb()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl font-bold text-xs">⚡ Confirmar solos: SÍ</button>
                         <select id="web-orders-filter" onchange="renderWebOrders()" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700">
                             <option value="open">Pendientes</option><option value="all">Todos</option>
                         </select>
@@ -2595,6 +2638,7 @@
                         webId: data.webId || '',
                         needsCost: !!data.needsCost,
                         costQueue: Array.isArray(data.costQueue) ? data.costQueue : [],
+                        preSold: Array.isArray(data.preSold) ? data.preSold : [],
                         openMl: parseFloat(data.openMl) || 0,
                         openMlCost: parseFloat(data.openMlCost) || 0,
                         barcode: data.barcode ? String(data.barcode) : '',
@@ -5610,6 +5654,27 @@
             clearTimeout(webSyncTimer);
             webSyncTimer = setTimeout(runWebSync, 1500);
         }
+        // El stock real del sistema se copia a la página web (la tienda no lo muestra: solo lo usa para decir
+        // "disponible" o "te confirmamos por WhatsApp"). Solo escribe los que cambiaron.
+        let webStockTimer = null;
+        function scheduleWebStockSync() { clearTimeout(webStockTimer); webStockTimer = setTimeout(syncWebStock, 4000); }
+        function syncWebStock() {
+            if (!isFirebaseConnected || !db || !posProductsLoaded || !webProductsLoaded) return;
+            const byWeb = new Map(webProducts.map(w => [String(w.id), w]));
+            products.forEach(p => {
+                if (!p.webId || isWholesaleCategory(p.category) || isComboProduct(p)) return;
+                const w = byWeb.get(String(p.webId)); if (!w) return;
+                const st = Math.max(0, parseInt((stockOwner(p) || p).stock) || 0);
+                if (w.webStock === st) return;
+                w.webStock = st;
+                db.collection('products').doc(String(w.id)).set({ webStock: st }, { merge: true }).catch(() => {});
+            });
+        }
+        (function wrapScheduleWebSync() {
+            const o = window.scheduleWebSync; if (typeof o !== 'function' || o._stk) return;
+            const w = function () { const r = o.apply(this, arguments); try { scheduleWebStockSync(); } catch (e) {} return r; };
+            w._stk = true; window.scheduleWebSync = w;
+        })();
 
         function runWebSync() {
             if (!isFirebaseConnected || !db || !webProductsLoaded || !posProductsLoaded || !webSyncCfgLoaded || webSyncRunning) return;
@@ -5862,7 +5927,7 @@
         let pendingWebOrderId = '';
 
         // Envío gratis llevando 2 o más productos (mismo número que la tienda web: Ajustes de la tienda)
-        let freeShipMinItems = 2;
+        let freeShipMinItems = 2, freeShipCapPos = 25000;
         // Envío gratis: solo cuentan los frascos completos (los decants no)
         function posUnits() { return cart.filter(i => !i.decant).reduce((a, i) => a + (parseInt(i.qty) || 0), 0); }
         function applyPosFreeShipping() {
@@ -5871,8 +5936,10 @@
             const units = posUnits();
             const free = freeShipMinItems > 0 && units >= freeShipMinItems;
             if (free && el.dataset.manual !== '1') {
-                if ((parseFloat(el.value) || 0) > 0) { el.dataset.prevShip = el.value; el.value = '0'; }
-            } else if (!free && el.dataset.prevShip && (parseFloat(el.value) || 0) === 0) {
+                // Envío gratis hasta el tope: si el envío cuesta más, se cobra solo la diferencia (sobretasa de transporte)
+                const base = el.dataset.prevShip !== undefined ? parseFloat(el.dataset.prevShip) || 0 : parseFloat(el.value) || 0;
+                if (base > 0) { el.dataset.prevShip = String(base); el.value = String(freeShipCapPos > 0 ? Math.max(0, base - freeShipCapPos) : 0); }
+            } else if (!free && el.dataset.prevShip) {
                 el.value = el.dataset.prevShip; delete el.dataset.prevShip;
             }
             if (!units) { delete el.dataset.manual; delete el.dataset.prevShip; }
@@ -6607,6 +6674,7 @@
             const set = (f, v) => { const el = document.getElementById(f); if (el) el.value = v ?? ''; };
             set('pos-client-name', c.name); set('pos-client-phone', c.phone); set('pos-client-address', [c.address, c.city].filter(Boolean).join(', '));
             set('pos-shipping-cost', (parseFloat(o.shipping) || 0) + (parseFloat(o.codFee) || 0));
+            { const se = document.getElementById('pos-shipping-cost'); if (se) se.dataset.manual = '1'; }
             set('pos-discount-amount', parseFloat(o.discount) || 0);
             set('pos-pay-method', WEB_PAY_MAP[o.paymentMethod] || 'efectivo');
             { const cc = document.getElementById('pos-cod-carrier'); if (cc) cc.checked = !o.paid && o.paymentMethod === 'cod'; }
@@ -7182,6 +7250,7 @@
                 const d = doc.exists ? (doc.data() || {}) : {};
                 workerUrl = String(d.enviaUrl || '');
                 if (d.freeShippingMinItems !== undefined && !isNaN(Number(d.freeShippingMinItems))) { freeShipMinItems = Math.max(0, parseInt(d.freeShippingMinItems) || 0); try { renderCart(); } catch (err) {} }
+                if (d.freeShipCap !== undefined && !isNaN(Number(d.freeShipCap))) freeShipCapPos = Math.max(0, parseInt(d.freeShipCap) || 0);
             }, err => console.warn('settings', err)));
             firebaseUnsubs.push(db.collection("admin_config").doc("business").onSnapshot(doc => {
                 if (doc.exists) { bizContact = { ...bizContact, ...(doc.data() || {}) }; try { localStorage.setItem('fragatta_biz', JSON.stringify(bizContact)); } catch (err) {} }
@@ -10786,9 +10855,32 @@
             let waitReady = 0; try { waitReady = waitlistGroups().filter(g => g.stock > 0).reduce((a, g) => a + g.people.length, 0); } catch (err) {}
             const tile = (icon, label, value, sub, onclick, tone) => `<button onclick="${onclick}" class="text-left bg-white border ${tone ? 'border-' + tone + '-200 hover:border-' + tone + '-400' : 'border-slate-200 hover:border-purple-400'} rounded-2xl p-3 shadow-sm transition">
                 <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${icon} ${label}</p><p class="text-lg font-black ${tone ? 'text-' + tone + '-700' : 'text-slate-900'}">${value}</p><p class="text-[10px] text-slate-500">${sub}</p></button>`;
-            box.innerHTML = `<div class="space-y-2">
-                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                    ${[['🧾', 'Facturar', "switchTab('pos')"], ['⚡', 'Venta rápida', "switchTab('pos'); openQuickSell()"], ['📋', 'Cotizar', 'openQuotesPanel()'], ['💸', 'Gasto', "switchTab('accounting'); openExpenseModal()"], ...(isAdmin ? [['🛒', 'Pedir a proveedor', "switchTab('pedidos')"], ['🏦', 'Mis cuentas', 'openAccountsPanel()']] : [['💰', 'Cobrar', "switchTab('debts')"], ['📦', 'Inventario', "switchTab('inventory')"]])].map(([i, t, f]) => `<button onclick="${f}" class="bg-slate-900 hover:bg-black text-white rounded-2xl py-3 px-2 flex flex-col items-center gap-1 shadow-sm"><span class="text-xl leading-none">${i}</span><span class="text-[11px] font-bold">${t}</span></button>`).join('')}
+            // Inicio tipo app: íconos grandes con globito de pendientes
+            const payDue = dueCount, outN = out.length;
+            const appIcon = ([icon, label, onclick, bg, badge, adminOnly]) => (adminOnly && !isAdmin) ? '' : `<button onclick="${onclick}" class="group flex flex-col items-center gap-1.5 active:scale-95 transition">
+                    <span class="relative w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-[22px] ${bg} shadow-md flex items-center justify-center text-[30px] leading-none group-hover:shadow-lg">${icon}${badge ? `<span class="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-black flex items-center justify-center ring-2 ring-white">${badge > 99 ? '99+' : badge}</span>` : ''}</span>
+                    <span class="text-[11px] font-bold text-slate-700 text-center leading-tight">${label}</span></button>`;
+            const apps = [
+                ['🧾', 'Facturar', "switchTab('pos')", 'bg-gradient-to-br from-purple-500 to-purple-700', 0],
+                ['⚡', 'Venta rápida', "switchTab('pos'); openQuickSell()", 'bg-gradient-to-br from-amber-400 to-orange-500', 0],
+                ['🌐', 'Pedidos web', "switchTab('web-orders')", 'bg-gradient-to-br from-sky-400 to-blue-600', webPend],
+                ['📦', 'Despachos', 'openDispatchPanel()', 'bg-gradient-to-br from-teal-400 to-emerald-600', disp.length],
+                ['💰', 'Cobros', "switchTab('debts')", 'bg-gradient-to-br from-rose-400 to-rose-600', owe.length],
+                ['🚚', 'Contraentregas', 'openTransitPanel()', 'bg-gradient-to-br from-indigo-400 to-indigo-600', (() => { try { return transitTotals().count; } catch (e) { return 0; } })()],
+                ['🧴', 'Inventario', "switchTab('inventory')", 'bg-gradient-to-br from-fuchsia-400 to-pink-600', outN],
+                ['🛒', 'Proveedores', "switchTab('pedidos')", 'bg-gradient-to-br from-lime-400 to-green-600', payDue, true],
+                ['👥', 'Clientes', "switchTab('clientes')", 'bg-gradient-to-br from-cyan-400 to-sky-600', 0],
+                ['📋', 'Cotizar', 'openQuotesPanel()', 'bg-gradient-to-br from-violet-400 to-violet-600', 0],
+                ['💸', 'Gasto', "switchTab('accounting'); openExpenseModal()", 'bg-gradient-to-br from-orange-400 to-red-500', 0],
+                ['🧮', 'Cierre de caja', 'openCashClose()', 'bg-gradient-to-br from-slate-500 to-slate-700', 0],
+                ['🏦', 'Mis cuentas', 'openAccountsPanel()', 'bg-gradient-to-br from-emerald-400 to-teal-600', 0, true],
+                ['📊', 'Ganancias', "switchTab('ganancias-mes')", 'bg-gradient-to-br from-yellow-400 to-amber-600', 0, true],
+                ['🔔', 'Avisar que llegó', "switchTab('web-orders')", 'bg-gradient-to-br from-pink-400 to-rose-500', waitReady],
+                ['🏷️', 'Etiquetas', 'openLabelsPanel()', 'bg-gradient-to-br from-stone-400 to-stone-600', 0]
+            ];
+            box.innerHTML = `<div class="space-y-3">
+                <div class="bg-white border border-slate-200/80 rounded-3xl shadow-sm p-4 sm:p-5">
+                    <div class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-x-2 gap-y-4">${apps.map(appIcon).join('')}</div>
                 </div>
                 <h3 class="font-black text-slate-900 pt-1">☀️ Hoy · ${new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
@@ -11544,6 +11636,131 @@
             try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted') fresh.forEach(o => new Notification(`🛒 Pedido web #${o.number || o.id}`, { body: `${moneySigned(parseFloat(o.total) || 0)} · ${(o.customer || {}).city || ''}`, icon: 'logo-fragatta.png', tag: 'web-' + o.id })); } catch (err) {}
             showToast(`🛒 Nuevo pedido web #${fresh[0].number || fresh[0].id}`);
         }
+        // =====================================================================
+        // ======= PEDIDOS WEB CON STOCK: SE CONFIRMAN SOLOS (CONTRAENTREGA) ====
+        // =====================================================================
+        // Si el pedido es contraentrega y hay stock de todo (frascos completos), el sistema hace la venta solo:
+        // descuenta el stock, deja el cobro "a la transportadora" y el pedido queda listo para despachar.
+        // Decants, kits o pedidos sin stock quedan para revisar a mano. Solo un equipo lo procesa (se "reserva" el pedido).
+        const autoWebOn = () => { try { return localStorage.getItem('fragatta_autoweb') !== '0'; } catch (e) { return true; } };
+        function renderAutoWebBtn() {
+            const b = document.getElementById('autoweb-btn'); if (!b) return;
+            const on = autoWebOn();
+            b.innerText = on ? '⚡ Confirmar solos: SÍ' : '⚡ Confirmar solos: NO';
+            b.className = (on ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-200 hover:bg-slate-300 text-slate-700') + ' text-white px-3 py-2 rounded-xl font-bold text-xs' + (on ? '' : ' !text-slate-700');
+        }
+        function toggleAutoWeb() {
+            const on = !autoWebOn();
+            try { localStorage.setItem('fragatta_autoweb', on ? '1' : '0'); } catch (e) {}
+            renderAutoWebBtn();
+            showToast(on ? '⚡ Los pedidos contraentrega con stock se confirman solos' : 'Los pedidos web se confirman a mano');
+            if (on) autoCheckWebOrders();
+        }
+        // ¿Hay stock de todo el pedido? Devuelve { ok, missing, review }
+        function webOrderStock(o) {
+            const need = new Map(), missing = [], review = [];
+            (o.items || []).forEach(it => {
+                if ((Array.isArray(it.kit) && it.kit.length) || /DECANT/i.test(String(it.id || '') + ' ' + String(it.title || ''))) { review.push(it.title); return; }
+                const p = webOrderPosProduct(it); const owner = p ? stockOwner(p) : null;
+                if (!owner) { missing.push(`${it.title} (no está en el inventario)`); return; }
+                const n = need.get(owner) || { qty: 0, title: owner.name }; n.qty += parseInt(it.qty) || 1; need.set(owner, n);
+            });
+            need.forEach((n, owner) => { const st = parseInt(owner.stock) || 0; if (st < n.qty) missing.push(`${n.title} (hay ${Math.max(0, st)}, piden ${n.qty})`); });
+            return { ok: !missing.length && !review.length && need.size > 0, missing, review };
+        }
+        let autoWebBusy = false;
+        const autoWebSeen = new Set();
+        async function autoCheckWebOrders() {
+            if (autoWebBusy || !autoWebOn() || !posProductsLoaded || !isFirebaseConnected || !db) return;
+            // Contraentrega con stock, o pagados con Wompi (el pago ya entró): se confirman solos
+            const pend = webOrders.filter(o => o.status === 'POR_CONFIRMAR' && (o.paymentMethod === 'cod' || (o.paymentMethod === 'wompi' && o.paid === true)) && !o.autoClaim && Date.now() - new Date(o.createdAt || 0).getTime() < 7 * 86400000);
+            for (const o of pend) {
+                const st = webOrderStock(o);
+                if (!st.ok) {
+                    if (!autoWebSeen.has(o.id)) { autoWebSeen.add(o.id); if (st.missing.length) showToast(`⚠️ Pedido #${o.number}: falta stock de ${st.missing.join(', ')}`, 'error'); }
+                    continue;
+                }
+                if (cart.length) return; // alguien está facturando en la caja: se intenta después
+                autoWebBusy = true;
+                try {
+                    // Reserva el pedido para que otro equipo abierto no lo facture dos veces
+                    const ref = db.collection('web_orders').doc(String(o.id));
+                    let mine = false;
+                    try {
+                        mine = await db.runTransaction(async t => {
+                            const d = await t.get(ref); const x = d.exists ? d.data() : null;
+                            if (!x || x.status !== 'POR_CONFIRMAR' || x.autoClaim) return false;
+                            t.update(ref, { autoClaim: new Date().toISOString() }); return true;
+                        });
+                    } catch (e) { mine = false; }
+                    if (!mine) continue;
+                    const visible = [...document.querySelectorAll('.tab-content')].find(t => !t.classList.contains('hidden'));
+                    const prevTab = visible ? visible.id.replace(/^tab-/, '') : '';
+                    const oc = window.confirm, oa = window.alert, op = window.prompt;
+                    window.confirm = () => true; window.alert = () => {}; window.prompt = () => null;
+                    try { webOrderToSale(o.id); processSale('confirm_only'); }
+                    finally { window.confirm = oc; window.alert = oa; window.prompt = op; }
+                    if (prevTab && prevTab !== 'pos') switchTab(prevTab);
+                    const done = webOrders.find(x => x.id === o.id);
+                    if (done && done.status === 'VENDIDO') {
+                        markWebOrder(o.id, { autoConfirmed: true });
+                        showToast(`⚡ Pedido #${o.number} confirmado solo: ya está la venta, solo falta despachar`);
+                        try { logAudit('Confirmó solo un pedido web', '#' + o.number, `${(o.customer || {}).name || ''} · ${moneySigned(o.total || 0)}`, '⚡'); } catch (e) {}
+                    } else {
+                        // Algo no salió: se libera para hacerlo a mano
+                        db.collection('web_orders').doc(String(o.id)).set({ autoClaim: firebase.firestore.FieldValue.delete() }, { merge: true });
+                        if (pendingWebOrderId === o.id) { cart = []; pendingWebOrderId = ''; try { renderCart(); renderWebOrderBanner(); } catch (e) {} }
+                        showToast(`Pedido #${o.number}: no se pudo confirmar solo, revísalo a mano`, 'error');
+                    }
+                } finally { autoWebBusy = false; }
+            }
+        }
+        setInterval(() => { try { autoCheckWebOrders(); } catch (e) {} }, 60000);
+        (function wrapAutoWeb() {
+            const o = window.renderWebOrders; if (typeof o !== 'function' || o._auto) return;
+            const w = function () { const r = o.apply(this, arguments); try { renderAutoWebBtn(); setTimeout(autoCheckWebOrders, 1500); } catch (err) {} return r; };
+            w._auto = true; Object.keys(o).forEach(k => w[k] = o[k]); window.renderWebOrders = w;
+        })();
+
+        // ===== PROBADORES PLÁSTICOS DE REGALO: gasto del negocio, no salen en la factura =====
+        function testerUnitCost() { try { return parseFloat(localStorage.getItem('fragatta_tester_cost')) || 0; } catch (e) { return 0; } }
+        function setTesterUnitCost() {
+            const v = prompt('🧪 ¿Cuánto te cuesta cada probador plástico? (se registra como gasto cada vez que regalas uno)', String(testerUnitCost() || ''));
+            if (v === null) return null;
+            const n = Math.max(0, Number(String(v).replace(/[^\d]/g, '')) || 0);
+            try { localStorage.setItem('fragatta_tester_cost', String(n)); } catch (e) {}
+            if (isFirebaseConnected && db) db.collection('admin_config').doc('testers').set({ unitCost: n }, { merge: true }).catch(() => {});
+            return n;
+        }
+        (function wrapTesters() {
+            const orig = window.processSale; if (typeof orig !== 'function' || orig._tst) return;
+            const w = function (mode) {
+                const el = document.getElementById('pos-testers');
+                const n = Math.max(0, parseInt(el && el.value) || 0);
+                const before = sales.length;
+                const r = orig.apply(this, arguments);
+                if (n > 0 && sales.length > before) {
+                    const s = sales[sales.length - 1];
+                    let unit = testerUnitCost(); if (!unit) unit = setTesterUnitCost() || 0;
+                    s.testersGiven = n;
+                    if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ testersGiven: n }, { merge: true });
+                    if (unit > 0) {
+                        const now = new Date();
+                        const e = { id: 'EXP-TST-' + Date.now(), date: now.toLocaleDateString('es-CO') + ' ' + now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }), desc: `Probadores de regalo (${n}) · venta ${s.id}`, amount: n * unit, expType: 'Insumos', payMethod: 'efectivo', auto: 'testers', notes: 'Automático: no sale en la factura del cliente' };
+                        expenses.push(e);
+                        if (isFirebaseConnected && db) db.collection('expenses').doc(String(e.id)).set(e, { merge: true });
+                        saveDataLocalOnly(); try { renderExpensesTable(); updateDashboard(); } catch (err) {}
+                        showToast(`🧪 ${n} probador(es) registrados como gasto: ${moneySigned(n * unit)}`);
+                    }
+                }
+                if (el && sales.length > before) el.value = '0';
+                return r;
+            };
+            w._tst = true; Object.keys(orig).forEach(k => w[k] = orig[k]); window.processSale = w;
+        })();
+        // Costo del probador guardado en la nube (para todos los equipos)
+        setTimeout(() => { try { if (isFirebaseConnected && db) db.collection('admin_config').doc('testers').get().then(d => { const c = d.exists && d.data().unitCost; if (c) localStorage.setItem('fragatta_tester_cost', String(c)); }).catch(() => {}); } catch (e) {} }, 5000);
+
         (function wrapWebOrdersNotify() {
             const o = window.renderWebOrders; if (typeof o !== 'function' || o._push) return;
             const w = function () { const r = o.apply(this, arguments); try { notifyNewWebOrders(); } catch (err) {} return r; };
@@ -11557,11 +11774,18 @@
         function openNavDrawer() { document.getElementById('side-nav')?.classList.remove('-translate-x-full'); document.getElementById('nav-backdrop')?.classList.remove('hidden'); }
         function closeNavDrawer() { if (window.matchMedia && matchMedia('(min-width: 768px)').matches) return; document.getElementById('side-nav')?.classList.add('-translate-x-full'); document.getElementById('nav-backdrop')?.classList.add('hidden'); }
         // Grupos del menú que se pueden recoger (se recuerda en este equipo)
-        function navCollapsed() { try { return JSON.parse(localStorage.getItem('fragatta_nav_collapsed') || '[]'); } catch (err) { return []; } }
+        const NAV_GROUPS = ['vender', 'inv', 'dinero', 'equipo'];
+        function navCollapsed() { try { const v = localStorage.getItem('fragatta_nav_open'); return NAV_GROUPS.filter(g => g !== (v === null ? 'vender' : v)); } catch (err) { return NAV_GROUPS.filter(g => g !== 'vender'); } }
+        // Acordeón: abrir un grupo cierra los demás (menos información a la vista)
         function toggleNavGroup(id) {
-            const set = new Set(navCollapsed()); if (set.has(id)) set.delete(id); else set.add(id);
-            try { localStorage.setItem('fragatta_nav_collapsed', JSON.stringify([...set])); } catch (err) {}
+            const open = !navCollapsed().includes(id);
+            try { localStorage.setItem('fragatta_nav_open', open ? '' : id); } catch (err) {}
             applyNavGroups();
+        }
+        function openNavGroupOf(tabId) {
+            const btn = document.getElementById('nav-' + tabId); const g = btn && btn.closest('[id^="navg-"]');
+            if (!g) return; const id = g.id.replace('navg-', '');
+            if (navCollapsed().includes(id)) { try { localStorage.setItem('fragatta_nav_open', id); } catch (err) {} applyNavGroups(); }
         }
         function applyNavGroups() {
             const set = new Set(navCollapsed());
@@ -11577,6 +11801,7 @@
                 const r = o.apply(this, arguments);
                 try {
                     document.querySelectorAll('.bn-btn').forEach(b => { const on = b.dataset.bn === tabId; b.classList.toggle('text-purple-700', on); b.classList.toggle('text-slate-500', !on); });
+                    openNavGroupOf(tabId);
                     closeNavDrawer();
                     document.querySelector('main')?.scrollTo({ top: 0 });
                 } catch (err) {}
@@ -12209,7 +12434,7 @@
             const from = parseFloat(it.cost) || 0, to = Math.max(0, parseFloat(val) || 0);
             if (Math.abs(from - to) < 0.5) return;
             const l = invLines(o).find(x => x.id === String(pid));
-            // Cambia el costo SOLO de las unidades que quedan de esta factura (las ventas ya hechas no se tocan)
+            // Cambia el costo de las unidades que quedan de esta factura y de las que ya se vendieron (corrige la ganancia)
             const p = products.find(x => String(x.id) === String(pid));
             let moved = 0;
             if (p && l) {
@@ -12222,12 +12447,43 @@
                 }
                 applyCostLayers(owner, layers, to); pushProductStock(owner);
             }
+            const soldFix = fixSoldCost(o, pid, from, to, l ? l.sold : 0);
             it.cost = to; (o.receivedItems || []).forEach(r => { if (String(r.id) === String(pid)) r.cost = to; });
-            (o.priceLog = o.priceLog || []).push({ date: new Date().toISOString(), id: String(pid), name: l ? l.name : pid, from, to, units: moved });
+            (o.priceLog = o.priceLog || []).push({ date: new Date().toISOString(), id: String(pid), name: l ? l.name : pid, from, to, units: moved, soldUnits: soldFix.units, sales: soldFix.ids });
             syncInvoicePayable(o); persistOrder(o); saveDataLocalOnly();
-            try { renderInventoryTable(); renderPayablesTable(); updateDashboard(); } catch (e) {}
+            try { logAudit('Costo cambiado en factura de proveedor', l ? l.name : pid, `${moneySigned(from)} → ${moneySigned(to)} · ${moved} en stock · ${soldFix.units} vendida(s)${soldFix.ids.length ? ' (' + soldFix.ids.join(', ') + ')' : ''}`, '🧾'); } catch (e) {}
+            try { renderInventoryTable(); renderPayablesTable(); renderTablesViews(); updateDashboard(); } catch (e) {}
             openSupplierInvoice(id);
-            showToast(`Precio cambiado: ${moved} unidad(es) en stock toman el costo nuevo; las ventas hechas no cambian`);
+            showToast(`Precio cambiado: ${moved} en stock${soldFix.units ? ` y ${soldFix.units} ya vendida(s) (${soldFix.ids.join(', ')}): la ganancia se corrigió` : ''}`);
+        }
+        // Corrige el costo de las unidades de esta factura que ya se vendieron (primero las vendidas antes de cargarla)
+        function fixSoldCost(o, pid, from, to, soldUnits) {
+            const res = { units: 0, ids: [] };
+            let left = Math.max(0, parseInt(soldUnits) || 0); if (left <= 0 || Math.abs(to - from) < 0.5) return res;
+            const base = products.find(x => String(x.id) === String(pid)); if (!base) return res;
+            const owner = stockOwner(base); const touched = new Set(); const done = new Set();
+            const bump = (s, idx, k) => {
+                const item = s.items[idx]; const q = parseInt(item.qty) || 1;
+                item.cost = ((parseFloat(item.cost) || 0) * q + (to - from) * k) / q;
+                s.cost = (parseFloat(s.cost) || 0) + (to - from) * k;
+                touched.add(s); res.units += k; left -= k; done.add(s.id + '#' + idx);
+            };
+            (o.preSold || []).filter(x => String(x.id) === String(pid)).forEach(x => {
+                if (left <= 0) return; const s = saleById(x.saleId); if (!s || !s.items || !s.items[x.idx]) return;
+                bump(s, x.idx, Math.min(left, parseInt(x.qty) || 0));
+            });
+            const since = new Date(o.receivedAt || 0).getTime();
+            sales.filter(s => s.status !== 'ANULADA' && new Date(s.rawDate || 0).getTime() >= since)
+                .sort((a, b) => String(a.rawDate).localeCompare(String(b.rawDate)))
+                .forEach(s => (s.items || []).forEach((item, idx) => {
+                    if (left <= 0 || item.decant || done.has(s.id + '#' + idx)) return;
+                    const pr = products.find(x => String(x.id) === String(item.id));
+                    if (!pr || isComboProduct(pr) || stockOwner(pr) !== owner) return;
+                    if (Math.abs((parseFloat(item.cost) || 0) - from) >= 0.5) return;
+                    bump(s, idx, Math.min(left, parseInt(item.qty) || 0));
+                }));
+            touched.forEach(s => { res.ids.push(s.id); if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ items: s.items, cost: s.cost }, { merge: true }); });
+            return res;
         }
         function returnToSupplier(id, pid) {
             const o = purchaseOrders.find(x => x.id === id); if (!o) return;
@@ -12273,12 +12529,13 @@
         // Ventas de los últimos 21 días que necesitan envío y todavía no tienen guía
         function needsShipping(s) {
             if (s.noShip || s.shipGuide || s.status === 'ANULADA') return false;
+            if (s.toDispatch) return true;
             const addr = String(s.clientAddr || '').trim();
             return s.codCarrier || (parseFloat(s.shipping) || 0) > 0 || !!s.webOrderId || (addr && !/^n\/?a$/i.test(addr));
         }
         function dispatchPending() {
             const since = Date.now() - 21 * 86400000;
-            return sales.filter(s => new Date(s.rawDate || 0).getTime() >= since && needsShipping(s)).sort((a, b) => String(a.rawDate).localeCompare(String(b.rawDate)));
+            return sales.filter(s => (s.toDispatch || new Date(s.rawDate || 0).getTime() >= since) && needsShipping(s)).sort((a, b) => String(a.rawDate).localeCompare(String(b.rawDate)));
         }
         function openDispatchPanel() {
             let m = document.getElementById('dispatch-modal');
@@ -12286,9 +12543,11 @@
             const list = dispatchPending();
             m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto text-xs">
                 <div class="flex justify-between items-center"><h3 class="text-lg font-black text-slate-900">📦 Despachos pendientes</h3><button onclick="document.getElementById('dispatch-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
-                <p class="text-[11px] text-slate-500">Ventas con dirección o envío que todavía no tienen número de guía. Pon la guía (y avisa al cliente) o márcala como entregada en mano.</p>
+                <p class="text-[11px] text-slate-500">Pedidos de la web y ventas tuyas que faltan por despachar. Pon la guía (y avisa al cliente) o márcala como entregada en mano.</p>
+                <div class="flex flex-wrap gap-1.5 text-[11px] font-bold"><span class="px-2 py-1 rounded-full bg-sky-50 text-sky-800">🌐 Web: ${list.filter(x => x.webOrderId).length}</span><span class="px-2 py-1 rounded-full bg-amber-50 text-amber-800">🧍 Personales: ${list.filter(x => !x.webOrderId).length}</span>
+                    <button onclick="addSaleToDispatch()" class="ml-auto bg-slate-900 text-white px-2.5 py-1 rounded-lg">+ Agregar una venta</button></div>
                 ${list.map(s => { const d = Math.floor((Date.now() - new Date(s.rawDate).getTime()) / 86400000); return `<div class="border ${d >= 2 ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200'} rounded-2xl p-3 space-y-2">
-                    <div class="flex justify-between gap-2"><div><p class="font-black text-slate-800">${s.id} · ${s.clientName || ''}</p><p class="text-[10px] text-slate-500">${s.clientAddr || ''} · ${s.date || ''}${d >= 1 ? ` · <span class="${d >= 2 ? 'text-rose-600 font-bold' : ''}">hace ${d} día(s)</span>` : ' · hoy'}</p><p class="text-[10px] text-slate-500">${(s.items || []).map(i => `${i.qty}× ${i.name}`).join(', ')}</p></div><p class="font-black">${moneySigned(parseFloat(s.total) || 0)}${s.codCarrier ? '<span class="block text-[10px] text-sky-700">contraentrega</span>' : ''}</p></div>
+                    <div class="flex justify-between gap-2"><div><p class="font-black text-slate-800">${s.webOrderId ? '🌐' : '🧍'} ${s.id} · ${s.clientName || ''}</p><p class="text-[10px] text-slate-500">${s.clientAddr || ''} · ${s.date || ''}${d >= 1 ? ` · <span class="${d >= 2 ? 'text-rose-600 font-bold' : ''}">hace ${d} día(s)</span>` : ' · hoy'}</p><p class="text-[10px] text-slate-500">${(s.items || []).map(i => `${i.qty}× ${i.name}`).join(', ')}</p></div><p class="font-black">${moneySigned(parseFloat(s.total) || 0)}${s.codCarrier ? '<span class="block text-[10px] text-sky-700">contraentrega</span>' : ''}</p></div>
                     <div class="flex flex-wrap gap-1.5">
                         <button onclick="document.getElementById('dispatch-modal').classList.add('hidden'); printLabelForSale('${s.id}')" class="bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-tag"></i> Imprimir guía</button>
                         <button onclick="document.getElementById('dispatch-modal').classList.add('hidden'); openShipModal('${s.id}')" class="bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-truck-fast"></i> Poner número de guía</button>
@@ -12297,6 +12556,186 @@
             </div>`;
             m.classList.remove('hidden');
         }
+        // Agregar a "Despachos pendientes" una venta personal ya facturada
+        function addSaleToDispatch() {
+            const v = prompt('¿Qué factura falta por despachar? Escribe el número (ej: FAC-1023) o el nombre del cliente:');
+            if (!v) return;
+            const q = normProdName(v);
+            const found = sales.filter(x => normProdName(x.id) === q || normProdName(x.id).endsWith(q) || normProdName(x.clientName).includes(q)).slice(-5);
+            if (!found.length) return alert('No encontré esa venta.');
+            let s = found[found.length - 1];
+            if (found.length > 1) { const pick = prompt(`Encontré ${found.length}. Escribe el número:\n\n${found.map((x, k) => `${k + 1}. ${x.id} · ${x.clientName || ''} · ${x.date || ''}`).join('\n')}`); const n = parseInt(pick); if (!n || !found[n - 1]) return; s = found[n - 1]; }
+            s.toDispatch = true; delete s.noShip;
+            if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ toDispatch: true, noShip: false }, { merge: true });
+            saveDataLocalOnly(); openDispatchPanel(); try { updateDashboard(); } catch (e) {}
+            showToast(`📦 ${s.id} quedó pendiente por despachar`);
+        }
+        (function wrapToDispatch() {
+            const orig = window.processSale; if (typeof orig !== 'function' || orig._disp) return;
+            const w = function () {
+                const el = document.getElementById('pos-to-dispatch'); const on = !!(el && el.checked);
+                const before = sales.length;
+                const r = orig.apply(this, arguments);
+                if (sales.length > before) {
+                    if (on) {
+                        const s = sales[sales.length - 1]; s.toDispatch = true;
+                        if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ toDispatch: true }, { merge: true });
+                        saveDataLocalOnly(); try { updateDashboard(); } catch (e) {}
+                        showToast(`📦 ${s.id} quedó en Despachos pendientes`);
+                    }
+                    if (el) el.checked = false;
+                }
+                return r;
+            };
+            w._disp = true; Object.keys(orig).forEach(k => w[k] = orig[k]); window.processSale = w;
+        })();
+        // ===== Vender sin haber cargado la factura del proveedor (costo aproximado) =====
+        // La venta queda con un costo aproximado. Cuando cargas la factura del proveedor, esas unidades no se suman
+        // al stock (ya se vendieron) y el costo de la venta se corrige con el precio real.
+        window.__preSell = window.__preSell || {};
+        function preSellWouldFail(p, extra) {
+            if (!p || isComboProduct(p) || productDecants(p).length) return false;
+            const owner = stockOwner(p); const it = cart.find(x => String(x.id) === String(p.id));
+            return cartQtyForOwner(owner) + extra > (parseInt(owner.stock) || 0) || ((it ? it.qty : 0) + extra > (parseInt(p.stock) || 0) && owner === p);
+        }
+        function preSellAsk(p) {
+            const owner = stockOwner(p);
+            if (window.__preSell[owner.id] !== undefined) return true;
+            const have = parseInt(owner.stock) || 0;
+            if (!confirm(`${have > 0 ? `Solo hay ${have} unidad(es) cargada(s)` : 'No hay stock cargado'} de ${p.name}.\n\n¿Lo tienes en la mano y todavía no has cargado la factura del proveedor?\n\nPuedes venderlo con un costo aproximado. Cuando cargues la factura, el costo de esta venta se corrige solo y el stock no se suma dos veces.`)) return false;
+            const v = prompt(`Costo aproximado por unidad de ${p.name} (lo que crees que te va a cobrar el proveedor):`, String(Math.round(parseFloat(owner.cost) || 0) || ''));
+            if (v === null) return false;
+            const c = parseFloat(String(v).replace(/\D/g, ''));
+            if (!(c > 0)) { alert('Escribe un costo mayor a 0.'); return false; }
+            window.__preSell[owner.id] = c; return true;
+        }
+        (function wrapPreSellCart() {
+            const oa = window.addToCart;
+            if (typeof oa === 'function' && !oa._pre) {
+                const w = function (id) {
+                    const p = products.find(x => String(x.id) === String(id));
+                    if (!preSellWouldFail(p, 1)) return oa.apply(this, arguments);
+                    if (!preSellAsk(p)) return;
+                    const ex = cart.find(x => String(x.id) === String(id));
+                    if (ex) ex.qty++; else cart.push({ ...p, qty: 1 });
+                    renderCart(); try { renderQuickSell(); } catch (e) {}
+                };
+                w._pre = true; Object.keys(oa).forEach(k => w[k] = oa[k]); window.addToCart = w;
+            }
+            const oq = window.changeCartQty;
+            if (typeof oq === 'function' && !oq._pre) {
+                const w = function (id, d) {
+                    const p = products.find(x => String(x.id) === String(id));
+                    if (!(d > 0) || !preSellWouldFail(p, d)) return oq.apply(this, arguments);
+                    if (!preSellAsk(p)) return;
+                    const it = cart.find(x => String(x.id) === String(id)); if (!it) return;
+                    it.qty += d; renderCart(); try { renderQuickSell(); } catch (e) {}
+                };
+                w._pre = true; Object.keys(oq).forEach(k => w[k] = oq[k]); window.changeCartQty = w;
+            }
+            const oc = window.clearCart;
+            if (typeof oc === 'function' && !oc._pre) {
+                const w = function () { window.__preSell = {}; return oc.apply(this, arguments); };
+                w._pre = true; Object.keys(oc).forEach(k => w[k] = oc[k]); window.clearCart = w;
+            }
+            const os = window.processSale;
+            if (typeof os === 'function' && !os._pre) {
+                const w = function () {
+                    const plan = [];
+                    Object.keys(window.__preSell || {}).forEach(oid => {
+                        const owner = products.find(x => String(x.id) === String(oid)); if (!owner) return;
+                        let missing = cartQtyForOwner(owner) - (parseInt(owner.stock) || 0); if (missing <= 0) return;
+                        const layers = costLayers(owner).filter(l => l.qty > 0);
+                        const chargedAt = layers.length ? layers[layers.length - 1].cost : (parseFloat(owner.cost) || 0);
+                        for (let i = cart.length - 1; i >= 0 && missing > 0; i--) {
+                            const pr = products.find(x => String(x.id) === String(cart[i].id));
+                            if (!pr || isComboProduct(pr) || stockOwner(pr) !== owner) continue;
+                            const m = Math.min(missing, parseInt(cart[i].qty) || 0); if (m <= 0) continue;
+                            plan.push({ idx: i, m, owner, approx: window.__preSell[oid], chargedAt }); missing -= m;
+                        }
+                    });
+                    const before = sales.length;
+                    const r = os.apply(this, arguments);
+                    if (sales.length > before) {
+                        const s = sales[sales.length - 1];
+                        plan.forEach(x => {
+                            const item = s.items && s.items[x.idx]; if (!item) return;
+                            const q = parseInt(item.qty) || 1, d = (x.approx - x.chargedAt) * x.m;
+                            item.cost = ((parseFloat(item.cost) || 0) * q + d) / q; s.cost = (parseFloat(s.cost) || 0) + d;
+                            item.costPending = x.m; item.approxCost = x.approx;
+                            (x.owner.preSold = x.owner.preSold || []).push({ saleId: s.id, idx: x.idx, qty: x.m, approx: x.approx, date: s.rawDate });
+                            if (isFirebaseConnected && db) db.collection('pos_products').doc(String(x.owner.id)).set({ preSold: x.owner.preSold }, { merge: true });
+                        });
+                        if (plan.length) {
+                            if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ items: s.items, cost: s.cost }, { merge: true });
+                            saveDataLocalOnly(); try { renderTablesViews(); updateDashboard(); } catch (e) {}
+                            setTimeout(() => showToast(`🧾 ${s.id}: ${plan.reduce((a, x) => a + x.m, 0)} unidad(es) con costo aproximado. Se corrige al cargar la factura del proveedor.`), 900);
+                        }
+                        window.__preSell = {};
+                    }
+                    return r;
+                };
+                w._pre = true; Object.keys(os).forEach(k => w[k] = os[k]); window.processSale = w;
+            }
+        })();
+        // Al cargar la factura del proveedor: lo que ya se vendió sin factura no se suma al stock y la venta toma el costo real
+        (function wrapPreSellReceive() {
+            const orr = window.receiveStockCost;
+            if (typeof orr === 'function' && !orr._pre) {
+                const w = function (p, qty, cost) {
+                    const ctx = window.__absorbCtx; const owner = stockOwner(p);
+                    const pend = (owner && owner.preSold || []).filter(x => (parseInt(x.qty) || 0) > 0);
+                    if (!ctx || !pend.length) return orr.apply(this, arguments);
+                    qty = Math.max(0, parseInt(qty) || 0); cost = parseFloat(cost) || 0;
+                    let left = qty; const touched = new Set();
+                    for (const x of pend) {
+                        if (left <= 0) break;
+                        const k = Math.min(left, parseInt(x.qty) || 0);
+                        const s = saleById(x.saleId);
+                        if (s && s.items && s.items[x.idx]) {
+                            const item = s.items[x.idx]; const q = parseInt(item.qty) || 1; const d = (cost - (parseFloat(x.approx) || 0)) * k;
+                            item.cost = ((parseFloat(item.cost) || 0) * q + d) / q; s.cost = (parseFloat(s.cost) || 0) + d;
+                            item.costPending = Math.max(0, (parseInt(item.costPending) || 0) - k); if (!item.costPending) delete item.costPending;
+                            touched.add(s);
+                        }
+                        x.qty -= k; left -= k;
+                        ctx.push({ id: String(p.id), saleId: x.saleId, idx: x.idx, qty: k, approx: x.approx, cost });
+                    }
+                    owner.preSold = pend.filter(x => x.qty > 0);
+                    if (isFirebaseConnected && db) db.collection('pos_products').doc(String(owner.id)).set({ preSold: owner.preSold }, { merge: true });
+                    touched.forEach(s => { if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ items: s.items, cost: s.cost }, { merge: true }); });
+                    if (left > 0) return orr.call(this, p, left, cost);
+                    if (!((parseInt(owner.stock) || 0) > 0)) owner.cost = cost;
+                };
+                w._pre = true; Object.keys(orr).forEach(k => w[k] = orr[k]); window.receiveStockCost = w;
+            }
+            ['confirmReceiveOrder', 'saveOrderEdit'].forEach(fn => {
+                const o = window[fn]; if (typeof o !== 'function' || o._pre) return;
+                const w = function () {
+                    const ord = getActiveOrder(); window.__absorbCtx = [];
+                    let r;
+                    try { r = o.apply(this, arguments); } finally {
+                        const ctx = window.__absorbCtx; window.__absorbCtx = null;
+                        if (ctx && ctx.length && ord) {
+                            ord.preSold = (ord.preSold || []).concat(ctx); persistOrder(ord); saveDataLocalOnly();
+                            try { renderTablesViews(); updateDashboard(); } catch (e) {}
+                            const ids = [...new Set(ctx.map(x => x.saleId))];
+                            setTimeout(() => showToast(`🧾 ${ctx.reduce((a, x) => a + x.qty, 0)} unidad(es) ya vendida(s) sin factura (${ids.join(', ')}): no se sumaron al stock y su costo quedó con el precio real.`), 1200);
+                        }
+                    }
+                    return r;
+                };
+                w._pre = true; Object.keys(o).forEach(k => w[k] = o[k]); window[fn] = w;
+            });
+            const on = window.costQueueNote;
+            if (typeof on === 'function' && !on._pre) {
+                const w = function (p) {
+                    const n = (p && p.preSold || []).reduce((a, x) => a + (parseInt(x.qty) || 0), 0);
+                    return on.apply(this, arguments) + (n ? `<span class="block text-[10px] font-bold text-amber-600">${n} vendida(s) sin factura del proveedor</span>` : '');
+                };
+                w._pre = true; window.costQueueNote = w;
+            }
+        })();
         function printLabelForSale(id) {
             const s = saleById(id); if (!s) return;
             showPrintPreview('label', { client: s.clientName, phone: s.clientPhone, addr: s.clientAddr, items: s.items, total: s.total, paid: s.paid, cod: salePending(s) > 0.5 });
