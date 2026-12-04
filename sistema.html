@@ -6149,9 +6149,22 @@
             clearTimeout(imgRerenderTimer);
             imgRerenderTimer = setTimeout(() => {
                 try { renderPosProducts(); } catch (err) {}
-                if (!document.getElementById('tab-inventory')?.classList.contains('hidden')) try { renderInventoryTable(); } catch (err) {}
+                // Las fotos llegan después que los productos: Perfumes y Por mayor se repintan ahora si están abiertas, o al abrirlas
+                window.__imgDirty = { inventory: true, wholesale: true };
+                if (!document.getElementById('tab-inventory')?.classList.contains('hidden')) try { renderInventoryTable(); window.__imgDirty.inventory = false; } catch (err) {}
+                if (!document.getElementById('tab-wholesale')?.classList.contains('hidden')) try { renderWholesaleTable(); window.__imgDirty.wholesale = false; } catch (err) {}
             }, 400);
         }
+        (function wrapImgTabs() {
+            const o = window.switchTab; if (typeof o !== 'function' || o._img) return;
+            const w = function (tabId) {
+                const r = o.apply(this, arguments);
+                const d = window.__imgDirty;
+                if (d && d[tabId]) { d[tabId] = false; try { tabId === 'inventory' ? renderInventoryTable() : renderWholesaleTable(); } catch (err) {} }
+                return r;
+            };
+            w._img = true; Object.keys(o).forEach(k => w[k] = o[k]); window.switchTab = w;
+        })();
 
         // =====================================================================
         // =========================== CLIENTES ================================
@@ -12838,7 +12851,8 @@
         function bottlePurchases(b) {
             const ex = expenses.filter(e => e.asset === 'frascos' && String(e.bottleId) === String(b.id)).map(e => ({ kind: 'exp', id: e.id, date: e.date, qty: parseInt(e.bottleQty) || 0, total: parseFloat(e.amount) || 0, ref: e.supplier ? `${e.supplier}${e.invoiceNum ? ' · fact. ' + e.invoiceNum : ''}` : (e.convertedFrom ? 'pasado desde un gasto' : ''), status: 'Pagada', how: payMethodName(e.payMethod || 'efectivo'), converted: !!e.convertedFrom }));
             const pa = payables.filter(p => String(p.bottleId) === String(b.id)).map(p => ({ kind: 'pay', id: p.id, date: p.date, qty: parseInt(p.bottleQty) || parseInt((String(p.notes || '').match(/Frascos:\s*(\d+)/) || [])[1]) || 0, total: parseFloat(p.total) || 0, ref: `${p.supplier || ''}${p.invoiceNum ? ' · fact. ' + p.invoiceNum : ''}`, status: (parseFloat(p.paid) || 0) >= (parseFloat(p.total) || 0) ? 'Pagada' : (parseFloat(p.paid) || 0) > 0 ? 'Abonada' : 'Por pagar', paid: parseFloat(p.paid) || 0 }));
-            return [...ex, ...pa];
+            const ini = (Array.isArray(b.opening) ? b.opening : []).map(x => ({ kind: 'ini', id: x.id, date: x.date, qty: parseInt(x.qty) || 0, total: parseFloat(x.total) || 0, ref: '', status: 'Ya los tenía', how: 'no salió plata' }));
+            return [...ex, ...pa, ...ini];
         }
         function bottleUsed(b) { return bottleUsedNet(b) > 0; }
         // Frascos que salieron en pedidos (menos los que regresaron por devoluciones)
@@ -12944,10 +12958,11 @@
                 <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-700">
                     <label class="flex items-center gap-1.5"><input type="radio" name="bot-paid" value="paid" checked onchange="document.getElementById('bot-method').disabled=false"> Pagada</label>
                     <label class="flex items-center gap-1.5"><input type="radio" name="bot-paid" value="due" onchange="document.getElementById('bot-method').disabled=true"> Por pagar</label>
+                    <label class="flex items-center gap-1.5"><input type="radio" name="bot-paid" value="had" onchange="document.getElementById('bot-method').disabled=true"> Ya los tenía</label>
                     <select id="bot-method" class="flex-1 min-w-[120px] border border-slate-200 rounded-xl px-2 py-1.5 font-bold">${payMethodOptions('efectivo')}</select>
                 </div>
                 <button onclick="saveBottlePurchase()" class="w-full bg-amber-500 hover:bg-amber-600 text-white rounded-xl py-2.5 font-black">Guardar compra</button>
-                <p class="text-[10px] text-slate-500">Pagada: sale de la caja que elijas, pero no cuenta como gasto (es inventario). Por pagar: queda en cuentas por pagar.</p>
+                <p class="text-[10px] text-slate-500">Pagada: sale de la caja que elijas, pero no cuenta como gasto (es inventario). Por pagar: queda en cuentas por pagar. Ya los tenía: frascos que ya estaban en tu bodega; no sale plata de la caja, solo se anota su valor para el costo del perfume.</p>
             </div>`;
             botTotal();
         }
@@ -12965,10 +12980,15 @@
             const total = Math.round(qty * unit);
             const supplier = (document.getElementById('bot-supplier')?.value || '').trim();
             const invoiceNum = (document.getElementById('bot-invoice')?.value || '').trim();
-            const due = document.querySelector('input[name="bot-paid"]:checked')?.value === 'due';
+            const mode = document.querySelector('input[name="bot-paid"]:checked')?.value || 'paid';
+            const due = mode === 'due';
             const now = new Date(); const ref = supplier ? `${supplier}${invoiceNum ? ' · fact. ' + invoiceNum : ''}` : '';
             let how;
-            if (due) {
+            if (mode === 'had') {
+                b.opening = Array.isArray(b.opening) ? b.opening : [];
+                b.opening.push({ id: 'INI-' + Date.now(), date: now.toLocaleDateString('es-CO'), qty, total });
+                how = 'ya los tenías (no salió plata)';
+            } else if (due) {
                 const pay = { id: 'PAY-' + Date.now(), date: now.toLocaleDateString('es-CO'), rawDate: now.toISOString(), supplier: supplier || 'Proveedor de frascos', invoiceNum: invoiceNum || `Frascos ${now.toLocaleDateString('es-CO')}`, total, paid: 0, type: 'MERCANCIA', notes: `Frascos: ${qty} × ${b.name}`, bottleId: b.id, bottleQty: qty };
                 payables.push(pay); if (isFirebaseConnected && db) db.collection('payables').doc(pay.id).set(pay);
                 how = 'queda en cuentas por pagar';
@@ -12983,7 +13003,7 @@
             pushBottle(b); saveDataLocalOnly();
             try { renderExpensesTable(); renderPayablesTable(); updateDashboard(); logAudit('Compra de frascos', b.name, `${qty} × ${moneySigned(unit)} = ${moneySigned(total)}${ref ? ' · ' + ref : ''} · ${how}`, '🧴'); } catch (er) {}
             window.__botSel = null; const s = document.getElementById('bot-search'); if (s) s.value = '';
-            renderBottlesPanel(); showToast(`🧴 ${qty} × ${b.name} · ${moneySigned(total)} ${how} (no cuenta como gasto)`);
+            renderBottlesPanel(); showToast(mode === 'had' ? `🧴 ${qty} × ${b.name} anotados · no salió plata de la caja` : `🧴 ${qty} × ${b.name} · ${moneySigned(total)} ${how} (no cuenta como gasto)`);
         }
         function buyBottles(id) { botPick('b', id); }
         function newBottleType() { document.getElementById('bot-search')?.focus(); }
@@ -12999,8 +13019,10 @@
             const x = bottlePurchases(b).find(y => y.kind === kind && y.id === id); if (!x) return;
             if (x.qty > (parseInt(b.stock) || 0)) return alert(`No se puede anular: de esa compra ya usaste frascos (te quedan ${parseInt(b.stock) || 0} y la compra era de ${x.qty}).`);
             if (kind === 'pay' && x.paid > 0) return alert('Esa factura ya tiene abonos. Primero elimina los abonos en Cuentas por pagar.');
-            if (!confirm(`¿Anular esta compra?\n\n${x.qty} × ${b.name} = ${moneySigned(x.total)}\n\n${kind === 'exp' ? (x.converted ? 'Vuelve a quedar como un gasto normal.' : 'El dinero vuelve a la caja (se borra el pago).') : 'Se borra de cuentas por pagar.'}`)) return;
-            if (kind === 'exp') {
+            if (!confirm(`¿Anular esta compra?\n\n${x.qty} × ${b.name} = ${moneySigned(x.total)}\n\n${kind === 'ini' ? 'Solo se quitan del inventario (no hubo pago, no mueve la caja).' : kind === 'exp' ? (x.converted ? 'Vuelve a quedar como un gasto normal.' : 'El dinero vuelve a la caja (se borra el pago).') : 'Se borra de cuentas por pagar.'}`)) return;
+            if (kind === 'ini') {
+                b.opening = (b.opening || []).filter(y => y.id !== id);
+            } else if (kind === 'exp') {
                 const e = expenses.find(y => y.id === id);
                 if (e && e.convertedFrom) {
                     e.desc = e.convertedFrom; ['asset', 'bottleId', 'bottleQty', 'convertedFrom'].forEach(k => delete e[k]);
@@ -13029,7 +13051,7 @@
                     const e = expenses.find(y => y.id === x.id);
                     if (e && e.convertedFrom) { e.desc = e.convertedFrom; ['asset', 'bottleId', 'bottleQty', 'convertedFrom'].forEach(k => delete e[k]); if (isFirebaseConnected && db) db.collection('expenses').doc(String(e.id)).set(e); }
                     else { expenses = expenses.filter(y => y.id !== x.id); if (isFirebaseConnected && db) db.collection('expenses').doc(String(x.id)).delete(); }
-                } else { payables = payables.filter(y => y.id !== x.id); if (isFirebaseConnected && db) db.collection('payables').doc(String(x.id)).delete(); }
+                } else if (x.kind === 'pay') { payables = payables.filter(y => y.id !== x.id); if (isFirebaseConnected && db) db.collection('payables').doc(String(x.id)).delete(); }
             });
             bottles = bottles.filter(x => x !== b); saveBottlesLocal(); saveDataLocalOnly();
             if (isFirebaseConnected && db) db.collection('bottles').doc(String(b.id)).delete();
