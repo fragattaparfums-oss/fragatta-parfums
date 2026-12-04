@@ -666,6 +666,8 @@
                 <p><i class="fas fa-shield-alt text-amber-400 mr-1.5"></i> <strong>Política de Garantías y Reclamos:</strong> Los cambios, devoluciones y reclamos por daños o averías se efectuarán únicamente dentro de <strong>1 día hábil (24 horas)</strong> posterior a la recepción del paquete según la guía de la transportadora. <button onclick="openPoliciesModal()" class="text-amber-400 underline font-bold ml-1 hover:text-white">Ver políticas completas</button></p>
             </div>
 
+            <p class="text-[10px] text-gray-600"><button type="button" onclick="downloadPricedCatalogPdf(true)" class="hover:text-amber-400 underline underline-offset-2"><i class="far fa-file-pdf mr-1"></i>Descargar catálogo en PDF</button></p>
+
             <div class="pt-4 border-t border-gray-800 text-[11px] text-gray-500 flex items-center justify-between">
                 <span>© 2026 FRAGATTAPARFUMS (fragattaparfums@gmail.com). Todos los derechos reservados.</span>
                 <button id="admin-lock-btn" type="button" onclick="handleAdminToggle()" title="Acceso Administrador" class="text-gray-700 hover:text-amber-500 transition p-1 text-xs">
@@ -715,6 +717,15 @@
                         <li>El plazo se suspende durante los días que el producto esté en revisión técnica por trámite de garantía.</li>
                         <li>En caso de cambio por un producto totalmente nuevo, la garantía de 30 días vuelve a iniciar desde cero.</li>
                     </ul>
+                </div>
+
+                <div class="space-y-1 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                    <h3 class="font-bold text-amber-900 flex items-center gap-1.5">
+                        <span>🚚</span> Envío gratis y sobretasa de transporte
+                    </h3>
+                    <p>Llevando <strong>2 o más frascos completos</strong> el envío es <strong>gratis hasta $25.000</strong> (lo que cuesta un envío normal a cualquier ciudad principal).</p>
+                    <p>Si la transportadora cobra <strong>más de $25.000</strong> (zonas lejanas, rurales o de difícil acceso), <strong>Fragatta Parfums asume los primeros $25.000 y tú pagas solo la diferencia</strong> como <em>sobretasa de transporte</em>. La verás clara en tu carrito antes de pagar.</p>
+                    <p class="text-[11px] text-gray-500">Los decants no suman para el envío gratis. Medellín y su área metropolitana tienen tarifa fija de mensajería.</p>
                 </div>
 
                 <div class="space-y-1">
@@ -1163,6 +1174,10 @@
                         <label class="block font-semibold mb-1">Envío GRATIS llevando (perfumes) <span class="font-normal text-gray-500">(0 = desactivado)</span></label>
                         <input type="number" id="set-free-ship-items" min="0" class="w-full p-2 border rounded-lg">
                     </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-semibold mb-1">Tope del envío gratis ($) <span class="font-normal text-gray-500">(cubres hasta este valor; si la transportadora cobra más, el cliente paga la diferencia como sobretasa de transporte · 0 = sin tope)</span></label>
+                        <input type="number" id="set-free-ship-cap" min="0" class="w-full p-2 border rounded-lg">
+                    </div>
                     <div class="sm:col-span-2 p-3 bg-sky-50 border border-sky-300 rounded-xl space-y-2">
                         <label class="font-bold block">🚚 Cotizador Envía.com <span class="font-normal text-gray-500">(dirección del puente de Cloudflare; vacío = usar el envío nacional fijo)</span></label>
                         <input type="url" id="set-envia-url" placeholder="https://fragatta-envios.tu-usuario.workers.dev" class="w-full p-2 border rounded-lg">
@@ -1368,6 +1383,7 @@
                 <div class="p-3 bg-luxury-gold-light/60 border border-luxury-gold/50 rounded-xl space-y-2">
                     <label class="font-bold text-gray-800 block">💧 Decants <span class="font-normal text-gray-500">(activa los que vendes y escribe los ml y el precio)</span></label>
                     <div id="decant-rows" class="space-y-1.5"></div>
+                    <label class="flex items-start gap-2 bg-white border border-luxury-gold/60 rounded-lg px-2.5 py-2 cursor-pointer"><input type="checkbox" id="prod-decant-only" class="mt-0.5"><span><b>Solo decants</b> <span class="text-gray-500">(no vendo el frasco: la tienda muestra solo los tamaños de decant, con precio "desde")</span></span></label>
                 </div>
 
                 <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
@@ -1380,7 +1396,7 @@
 
                 <div class="grid grid-cols-3 gap-3 items-end">
                     <div>
-                        <label class="block font-semibold mb-1">Unidades disponibles <span class="font-normal text-gray-500">(opcional)</span></label>
+                        <label class="block font-semibold mb-1">Unidades disponibles <span class="font-normal text-gray-500">(se actualiza sola desde el sistema; no se muestra a los clientes)</span></label>
                         <input type="number" id="prod-stock" min="0" placeholder="Vacío = no mostrar" class="w-full p-2 border rounded-lg">
                     </div>
                     <label class="flex items-center gap-2 p-2 border rounded-lg cursor-pointer bg-white"><input type="checkbox" id="prod-bestseller" class="w-4 h-4"> <span class="font-semibold">👑 Más vendido</span></label>
@@ -1481,7 +1497,7 @@
                     <button onclick="goToStep2()" id="btn-to-step2" class="w-full mt-3 bg-luxury-dark hover:bg-black text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow-md">
                         <span>Continuar a Envío y Pago</span> <i class="fas fa-arrow-right"></i>
                     </button>
-                    <button onclick="if (cart.length === 0) return alert('Tu carrito está vacío'); toggleCartModal(); openCodCheckout('cart');" class="w-full bg-amber-50 hover:bg-amber-100 border border-luxury-gold text-luxury-dark font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs">
+                    <button onclick="if (cart.length === 0) return alert('Tu carrito está vacío'); openCodCheckout('cart');" class="w-full bg-amber-50 hover:bg-amber-100 border border-luxury-gold text-luxury-dark font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs">
                         <i class="fas fa-hand-holding-usd text-luxury-gold-dark"></i> Pago Contraentrega rápido
                     </button>
                 </div>
@@ -1567,7 +1583,7 @@
                                 <input type="radio" name="payment_method" value="wompi" checked onchange="updatePaymentCalculations()" class="text-amber-600">
                                 <div class="ml-2.5">
                                     <span class="font-bold text-gray-900 block">Wompi Pasarela Segura (Tarjetas, PSE, Nequi)</span>
-                                    <span class="text-[10px] text-gray-500">Confirmamos disponibilidad y te enviamos por WhatsApp tu link de pago seguro.</span>
+                                    <span class="text-[10px] text-gray-500">Pagas en línea de forma segura. Si algún producto necesita confirmación, te enviamos el link de pago por WhatsApp.</span>
                                 </div>
                             </label>
 
@@ -1605,8 +1621,9 @@
                     </div>
                     <div class="flex justify-between text-slate-300">
                         <span>Costo de Envío:</span>
-                        <span id="final-shipping" class="font-medium">$0</span>
+                        <span id="final-shipping" class="font-medium text-right">$0</span>
                     </div>
+                    <p id="final-ship-note" class="hidden text-[11px] text-amber-300 leading-snug"></p>
                     <div id="cart-discount-row" class="flex justify-between text-emerald-400 hidden">
                         <span id="cart-discount-label">Descuento:</span>
                         <span id="cart-discount-val" class="font-bold">-$0</span>
@@ -1810,9 +1827,11 @@
                         isGift: data.isGift === true,
                         pyramid: data.pyramid && typeof data.pyramid === 'object' ? data.pyramid : null,
                         perf: data.perf && typeof data.perf === 'object' ? data.perf : null,
+                        decantOnly: data.decantOnly === true,
                         isActive: data.isActive !== false
                     };
                 });
+                products.forEach(applyDecantOnly);
                 renderProducts();
                 refreshHomeExtras();
                 updateFavBadge();
@@ -2047,7 +2066,7 @@
             const sortVal = document.getElementById('sort-select').value;
 
             const query = String(searchVal || '').trim();
-            const visible = products.filter(p => showInactive ? !p.isActive : p.isActive);
+            const visible = products.filter(p => (showInactive ? !p.isActive : p.isActive) && (!p.decantOnly || isAdmin));
             const passesFilters = (p) => {
                 const isEmprendedores = p.category.toLowerCase() === 'emprendedores';
                 // Al buscar, también se buscan los productos de Emprendedores
@@ -2132,7 +2151,7 @@
                         ${p.similarTo ? `<p class="text-[10px] text-gray-500 mb-1 line-clamp-1"><span class="font-bold text-luxury-gold-dark">≈ Similar a</span> ${esc(p.similarTo)}</p>` : ''}
                         <div class="flex items-baseline gap-1.5 mb-2">
                             ${p.oldPrice ? `<span class="text-[10px] sm:text-xs text-gray-400 line-through font-normal">${formatPrice(p.oldPrice)}</span>` : ''}
-                            <span class="text-sm sm:text-base font-extrabold text-rose-600">${formatPrice(p.price)}</span>
+                            <span class="text-sm sm:text-base font-extrabold text-rose-600">${desdeTag(p)}${formatPrice(p.price)}</span>
                         </div>
                         ${(p.variants || []).length ? `<p class="text-[10px] font-semibold text-gray-600 mb-2"><i class="fas fa-flask text-luxury-gold-dark mr-1"></i>También en ${p.variants.map(v => esc(v.label)).join(' · ')}</p>` : ''}
                     </div>
@@ -2179,6 +2198,7 @@
         function addToCart(id) {
             const prod = products.find(p => p.id === id);
             if (!prod) return;
+            if (prod.decantOnly) return openDetailModal(id); // hay que elegir el tamaño del decant
             trackEvent('cart', id);
             const existing = cart.find(i => i.id === id);
             if (existing) existing.quantity += 1;
@@ -2350,7 +2370,9 @@
             renderCouponStatus('cart-coupon-status');
 
             document.getElementById('final-subtotal').innerText = formatPrice(subtotal);
-            document.getElementById('final-shipping').innerText = isFreeShipping(subtotal) ? 'GRATIS' : formatPrice(calculatedShippingCost);
+            document.getElementById('final-shipping').innerText = shippingLabel(subtotal);
+            { const sc = document.getElementById('shipping-cost-text'); if (sc && calculatedShippingCost > 0 && isFreeShipping(subtotal)) sc.innerText = shipSurcharge(calculatedShippingCost) > 0 ? `${formatPrice(shipSurcharge(calculatedShippingCost))} (sobretasa)` : 'GRATIS'; }
+            { const fs = document.getElementById('final-ship-note'); if (fs) { const sur = isFreeShipping(subtotal) ? shipSurcharge(calculatedShippingCost) : 0; fs.classList.toggle('hidden', !sur); fs.innerText = sur ? `🚚 Tu envío cuesta ${formatPrice(calculatedShippingCost)}: cubrimos ${formatPrice(freeShipCap())} y tú pagas solo la diferencia (${formatPrice(sur)}) como sobretasa de transporte.` : ''; } }
             document.getElementById('final-grand-total').innerText = formatPrice(grandTotal);
 
             const btnText = document.getElementById('btn-submit-text');
@@ -2395,7 +2417,7 @@
             cart.forEach(i => { msg += `• ${i.title} x${i.quantity} = ${formatPrice(i.price * i.quantity)}\n`; });
             msg += `\n*RESUMEN DE PAGO:*\n`;
             msg += `• Subtotal: ${formatPrice(subtotal)}\n`;
-            msg += `• Envío: ${isFreeShipping(subtotal) ? 'GRATIS' : formatPrice(calculatedShippingCost)}\n`;
+            msg += `• Envío: ${shippingLabel(subtotal)}\n`;
             if (codFee > 0) msg += `• Recargo Contra Entrega: ${formatPrice(codFee)}\n`;
             if (disc > 0) msg += couponMessageLine(disc);
             msg += `*TOTAL:* ${formatPrice(grandTotal)}\n\n`;
@@ -2416,27 +2438,49 @@
                     subtotal, shipping: effectiveShipping(subtotal), codFee, discount: disc, coupon: order.coupon, total: grandTotal
                 };
                 window.setDoc(window.doc(window.db, "order_tickets", ticketToken), ticket).catch(err => console.warn('No se pudo guardar el tiquete', err));
-                window.setDoc(window.doc(window.db, "web_orders", orderNumber), order)
+                window.__orderSaved = window.setDoc(window.doc(window.db, "web_orders", orderNumber), order);
+                window.__orderSaved
                     .then(() => { if (storeSettings.enviaUrl) fetch(String(storeSettings.enviaUrl).replace(/\/+$/, '') + '/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'pedido', number: orderNumber }), keepalive: true }).catch(() => {}); })
                     .catch(err => console.warn('No se pudo guardar el pedido en el sistema', err));
                 msg = ticketMsg;
             } catch (err) { console.warn('No se pudo preparar el pedido', err); }
 
+            if (method === 'wompi' && storeSettings.enviaUrl && window.__orderSaved) {
+                // Si hay stock de todo, el cliente paga de una vez; si no, le confirmamos por WhatsApp
+                showPayWait();
+                let pay = null;
+                try { await window.__orderSaved; const r = await fetch(String(storeSettings.enviaUrl).replace(/\/+$/, '') + '/pagar-pedido', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ number: orderNumber }) }); pay = await r.json(); } catch (err) { pay = null; }
+                document.getElementById('pay-wait')?.remove();
+                await registerCouponUse(disc);
+                toggleCartModal();
+                cart = []; saveCart(); updateCartUI();
+                if (pay && pay.ok && pay.url) { location.href = pay.url; return; }
+                showTicketDone(orderNumber, msg === ticketMsg ? ticketUrl : '', false, 'link');
+                return;
+            }
             window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
-            showTicketDone(orderNumber, msg === ticketMsg ? ticketUrl : '');
+            showTicketDone(orderNumber, msg === ticketMsg ? ticketUrl : '', false);
             await registerCouponUse(disc);
             toggleCartModal();
             cart = []; saveCart(); updateCartUI();
         }
 
-        function showTicketDone(number, url) {
+        function showPayWait() {
+            document.getElementById('pay-wait')?.remove();
+            const m = document.createElement('div'); m.id = 'pay-wait';
+            m.className = 'fixed inset-0 z-[95] bg-black/60 flex items-center justify-center p-4';
+            m.innerHTML = `<div class="bg-white rounded-3xl max-w-xs w-full p-6 text-center space-y-2 shadow-2xl"><div class="text-4xl animate-pulse">🔒</div><p class="font-bold text-luxury-dark">Preparando tu pago seguro…</p><p class="text-xs text-gray-500">Un momento, te llevamos a Wompi.</p></div>`;
+            document.body.appendChild(m);
+        }
+        function showTicketDone(number, url, confirmed, mode) {
             document.getElementById('ticket-done')?.remove();
             const m = document.createElement('div'); m.id = 'ticket-done';
             m.className = 'fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-4';
             m.innerHTML = `<div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-3 shadow-2xl">
                 <div class="text-5xl">✅</div>
                 <h3 class="font-serif text-xl font-bold text-luxury-dark">¡Pedido #${number} enviado!</h3>
-                <p class="text-sm text-gray-500">Te abrimos WhatsApp con tu tiquete. Si no se abrió, toca el botón verde.</p>
+                <p class="text-sm text-gray-700">${mode === 'link' ? 'Recibimos tu pedido. Te escribimos por WhatsApp con tu link de pago seguro.' : 'Recibimos tu pedido. Te escribimos por WhatsApp para coordinar el envío.'}</p>
+                <p class="text-sm text-gray-500">${mode === 'link' ? 'Toca el botón verde para enviarnos tu tiquete por WhatsApp.' : 'Te abrimos WhatsApp con tu tiquete. Si no se abrió, toca el botón verde.'}</p>
                 ${url ? `<a href="${url}" target="_blank" rel="noopener" class="block w-full bg-luxury-dark text-white font-bold py-3 rounded-full text-sm">🧾 Ver mi tiquete</a>` : ''}
                 <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(url ? `🧾 Pedido #${number}: ${url}` : `Hola, hice el pedido #${number}`)}" target="_blank" rel="noopener" class="block w-full bg-emerald-500 text-white font-bold py-3 rounded-full text-sm"><i class="fab fa-whatsapp mr-1"></i> Enviar por WhatsApp</a>
                 <button onclick="document.getElementById('ticket-done').remove()" class="text-sm text-gray-400 font-bold py-1">Cerrar</button>
@@ -2705,6 +2749,7 @@
             editingVariants = (p.variants || []).filter(v => !(v.decant && v.size)).map(v => ({ ...v }));
             renderVariantRows();
             renderDecantRows(p.variants || []);
+            { const dc = document.getElementById('prod-decant-only'); if (dc) dc.checked = !!p.decantOnly; }
             document.getElementById('upload-status').innerText = '';
             document.getElementById('admin-modal').classList.remove('hidden');
         }
@@ -2928,6 +2973,7 @@
                 size: document.getElementById('prod-size').value.trim().toUpperCase(),
                 concentration: document.getElementById('prod-concentration').value,
                 longevity: document.getElementById('prod-longevity').value.trim(),
+                decantOnly: !!document.getElementById('prod-decant-only')?.checked,
                 webStock: document.getElementById('prod-stock').value === '' ? null : Math.max(0, Number(document.getElementById('prod-stock').value) || 0),
                 bestSeller: document.getElementById('prod-bestseller').checked,
                 isGift: document.getElementById('prod-gift').checked,
@@ -3173,6 +3219,7 @@
             trustText: 'Envíos a toda Colombia · Pago seguro con Wompi',
             freeShippingMin: 0,
             freeShippingMinItems: 2,
+            freeShipCap: 25000,
             giftTitle: 'Ideas para regalar',
             announcements: '✨ Envíos a toda Colombia ✨\n💵 Paga contraentrega al recibir tu pedido\n💬 Te asesoramos por WhatsApp'
         };
@@ -3183,6 +3230,7 @@
             if (data.shipNational !== undefined && !isNaN(Number(data.shipNational))) out.shipNational = Number(data.shipNational);
             if (data.codFeePct !== undefined && !isNaN(Number(data.codFeePct))) out.codFeePct = Number(data.codFeePct);
             if (data.freeShippingMinItems !== undefined && !isNaN(Number(data.freeShippingMinItems))) out.freeShippingMinItems = Number(data.freeShippingMinItems);
+            if (data.freeShipCap !== undefined && !isNaN(Number(data.freeShipCap))) out.freeShipCap = Number(data.freeShipCap);
             if (typeof data.shippingInfo === 'string' && data.shippingInfo.trim()) out.shippingInfo = data.shippingInfo;
             if (typeof data.returnsInfo === 'string' && data.returnsInfo.trim()) out.returnsInfo = data.returnsInfo;
             if (typeof data.trustText === 'string' && data.trustText.trim()) out.trustText = data.trustText;
@@ -3206,6 +3254,7 @@
             document.getElementById('set-trust-text').value = storeSettings.trustText;
             document.getElementById('set-free-ship').value = storeSettings.freeShippingMin;
             document.getElementById('set-free-ship-items').value = storeSettings.freeShippingMinItems;
+            document.getElementById('set-free-ship-cap').value = storeSettings.freeShipCap;
             document.getElementById('set-gift-title').value = storeSettings.giftTitle;
             document.getElementById('set-envia-url').value = storeSettings.enviaUrl || '';
             document.getElementById('set-envia-extra').value = storeSettings.enviaExtra || '';
@@ -3231,6 +3280,7 @@
                 trustText: document.getElementById('set-trust-text').value.trim(),
                 freeShippingMin: Number(document.getElementById('set-free-ship').value) || 0,
                 freeShippingMinItems: Math.max(0, parseInt(document.getElementById('set-free-ship-items').value) || 0),
+                freeShipCap: Math.max(0, parseInt(document.getElementById('set-free-ship-cap').value) || 0),
                 giftTitle: document.getElementById('set-gift-title').value.trim(),
                 announcements: document.getElementById('set-announcements').value.trim(),
                 enviaUrl: document.getElementById('set-envia-url').value.trim(),
@@ -3373,7 +3423,7 @@
             </div>`;
         }
         // Imagen fija del decant: frasquito con el logo de Fragatta, el nombre y los ml (pequeño, mediano o grande)
-        function decantImageURL(p, o) {
+        function decantImageURL(p, o, bare) {
             const size = o.size || 'M', ml = o.ml || (String(o.label).match(/(\d+)\s*ml/i) || [])[1] || '';
             // Frasco de vidrio delgado con atomizador negro (como los decants reales): más alto según el tamaño
             const bodyH = { S: 200, M: 270, L: 360 }[size] || 270, W = 74;
@@ -3389,7 +3439,8 @@
             const labelW = W - 10, labelH = 66 + L.length * 13 + 28;
             const ly = by + Math.max(18, Math.round(bodyH * 0.12));
             const xe = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+            // bare = solo el frasquito, sin fondo (para ponerlo al lado de la foto del perfume)
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" ${bare ? `width="${W + 36}" height="${total + 26}" ` : ''}viewBox="${bare ? `${x - 18} ${cy - 8} ${W + 36} ${total + 26}` : '0 0 600 600'}">
                 <defs>
                     <radialGradient id="bg" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f1f1"/></radialGradient>
                     <linearGradient id="cap" x1="0" x2="1"><stop offset="0" stop-color="#050505"/><stop offset=".22" stop-color="#3a3a3a"/><stop offset=".38" stop-color="#151515"/><stop offset=".75" stop-color="#0a0a0a"/><stop offset="1" stop-color="#262626"/></linearGradient>
@@ -3399,7 +3450,7 @@
                     <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#b7bcc0"/><stop offset=".35" stop-color="#f4f6f7"/><stop offset=".7" stop-color="#c3c8cc"/><stop offset="1" stop-color="#9ea4a9"/></linearGradient>
                     <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
                 </defs>
-                <rect width="600" height="600" fill="url(#bg)"/>
+                ${bare ? '' : '<rect width="600" height="600" fill="url(#bg)"/>'}
                 <ellipse cx="300" cy="${by + bodyH + 6}" rx="${W * 0.75}" ry="9" fill="#000" opacity=".16" filter="url(#soft)"/>
                 <!-- cuerpo de vidrio -->
                 <rect x="${x}" y="${by}" width="${W}" height="${bodyH}" rx="10" fill="url(#glass)" stroke="#c8cdd1" stroke-width="1.5"/>
@@ -3426,7 +3477,7 @@
                 <rect x="${x + 2}" y="${cy}" width="${W - 4}" height="${capH}" rx="9" fill="url(#cap)"/>
                 <rect x="${x + 2}" y="${cy}" width="${W - 4}" height="12" rx="6" fill="url(#capTop)"/>
                 <rect x="${x + 12}" y="${cy + 10}" width="6" height="${capH - 18}" rx="3" fill="#ffffff" opacity=".18"/>
-                <text x="300" y="590" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" letter-spacing="3" fill="#a59a7d">DECANT ${({ S: 'PEQUEÑO', M: 'MEDIANO', L: 'GRANDE' })[size] || ''} · ${xe(ml)} ML</text>
+                ${bare ? '' : `<text x="300" y="590" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" letter-spacing="3" fill="#a59a7d">DECANT ${({ S: 'PEQUEÑO', M: 'MEDIANO', L: 'GRANDE' })[size] || ''} · ${xe(ml)} ML</text>`}
             </svg>`;
             return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         }
@@ -3434,7 +3485,7 @@
             const ml = Number(o.ml) || Number((String(o.label).match(/(\d+)\s*ml/i) || [])[1]) || 0; if (!ml) return '';
             const sprays = Math.round(ml * 10), days = Math.round(sprays / 3.5);
             const t = days >= 14 ? `unas ${Math.round(days / 7)} semanas` : `unos ${days} días`;
-            return `<div class="bg-luxury-gold-light border border-luxury-gold/40 rounded-2xl px-4 py-3 text-sm text-gray-800">🧪 Un decant de <b>${ml} ml</b> rinde ≈ <b>${sprays} sprays</b>: te alcanza para <b>${t}</b> usándolo a diario.</div>`;
+            return `<div class="bg-luxury-gold-light border border-luxury-gold/40 rounded-2xl px-4 py-3 text-sm text-gray-800">🧪 Decant en <b>frasco de vidrio</b> con atomizador. Uno de <b>${ml} ml</b> rinde ≈ <b>${sprays} sprays</b>: te alcanza para <b>${t}</b> usándolo a diario.</div>`;
         }
         // Confianza, medios de pago y cómo funciona
         const PAY_BADGES = [['Contra entrega', '#0f7a3b', '#e8f6ee'], ['Nequi', '#3d0a6b', '#f3ecfb'], ['PSE', '#0b4f8a', '#e9f2fb'], ['Bancolombia', '#111315', '#fdf6d9'], ['Daviplata', '#c8102e', '#fdecee'], ['VISA', '#1a1f71', '#eef0fb'], ['Mastercard', '#eb001b', '#fff1e6'], ['AMEX', '#1f72cd', '#e8f2fd']];
@@ -3521,9 +3572,11 @@
             return [g, t].filter(Boolean);
         }
         // ===== Catálogo en PDF CON precios (igual al del catálogo, solo para el administrador) =====
-        function downloadPricedCatalogPdf() {
-            const inclSold = confirm('¿Incluir también los perfumes agotados?\n\nAceptar = Sí (salen marcados "Agotado")\nCancelar = No, solo los disponibles');
-            const list = products.filter(p => p.isActive && (inclSold || !isSoldOut(p)))
+        // pub = true: versión para el público (no dice nada del stock)
+        function downloadPricedCatalogPdf(pub) {
+            pub = pub === true;
+            const inclSold = pub ? true : confirm('¿Incluir también los perfumes agotados?\n\nAceptar = Sí (salen marcados "Agotado")\nCancelar = No, solo los disponibles');
+            const list = products.filter(p => p.isActive && (inclSold || !noStock(p)))
                 .sort((a, b) => String(a.category || '').localeCompare(String(b.category || ''), 'es') || String(a.title || '').localeCompare(String(b.title || ''), 'es')).slice(0, 600);
             if (!list.length) return alert('Todavía no cargan los perfumes. Intenta en unos segundos.');
             const e = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -3532,8 +3585,8 @@
             const card = p => {
                 const decs = getProductOptions(p).filter(o => !o.main).map(o => `${e(o.decant && o.ml ? o.ml + ' ml' : o.label)} ${formatPrice(o.price)}`).join(' · ');
                 const img = p.image && !/placehold/.test(p.image) ? `<img src="${e(p.image)}">` : '🧴';
-                return `<div class="c">${isSoldOut(p) ? '<span class="ag">Agotado</span>' : ''}<div class="im">${img}</div><div class="b">${e(p.brand && p.brand !== 'LUXURY' ? p.brand : '')}</div><div class="n">${e(p.title)}</div><div class="g">${e([p.gender, p.size].filter(Boolean).join(' · '))}</div>
-                    <div class="pr">${p.oldPrice && p.oldPrice > p.price ? `<s>${formatPrice(p.oldPrice)}</s> ` : ''}${formatPrice(p.price)}</div>${decs ? `<div class="dc">${decs}</div>` : ''}</div>`;
+                return `<div class="c">${!pub && noStock(p) ? '<span class="ag">Agotado</span>' : ''}<div class="im">${img}</div><div class="b">${e(p.brand && p.brand !== 'LUXURY' ? p.brand : '')}</div><div class="n">${e(p.title)}</div><div class="g">${e([p.gender, p.decantOnly ? 'Solo decants' : p.size].filter(Boolean).join(' · '))}</div>
+                    <div class="pr">${p.oldPrice && p.oldPrice > p.price ? `<s>${formatPrice(p.oldPrice)}</s> ` : ''}${p.decantOnly ? '<small>Desde</small> ' : ''}${formatPrice(p.price)}</div>${decs ? `<div class="dc">${decs}</div>` : ''}</div>`;
             };
             const groups = {}; list.forEach(p => (groups[p.category || 'Otros'] = groups[p.category || 'Otros'] || []).push(p));
             const body = Object.entries(groups).map(([cat, ps]) => `<h2>${e(cat)} <span>(${ps.length})</span></h2><div class="grid">${ps.map(card).join('')}</div>`).join('');
@@ -3544,7 +3597,7 @@
                 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.c{position:relative;border:1px solid #e6e1d3;border-radius:10px;padding:6px;text-align:center;break-inside:avoid}
                 .im{width:100%;aspect-ratio:1;border-radius:8px;background:#f6f4ee;display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden}.im img{width:100%;height:100%;object-fit:cover}
                 .b{font-size:9px;letter-spacing:.15em;color:#b89228;font-weight:bold;margin-top:5px;text-transform:uppercase}.n{font-weight:bold;font-size:11px;margin-top:2px}.g{font-size:9px;color:#666;margin-top:2px}
-                .pr{font-size:13px;font-weight:900;color:#be123c;margin-top:3px}.pr s{color:#999;font-weight:normal;font-size:10px}.dc{font-size:8.5px;color:#555;margin-top:2px}
+                .pr{font-size:13px;font-weight:900;color:#be123c;margin-top:3px}.pr small{font-size:9px;color:#777;font-weight:normal}.pr s{color:#999;font-weight:normal;font-size:10px}.dc{font-size:8.5px;color:#555;margin-top:2px}
                 .ag{position:absolute;top:8px;left:8px;background:#111;color:#fff;font-size:8px;font-weight:bold;padding:2px 6px;border-radius:99px}
                 .np{text-align:center;padding:8px}@media print{.np{display:none}}
             </style></head><body><div class="np"><button onclick="window.print()" style="padding:10px 18px;font-weight:bold">Guardar como PDF / Imprimir</button></div>
@@ -3750,7 +3803,7 @@
         }
         // Todas las imágenes del perfume: fotos + notas + rendimiento + decants
         function detailGalleryImages(p0, opt, p) {
-            if (opt.decant) return [decantImageURL(p0, opt)];
+            if (opt.decant && !p0.decantOnly) return [decantImageURL(p0, opt)];
             const list = getImages(p).slice();
             const n = notesSlideURL(p0); if (n) list.push(n);
             const r = perfSlideURL(p0); if (r) list.push(r);
@@ -3778,6 +3831,7 @@
             if (!p0) return;
             const sizeOptions = getProductOptions(p0);
             if (!keepState || detailVariant >= sizeOptions.length) detailVariant = keepState ? Math.min(detailVariant, sizeOptions.length - 1) : 0;
+            if (p0.decantOnly && sizeOptions[detailVariant] && sizeOptions[detailVariant].main) detailVariant = Math.max(1, sizeOptions.findIndex(o => !o.main));
             const opt = sizeOptions[detailVariant] || sizeOptions[0];
             const p = { ...p0, price: opt.price, oldPrice: opt.oldPrice || null };
             const images = detailGalleryImages(p0, opt, p);
@@ -3846,11 +3900,12 @@
                         <div>
                             <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Elige el tamaño</p>
                             <div class="flex flex-wrap gap-2">
-                                ${sizeOptions.map((o, i) => `<button onclick="selectDetailSize(${i})" class="size-opt ${i === detailVariant ? 'active' : ''} border-2 border-gray-200 rounded-xl px-3 py-2 text-left hover:border-luxury-gold transition flex items-end gap-2"><span class="inline-flex items-end h-9">${bottleIcon(o.main ? 'full' : (o.decant && o.size ? o.size : 'M'), i === detailVariant)}</span><span><span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">${o.main ? 'Frasco' : o.decant ? ({ S: 'Decant pequeño', M: 'Decant mediano', L: 'Decant grande' }[o.size] || 'Decant') : 'Tamaño'}</span><span class="block text-xs font-black">${esc(o.decant && o.ml ? o.ml + ' ML' : o.label)}</span><span class="block text-[11px] font-semibold ${i === detailVariant ? 'text-luxury-gold' : 'text-gray-500'}">${formatPrice(o.price)}</span></span></button>`).join('')}
+                                ${sizeOptions.map((o, i) => o.main && p0.decantOnly ? '' : `<button onclick="selectDetailSize(${i})" class="size-opt ${i === detailVariant ? 'active' : ''} border-2 border-gray-200 rounded-xl px-3 py-2 text-left hover:border-luxury-gold transition flex items-end gap-2"><span class="inline-flex items-end h-9">${bottleIcon(o.main ? 'full' : (o.decant && o.size ? o.size : 'M'), i === detailVariant)}</span><span><span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">${o.main ? 'Frasco' : o.decant ? ({ S: 'Decant pequeño', M: 'Decant mediano', L: 'Decant grande' }[o.size] || 'Decant') : 'Tamaño'}</span><span class="block text-xs font-black">${esc(o.decant && o.ml ? o.ml + ' ML' : o.label)}</span><span class="block text-[11px] font-semibold ${i === detailVariant ? 'text-luxury-gold' : 'text-gray-500'}">${formatPrice(o.price)}</span></span></button>`).join('')}
                             </div>
                         </div>` : ''}
 
                         ${opt.decant ? decantYieldHTML(opt) : ''}
+                        ${opt.decant ? `<p class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2"><i class="fas fa-clock mr-1"></i> Los decants se preparan a mano: te confirmamos por WhatsApp antes de enviar tu pedido.</p>` : ''}
 
                         ${p.similarTo ? `<div class="flex items-center gap-2 bg-luxury-gold-light border border-luxury-gold/50 rounded-xl px-3 py-2.5 text-sm"><i class="fas fa-wand-magic-sparkles text-luxury-gold-dark"></i><span><strong>Huele similar a:</strong> ${esc(p.similarTo)}</span></div>` : ''}
 
@@ -3863,7 +3918,6 @@
                         </div>` : ''}
 
                         ${p.longevity ? `<p class="text-sm text-gray-700"><i class="fas fa-hourglass-half text-luxury-gold-dark mr-1.5"></i> <strong>Duración:</strong> ${esc(p.longevity)}</p>` : ''}
-                        ${p.stock !== null && p.stock !== undefined && p.stock > 0 && p.stock <= 3 ? `<p class="text-sm font-bold text-rose-600 animate-pulse"><i class="fas fa-fire mr-1"></i> ¡Solo quedan ${p.stock} unidad${p.stock === 1 ? '' : 'es'}!</p>` : ''}
                         ${freeShipBarHTML(cart.reduce((a, i) => a + i.price * i.quantity, 0) + (cart.some(i => i.id === p.id) ? 0 : p.price))}
 
                         <div class="flex items-center gap-3">
@@ -3905,6 +3959,7 @@
                                 <div class="pb-4 text-sm text-gray-600 leading-relaxed space-y-2">
                                     <p>${escMultiline(storeSettings.shippingInfo)}</p>
                                     <p class="text-xs font-semibold text-gray-800">Medellín y área metropolitana: ${formatPrice(storeSettings.shipMedellin)} · Resto del país: ${storeSettings.enviaUrl ? 'según tu ciudad (se calcula al pagar con la transportadora más económica)' : formatPrice(storeSettings.shipNational)}</p>
+                                    ${freeShipItems() > 0 ? `<p class="text-xs text-gray-700"><b>Envío gratis llevando ${freeShipItems()} o más frascos.</b> ${freeShipCapNote()}</p>` : ''}
                                 </div>
                             </details>
                             <details class="detail-accordion py-1">
@@ -4042,10 +4097,19 @@
             const items = freeShipItems();
             return (min > 0 && subtotal >= min) || (items > 0 && fullBottleUnits() >= items);
         }
-        function freeShipPromoText() { const n = freeShipItems(); return n > 0 ? `🚚 Envío GRATIS llevando ${n} o más frascos` : ''; }
+        function freeShipPromoText() { const n = freeShipItems(); return n > 0 ? `🚚 Envío GRATIS llevando ${n} o más frascos${freeShipCap() ? ` (hasta ${formatPrice(freeShipCap())})` : ''}` : ''; }
+        function freeShipCap() { return Math.max(0, Number(storeSettings.freeShipCap) || 0); }
+        // Con envío gratis cubrimos hasta el tope; si la transportadora cobra más, el cliente paga solo la diferencia
+        function shipSurcharge(cost) { const cap = freeShipCap(); return cap > 0 ? Math.max(0, (Number(cost) || 0) - cap) : 0; }
         function effectiveShipping(subtotal) {
-            return isFreeShipping(subtotal) ? 0 : calculatedShippingCost;
+            return isFreeShipping(subtotal) ? shipSurcharge(calculatedShippingCost) : calculatedShippingCost;
         }
+        function shippingLabel(subtotal) {
+            if (!isFreeShipping(subtotal)) return formatPrice(calculatedShippingCost);
+            const sur = shipSurcharge(calculatedShippingCost);
+            return sur > 0 ? `GRATIS hasta ${formatPrice(freeShipCap())} + sobretasa de transporte ${formatPrice(sur)}` : 'GRATIS';
+        }
+        function freeShipCapNote() { const cap = freeShipCap(); return cap > 0 ? `El envío gratis cubre hasta ${formatPrice(cap)}. Si la transportadora cobra más (zonas lejanas o de difícil acceso), solo pagas la diferencia como sobretasa de transporte.` : ''; }
         function freeShipBarHTML(subtotal) {
             const items = freeShipItems();
             if (items > 0) {
@@ -4056,6 +4120,7 @@
                 <div class="bg-luxury-gold-light border border-luxury-gold/60 rounded-xl p-3 text-xs">
                     <p class="font-bold text-luxury-dark mb-1.5">${missingItems > 0 ? `<i class="fas fa-truck text-luxury-gold-dark mr-1"></i> ${units === 0 ? `Lleva ${items} perfumes y el envío es <span class="underline">GRATIS</span>` : `Agrega <span class="text-rose-600">${missingItems} perfume${missingItems > 1 ? 's' : ''} más</span> y tu envío sale <span class="underline">GRATIS</span>`}` : '<i class="fas fa-check-circle text-emerald-600 mr-1"></i> ¡Tu pedido tiene ENVÍO GRATIS!'}</p>
                     ${missingItems > 0 ? `<p class="text-[10px] text-gray-500 mb-1.5">Cuentan los frascos completos (los decants no suman para el envío gratis).</p>` : ''}
+                    ${freeShipCap() ? `<p class="text-[10px] text-gray-600 mb-1.5">${freeShipCapNote()}</p>` : ''}
                     <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-luxury-gold/40"><div class="h-full rounded-full ${missingItems > 0 ? 'bg-luxury-gold' : 'bg-emerald-500'}" style="width:${pctI}%"></div></div>
                 </div>`;
             }
@@ -4092,11 +4157,14 @@
         }
 
         // ===================== STOCK BAJO / AGOTADO =====================
-        function isSoldOut(p) { return p.stock !== null && p.stock !== undefined && p.stock <= 0; }
+        // Sin stock en la tienda: se puede pedir igual y se confirma por WhatsApp (nunca se muestra "Agotado")
+        function noStock(p) { return !!p && p.stock !== null && p.stock !== undefined && p.stock <= 0; }
+        function isSoldOut(p) { return false; }
+        // ¿Este pedido se confirma por WhatsApp? (decants y kits siempre; frascos sin stock)
+        function itemNeedsConfirm(i) { if (isDecantCartItem(i)) return true; const p = products.find(x => String(x.id) === String(i.productId || String(i.id || '').split('::')[0])); return noStock(p); }
         function stockBadgeHTML(p) {
             if (p.stock === null || p.stock === undefined) return '';
-            if (p.stock <= 0) return '<div class="absolute inset-0 z-10 bg-white/60 flex items-center justify-center"><span class="bg-gray-800 text-white font-bold text-[10px] px-2.5 py-1 rounded-full">AGOTADO</span></div>';
-            if (p.stock <= 3) return `<div class="absolute bottom-2 left-2 z-10 bg-rose-600 text-white font-extrabold text-[9px] px-2 py-0.5 rounded-full shadow animate-pulse">¡Últimas ${p.stock}!</div>`;
+            // No se muestra cuántas unidades quedan (solo si está agotado)
             return '';
         }
 
@@ -4116,7 +4184,7 @@
                         ${productStarsHTML(p.id, true)}
                         <div class="flex items-baseline justify-center gap-1.5 mt-1">
                             ${p.oldPrice && p.oldPrice > p.price ? `<span class="text-[10px] text-gray-400 line-through">${formatPrice(p.oldPrice)}</span>` : ''}
-                            <span class="text-sm font-extrabold text-rose-600">${formatPrice(p.price)}</span>
+                            <span class="text-sm font-extrabold text-rose-600">${desdeTag(p)}${formatPrice(p.price)}</span>
                         </div>
                         ${(p.variants || []).length ? `<p class="text-[10px] font-bold text-luxury-gold-dark mt-0.5">Decant desde ${formatPrice(Math.min(...p.variants.map(v => v.price)))}</p>` : ''}
                         ${isSoldOut(p) ? '<p class="mt-2 text-[11px] font-bold text-gray-400 py-1.5">Agotado</p>' : ((p.variants || []).length ? `<button onclick="openDetailModal('${p.id}')" class="mt-2 w-full bg-luxury-dark text-white text-[11px] font-bold py-1.5 rounded-lg hover:bg-black"><i class="fas fa-flask text-luxury-gold mr-1"></i> Elegir tamaño</button>` : `<button onclick="addToCart('${p.id}')" class="mt-2 w-full bg-luxury-dark text-white text-[11px] font-bold py-1.5 rounded-lg hover:bg-black"><i class="fas fa-cart-plus text-luxury-gold mr-1"></i> Añadir</button>`)}
@@ -4212,8 +4280,8 @@
             try { applyMonthPick(); renderMonthPick(); } catch (err) {}
             try { renderKitBanner(); } catch (err) {}
             const tss = document.getElementById('trust-ship-sub');
-            if (tss) tss.innerText = freeShipItems() > 0 ? `Gratis llevando ${freeShipItems()} o más` : 'A toda Colombia, con guía';
-            const visible = products.filter(p => p.isActive);
+            if (tss) tss.innerText = freeShipItems() > 0 ? `Gratis llevando ${freeShipItems()} o más${freeShipCap() ? ` (hasta ${formatPrice(freeShipCap())})` : ''}` : 'A toda Colombia, con guía';
+            const visible = products.filter(p => p.isActive && !p.decantOnly);
             let best = visible.filter(p => p.bestSeller);
             if (best.length === 0) best = visible.filter(p => p.priority === 'TOP VIRAL');
             const bs = document.getElementById('bestsellers-section');
@@ -4504,7 +4572,7 @@
                                 <p class="text-[10px] font-bold text-luxury-gold-dark uppercase truncate">${esc(p.brand)}</p>
                                 <p class="font-cinzel text-xs font-bold uppercase line-clamp-2 min-h-[2rem]">${esc(p.title)}</p>
                                 ${matched.length ? `<p class="text-[10px] text-gray-500">${matched.join(' · ')}</p>` : ''}
-                                <p class="text-sm font-extrabold text-rose-600 mt-1">${formatPrice(p.price)}</p>
+                                <p class="text-sm font-extrabold text-rose-600 mt-1">${desdeTag(p)}${formatPrice(p.price)}</p>
                                 <button onclick="addToCart('${p.id}')" class="mt-2 w-full bg-luxury-dark text-white text-[11px] font-bold py-1.5 rounded-lg"><i class="fas fa-cart-plus text-luxury-gold mr-1"></i> Añadir</button>
                             </div>
                         </div>`).join('')}
@@ -4572,6 +4640,15 @@
         let detailVariant = 0;
         let editingVariants = [];
 
+        // "Solo decants": el frasco no se vende; el precio que se muestra es el del decant más barato ("desde")
+        function applyDecantOnly(p) {
+            const decs = (p.variants || []).filter(v => v.decant && Number(v.price) > 0);
+            p.decantOnly = !!p.decantOnly && decs.length > 0;
+            if (!p.decantOnly) return;
+            if (p.basePrice === undefined) { p.basePrice = p.price; p.baseOldPrice = p.oldPrice; }
+            p.price = Math.min(...decs.map(v => Number(v.price))); p.oldPrice = null;
+        }
+        const desdeTag = p => p && p.decantOnly ? '<span class="text-[10px] text-gray-500 font-semibold">Desde</span> ' : '';
         function getProductOptions(p) {
             const main = { label: p.size || 'Frasco completo', price: p.price, oldPrice: p.oldPrice || null, main: true };
             return [main, ...(p.variants || [])];
@@ -5167,6 +5244,7 @@
                     p.oldPrice = ref > p.price ? ref : null;
                     p.isMonthPick = true;
                 } else { p.price = p.basePrice; p.oldPrice = p.baseOldPrice; p.isMonthPick = false; }
+                if (p.decantOnly && !p.isMonthPick) { const decs = (p.variants || []).filter(v => v.decant && Number(v.price) > 0); if (decs.length) { p.price = Math.min(...decs.map(v => Number(v.price))); p.oldPrice = null; } }
             });
         }
         let monthPickTimer = null;
@@ -5651,7 +5729,7 @@
                         <div class="flex-1 min-w-0"><p class="text-[10px] tracking-[0.25em] uppercase text-luxury-gold">Prueba antes de comprar</p><h2 class="font-cinzel text-lg font-bold tracking-widest">DECANTS</h2></div>
                         <button onclick="shareDecants()" class="text-xs font-bold bg-white/10 rounded-full px-3 py-1.5"><i class="fas fa-share-nodes"></i></button>
                     </div>
-                    <p class="text-[11px] text-gray-300 mt-1">1. Elige el tamaño · 2. Escoge tus fragancias</p>
+                    <p class="text-[11px] text-gray-300 mt-1">1. Elige el tamaño · 2. Escoge tus fragancias · todos en <b class="text-luxury-gold">frasco de vidrio</b></p>
                     <div class="grid grid-cols-${Math.max(1, sizes.length)} gap-2 mt-3">
                         ${sizes.map(s => { const on = s.size === decantSize; const ml = s.mls.size === 1 ? [...s.mls][0] + ' ml' : [...s.mls].sort((a, b) => a - b).join(' / ') + ' ml'; return `<button onclick="decantSize='${s.size}'; renderDecantShop()" class="rounded-2xl px-2 py-2 border-2 ${on ? 'border-luxury-gold bg-luxury-gold text-luxury-dark' : 'border-white/20 text-white'} flex flex-col items-center gap-0.5">
                             <span class="inline-flex items-end h-8">${bottleIcon(s.size, on)}</span>
@@ -5670,7 +5748,7 @@
                     <p class="text-[11px] text-gray-500 mb-2">${list.length} fragancia${list.length === 1 ? '' : 's'} en decant ${DECANT_SIZE_NAMES[decantSize].toLowerCase()}</p>
                     <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
                         ${list.map(p => { const d = decantOptionOf(p, decantSize); const n = inCart(p); const out = isSoldOut(p); const jid = String(p.id).replace(/'/g, "\\'"); return `<div class="bg-white rounded-2xl border ${n ? 'border-luxury-gold' : 'border-gray-100'} overflow-hidden flex flex-col ${out ? 'opacity-60' : ''}">
-                            <button onclick="openDetailModal('${jid}'); document.getElementById('detail-modal').style.zIndex = 90" class="relative aspect-square bg-gray-50"><img src="${esc(p.image)}" alt="" loading="lazy" class="w-full h-full object-cover">${out ? '<span class="absolute inset-0 flex items-center justify-center"><span class="bg-gray-800 text-white text-[10px] font-bold px-2 py-1 rounded-full">AGOTADO</span></span>' : ''}<span class="absolute bottom-1.5 left-1.5 bg-white/90 rounded-full px-2 py-0.5 text-[10px] font-black text-gray-800">${d.opt.ml ? d.opt.ml + ' ml' : esc(d.opt.label)}</span></button>
+                            <button onclick="openDetailModal('${jid}'); document.getElementById('detail-modal').style.zIndex = 90" class="relative aspect-square bg-gray-50"><img src="${esc(p.image)}" alt="" loading="lazy" class="w-full h-full object-cover"><img src="${decantImageURL(p, d.opt, true)}" alt="" class="absolute bottom-1.5 right-1.5 h-[70%] w-auto object-contain drop-shadow-xl"><span class="absolute top-1.5 left-1.5 bg-luxury-dark/90 text-luxury-gold text-[9px] font-black tracking-wide px-2 py-0.5 rounded-full">SOLO DECANT ${esc(d.opt.ml || '')} ML</span>${out ? '<span class="absolute inset-0 flex items-center justify-center"><span class="bg-gray-800 text-white text-[10px] font-bold px-2 py-1 rounded-full">AGOTADO</span></span>' : ''}<span class="absolute bottom-1.5 left-1.5 bg-white/90 rounded-full px-2 py-0.5 text-[10px] font-black text-gray-800">${d.opt.ml ? d.opt.ml + ' ml' : esc(d.opt.label)}</span></button>
                             <div class="p-2.5 flex-1 flex flex-col">
                                 ${p.brand && p.brand !== 'LUXURY' ? `<p class="text-[9px] font-bold tracking-[0.15em] uppercase text-luxury-gold-dark truncate">${esc(p.brand)}</p>` : ''}
                                 <p class="font-bold text-[13px] text-gray-900 leading-tight line-clamp-2">${esc(p.title)}</p>
@@ -5807,6 +5885,15 @@
         function normalizeTxt(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
 
         function openCodCheckout(source) {
+            // Todo pago contraentrega pasa por el pedido del carrito: queda en el sistema, con tiquete y aviso al celular
+            if (source === 'detail') { addDetailToCart(); closeDetailModal(); }
+            if (!cart.length) return alert('Tu carrito está vacío');
+            const cm = document.getElementById('cart-modal'); if (cm && cm.classList.contains('hidden')) cm.classList.remove('hidden');
+            goToStep2();
+            const r = document.querySelector('input[name="payment_method"][value="cod"]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change')); }
+            return;
+        }
+        function openCodCheckoutOld(source) {
             codSource = source;
             if (source === 'cart') {
                 codItems = cart.map(i => ({ id: i.id, brand: i.brand, title: i.title, price: i.price, oldPrice: i.oldPrice, image: i.image, quantity: i.quantity }));
