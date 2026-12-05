@@ -1416,7 +1416,7 @@
                             <div id="order-photos"></div>
                             <input type="file" id="order-photo-input" accept="image/*" capture="environment" onchange="onOrderPhoto(event)" class="hidden">
                             <div class="flex items-center justify-between text-[11px] font-bold text-slate-500"><span id="order-count">0 productos</span><button onclick="clearOrderSim()" class="text-rose-500 hover:underline">Vaciar</button></div>
-                            <div id="order-check-bar"></div>
+                            <div id="order-stale-bar"></div><div id="order-check-bar"></div>
                             <p id="order-received-info" class="hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5"></p>
                             <div id="order-items-search-box" class="hidden relative"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i><input id="order-items-search" type="search" oninput="filterOrderItems()" onkeydown="if(event.key==='Enter'){event.preventDefault();focusFirstOrderItem();}" placeholder="Buscar en este pedido (nombre o código)…" class="w-full bg-white border border-amber-300 rounded-xl pl-8 pr-16 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"><span id="order-items-search-count" class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400"></span></div>
                             <div id="order-items" class="space-y-2 max-h-[45vh] overflow-y-auto"></div>
@@ -9170,9 +9170,23 @@
             } catch (err) {}
         }
 
+        // Cada pedido lleva un número de versión (rev). Una copia vieja (otro celular, pantalla sin actualizar)
+        // nunca puede pisar la versión de la nube: así un pedido cargado no vuelve a quedar "en espera".
+        window.__poRev = window.__poRev || {};
+        function orderIsStale(o) {
+            if (!o) return false;
+            const cur = purchaseOrders.find(x => x.id === o.id);
+            if (cur && cur !== o) return true; // objeto viejo: ya llegó una versión más nueva
+            return (parseInt(o.rev) || 0) < (window.__poRev[o.id] || 0);
+        }
         function persistOrder(o) {
+            if (o && orderIsStale(o)) { console.warn('Pedido viejo no guardado', o.id); return; }
+            if (o && o.status === 'BORRADOR' && payables.some(x => x.orderId === o.id)) { console.warn('Pedido ya cargado: no vuelve a borrador', o.id); return; }
+            if (o) { o.rev = (parseInt(o.rev) || 0) + 1; o.updatedAt = new Date().toISOString(); window.__poRev[o.id] = o.rev; }
             saveOrdersLocal();
-            if (o && isFirebaseConnected && db) db.collection("purchase_orders").doc(String(o.id)).set(JSON.parse(JSON.stringify(o)), { merge: false });
+            if (!o || !(isFirebaseConnected && db)) return;
+            if (!window.__poLoaded) { (window.__poQueue = window.__poQueue || {})[o.id] = o; return; } // se envía cuando lleguen los pedidos de la nube
+            db.collection("purchase_orders").doc(String(o.id)).set(JSON.parse(JSON.stringify(o)), { merge: false });
         }
 
         function getActiveOrder() {
@@ -9256,15 +9270,25 @@
                     const pay = payables.find(x => x.id === o.payableId);
                     const pt = pay ? parseFloat(pay.total) || 0 : 0, pp = pay ? parseFloat(pay.paid) || 0 : 0;
                     info.classList.remove('hidden');
-                    info.innerHTML = o.status === 'EDITANDO'
-                        ? `<i class="fa-solid fa-pen"></i> <strong>Editando el pedido recibido.</strong> Quita, agrega o cambia cantidades y costos. Al guardar se ajusta el stock y la factura por la diferencia. <button onclick="cancelOrderEdit()" class="underline ml-1">Cancelar edición</button>`
+                    const vp = (() => { try { return orderVsPayable(o); } catch (e) { return null; } })();
+                    const gapHtml = o.status === 'RECIBIDO' && vp && Math.abs(vp.gap) >= 0.5 ? `<span class="block mt-2 bg-amber-50 border border-amber-300 text-amber-900 rounded-lg p-2">⚠️ <b>El listado no coincide con la factura por pagar:</b> factura ${moneySigned(vp.payTotal)}${vp.payProds != null ? ` (${vp.payProds} productos, ${vp.payUnits} u.)` : ''} · pedido ${moneySigned(vp.sum)} (${vp.prods} productos, ${vp.units} u.).<br><button onclick="startRepairEdit('${o.id}')" class="mt-1 bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded-lg">➕ Completar los que faltan (no suma stock)</button></span>` : '';
+                    info.innerHTML = o.status === 'EDITANDO' && o.repairing
+                        ? `<i class="fa-solid fa-screwdriver-wrench"></i> <strong>Completando el listado de la factura.</strong> Agrega los productos que faltan con su cantidad y costo. <b>No se suma nada al stock</b> (ya estaba cargado). La factura por pagar es de ${moneySigned(vp ? vp.payTotal : 0)}${vp && vp.payProds != null ? ` (${vp.payProds} productos, ${vp.payUnits} u.)` : ''}; ahora llevas ${moneySigned(vp ? vp.sum : 0)} (${vp ? vp.prods : 0} productos, ${vp ? vp.units : 0} u.). <button onclick="cancelOrderEdit()" class="underline ml-1">Cancelar</button>`
+                        : o.status === 'EDITANDO'
+                        ? `<i class="fa-solid fa-pen"></i> <strong>Editando el pedido recibido.</strong> Quita, agrega o cambia cantidades y costos. Al guardar se ajusta el stock y la factura por la diferencia. <button onclick="cancelOrderEdit()" class="underline ml-1">Cancelar edición</button>
+                           <span class="block mt-1.5 font-bold">📄 Descargar para comparar con el proveedor:</span>
+                           <span class="flex flex-wrap gap-1.5 mt-1">
+                             <button onclick="printSupplierInvoice('${o.id}', 'cost', 'draft')" class="bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 rounded-lg"><i class="fa-solid fa-file-arrow-down"></i> Cómo quedaría (con precios)</button>
+                             <button onclick="printSupplierInvoice('${o.id}', 'nocost', 'draft')" class="bg-white border border-sky-300 text-sky-800 px-2.5 py-1 rounded-lg">Cómo quedaría (sin precios)</button>
+                             <button onclick="printSupplierInvoice('${o.id}', 'cost', 'saved')" class="bg-white border border-slate-300 text-slate-700 px-2.5 py-1 rounded-lg">La guardada (antes de cambios)</button>
+                           </span>`
                         : `<i class="fa-solid fa-circle-check"></i> Recibido el ${new Date(o.receivedAt).toLocaleDateString('es-CO')}${o.editedAt ? ` · editado el ${new Date(o.editedAt).toLocaleDateString('es-CO')}` : ''}.<br>${pay ? `Factura <strong>${pay.invoiceNum || 's/n'}</strong>: total ${moneySigned(pt)} · pagado ${moneySigned(pp)} · <strong>${pt - pp > 0.5 ? 'debes ' + moneySigned(pt - pp) : 'pagada ✓'}</strong>${dueBadge(pay)}` : '<span class="text-amber-700">La factura de este pedido fue eliminada.</span>'}${o.missing && o.missing.length ? `<span class="block text-amber-700 mt-1">Llegó incompleto: faltaron ${o.missing.reduce((a, x) => a + x.qty, 0)} unidad(es)${o.missingOrderId ? ` → <button onclick="selectOrder('${o.missingOrderId}')" class="underline">ver pedido de faltantes</button>` : ''}</span>` : ''}
                            <span class="flex flex-wrap gap-2 mt-2">
                              <button onclick="openSupplierInvoice('${o.id}')" class="bg-purple-600 hover:bg-purple-700 text-white px-2.5 py-1 rounded-lg"><i class="fa-solid fa-file-invoice"></i> Ver factura · precios · devoluciones</button>
                              <button onclick="startOrderEdit('${o.id}')" class="bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 rounded-lg"><i class="fa-solid fa-pen"></i> Agregar / quitar productos</button>
                              ${pay && pt - pp > 0.5 ? `<button onclick="openPayableAbonoModal('${pay.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg">Abonar al proveedor</button>` : ''}
                              <button onclick="deleteOrder('${o.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-trash"></i> Eliminar pedido</button>
-                           </span>`;
+                           </span>${gapHtml}`;
                 }
                 else info.classList.add('hidden');
             }
@@ -9534,6 +9558,8 @@
             if (!d || !d.orderId) return;
             const o = purchaseOrders.find(x => x.id === d.orderId);
             if (!o || o.status !== 'BORRADOR' || o.checkToken !== token || !d.respondedAt) return;
+            if (payables.some(x => x.orderId === o.id)) return; // ya se cargó: no pisar la factura con una copia vieja
+            if (isFirebaseConnected && !window.__poLoaded) return; // todavía no llegan los pedidos de la nube
             const sig = JSON.stringify([d.respondedAt, d.supplierNote || '', (d.items || []).map(i => [i.id, i.avail || '', !!i.packed])]);
             if (sig === o.supplierSig) return;
             const firstAnswer = d.respondedAt !== o.supplierRespondedAt;
@@ -9550,7 +9576,81 @@
             o.checking = false; o.items.forEach(it => delete it.avail);
             persistOrder(o); renderOrderSim();
         }
+        // ===== Reparar un pedido que ya se cargó pero quedó con una versión vieja "en espera" =====
+        function payNoteCounts(pay) { const m = String((pay && pay.notes) || '').match(/(\d+)\s*producto\(s\),\s*(\d+)\s*unidades/); return m ? { prods: parseInt(m[1]), units: parseInt(m[2]) } : null; }
+        function orderVsPayable(o) {
+            const pay = payables.find(x => x.id === o.payableId); if (!pay) return null;
+            const items = (o.items || []).filter(it => (parseInt(it.qty) || 0) > 0);
+            const units = items.reduce((a, it) => a + (parseInt(it.qty) || 0), 0), sum = items.reduce((a, it) => a + (parseInt(it.qty) || 0) * (parseFloat(it.cost) || 0), 0);
+            const n = payNoteCounts(pay);
+            return { pay, prods: items.length, units, sum, payProds: n ? n.prods : null, payUnits: n ? n.units : null, payTotal: parseFloat(pay.total) || 0, gap: (parseFloat(pay.total) || 0) - sum };
+        }
+        function repairOrderFromPayable(id) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            const pay = payables.find(x => x.orderId === o.id); if (!pay) return showToast('Este pedido no tiene factura por pagar', 'error');
+            const n = payNoteCounts(pay);
+            const keep = (o.items || []).filter(it => it.avail !== 'NO' && (parseInt(it.qty) || 0) > 0);
+            const units = keep.reduce((a, it) => a + (parseInt(it.qty) || 0), 0);
+            if (!confirm(`🔧 Reparar el pedido #${o.number}\n\nQueda como factura ya cargada, unida a la factura por pagar ${pay.invoiceNum || ''} (${moneySigned(pay.total)}${n ? ` · ${n.prods} productos, ${n.units} unidades` : ''}).\n\n• NO se suma nada al stock (eso ya se cargó).\n• NO cambia lo que debes al proveedor.\n• El pedido queda con los ${keep.length} productos (${units} u.) que tiene ahora; después te dejo completar los que faltan sin sumar stock.\n\n¿Reparar?`)) return;
+            o.items = keep.map(it => { const c = { ...it }; delete c.avail; delete c.packed; return c; });
+            o.receivedItems = o.items.map(it => ({ ...it }));
+            o.status = 'RECIBIDO'; o.checking = false; o.payableId = pay.id; o.supplier = o.supplier || pay.supplier || '';
+            o.invoiceNum = o.invoiceNum || pay.invoiceNum; o.receivedAt = o.receivedAt || pay.rawDate || new Date().toISOString();
+            if (o.fixed === undefined) { o.fixed = false; o.returnable = true; }
+            o.returns = o.returns || []; o.priceLog = o.priceLog || []; o.total = parseFloat(pay.total) || 0; o.repairedAt = new Date().toISOString();
+            activeOrderId = o.id; persistOrder(o);
+            try { logAudit('Pedido reparado con su factura', '#' + o.number, `${keep.length} productos en el pedido · factura ${moneySigned(pay.total)}`, '🔧'); } catch (e) {}
+            renderOrderSim(); try { renderPayablesTable(); } catch (e) {}
+            const v = orderVsPayable(o);
+            if (v && Math.abs(v.gap) >= 0.5) setTimeout(() => alert(`Listo. Ahora el pedido #${o.number} es la factura cargada.\n\nAl listado le faltan productos: la factura dice ${v.payProds ?? '?'} productos / ${v.payUnits ?? '?'} u. por ${moneySigned(v.payTotal)} y el pedido tiene ${v.prods} / ${v.units} u. por ${moneySigned(v.sum)}.\n\nToca "Completar los que faltan (no suma stock)" y agrégalos con su costo.`), 300);
+            else showToast(`Pedido #${o.number} reparado ✓`);
+        }
+        function startRepairEdit(id) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o || o.status !== 'RECIBIDO') return;
+            o.receivedItems = o.receivedItems || o.items.map(it => ({ ...it }));
+            o.status = 'EDITANDO'; o.repairing = true; persistOrder(o); openOrderForEdit(o);
+        }
+        (function wrapRepairEdit() {
+            const sv = window.saveOrderEdit;
+            if (typeof sv === 'function' && !sv._rep) {
+                const w = function () {
+                    const o = getActiveOrder();
+                    if (!(o && o.status === 'EDITANDO' && o.repairing)) return sv.apply(this, arguments);
+                    const items = (o.items || []).filter(it => (parseInt(it.qty) || 0) > 0);
+                    const units = items.reduce((a, it) => a + (parseInt(it.qty) || 0), 0), sum = items.reduce((a, it) => a + (parseInt(it.qty) || 0) * (parseFloat(it.cost) || 0), 0);
+                    const pay = payables.find(x => x.id === o.payableId);
+                    if (!confirm(`Guardar el listado de la factura #${o.number}: ${items.length} productos, ${units} u. por ${moneySigned(sum)}.${pay ? `\n(Factura por pagar: ${moneySigned(pay.total)})` : ''}\n\nEl stock NO cambia (ya estaba cargado). ¿Guardar?`)) return;
+                    o.items = items.map(it => { const prod = products.find(x => String(x.id) === String(it.id)); return { ...it, name: prod ? prod.name : it.name, sku: prod ? prod.sku : it.sku }; });
+                    o.receivedItems = o.items.map(it => ({ ...it })); o.status = 'RECIBIDO'; delete o.repairing;
+                    persistOrder(o); renderOrderSim();
+                    const v = orderVsPayable(o);
+                    if (v && Math.abs(v.gap) >= 0.5) setTimeout(() => alert(`Guardado. Todavía no coincide con la factura por pagar:\n\nFactura: ${moneySigned(v.payTotal)}${v.payProds != null ? ` (${v.payProds} productos, ${v.payUnits} u.)` : ''}\nPedido: ${moneySigned(v.sum)} (${v.prods} productos, ${v.units} u.)\nDiferencia: ${moneySigned(v.gap)}\n\nSi falta algo, vuelve a "Completar los que faltan". Si un costo está mal, cámbialo en la factura.`), 300);
+                    else showToast(`✅ La factura #${o.number} coincide: ${v ? v.prods : items.length} productos`);
+                };
+                w._rep = true; Object.keys(sv).forEach(k => w[k] = sv[k]); window.saveOrderEdit = w;
+            }
+            const cc = window.cancelOrderEdit;
+            if (typeof cc === 'function' && !cc._rep) { const w = function () { const o = getActiveOrder(); if (o) delete o.repairing; return cc.apply(this, arguments); }; w._rep = true; window.cancelOrderEdit = w; }
+        })();
+        function renderStaleBar(o) {
+            const el = document.getElementById('order-stale-bar'); if (!el) return;
+            const r = staleDraftOf(o);
+            if (!r) { el.innerHTML = ''; return; }
+            if (!r.id) {
+                const pay = r.payOnly;
+                el.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs space-y-1"><p class="font-black text-rose-800">⚠️ Este pedido ya se cargó al inventario</p><p class="text-[11px] text-rose-800">Tiene la factura por pagar <b>${escB(pay.invoiceNum || 's/n')}</b> por <b>${moneySigned(pay.total)}</b> (${escB(pay.notes || '')}). Lo que ves aquí es una versión vieja. <b>No lo cargues otra vez</b> (se sumaría doble al stock). La versión real es la de Facturas por pagar.</p>
+                    <button onclick="repairOrderFromPayable('${o.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg font-bold text-[11px]">🔧 Reparar: dejarlo como factura cargada (no suma stock)</button></div>`;
+                return;
+            }
+            const units = (r.items || []).reduce((a, it) => a + (parseInt(it.qty) || 0), 0);
+            el.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs space-y-2"><p class="font-black text-rose-800">⚠️ Este borrador es una copia vieja</p>
+                <p class="text-[11px] text-rose-800">Estos productos ya se cargaron en la factura del <b>pedido #${r.number}</b>${r.supplier ? ' (' + escB(r.supplier) + ')' : ''}: <b>${(r.items || []).length} producto(s) · ${units} u.</b> Esa es la versión real. Para agregar cosas, edita esa factura. <b>No cargues este borrador</b> (se sumaría doble al stock).</p>
+                <div class="flex flex-wrap gap-1.5"><button onclick="startOrderEdit('${r.id}')" class="bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1.5 rounded-lg font-bold text-[11px]"><i class="fa-solid fa-pen"></i> Editar la factura real (#${r.number})</button>
+                <button onclick="openSupplierInvoice('${r.id}')" class="bg-white border border-purple-200 text-purple-700 px-2.5 py-1.5 rounded-lg font-bold text-[11px]"><i class="fa-solid fa-file-invoice"></i> Ver factura</button>
+                <button onclick="deleteOrder('${o.id}')" class="bg-white border border-rose-200 text-rose-700 px-2.5 py-1.5 rounded-lg font-bold text-[11px]"><i class="fa-solid fa-trash"></i> Eliminar esta copia</button></div></div>`;
+        }
         function renderOrderCheckBar(o, rows) {
+            try { renderStaleBar(o); } catch (e) {}
             const bar = document.getElementById('order-check-bar'); if (!bar) return;
             if (!o || o.status !== 'BORRADOR' || !rows.length) { bar.innerHTML = ''; return; }
             if (!o.checking) {
@@ -9597,7 +9697,7 @@
                     <td class="p-3 font-bold">${o.supplier || '<span class="text-slate-400">Sin proveedor</span>'}</td>
                     <td class="p-3">${rows.length} prod. · ${rows.reduce((a, r) => a + r.qty, 0)} u.</td>
                     <td class="p-3 font-black text-purple-700">${moneySigned(total)}${payTxt}</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${st[1]}">${st[0]}</span>${o.status === 'RECIBIDO' || o.status === 'EDITANDO' ? `<span class="block mt-1 text-[10px] font-black ${o.fixed ? 'text-slate-600' : 'text-sky-700'}">${o.fixed ? '🔒 Fija' : '✏️ Editable'}</span>` : ''}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${st[1]}">${st[0]}</span>${(() => { const r = staleDraftOf(o); return r ? `<span class="block mt-1 text-[10px] font-black text-rose-600">⚠️ Copia vieja: ya se cargó${r.id ? ' como factura del #' + r.number : ''}</span>` : ''; })()}${o.status === 'RECIBIDO' || o.status === 'EDITANDO' ? `<span class="block mt-1 text-[10px] font-black ${o.fixed ? 'text-slate-600' : 'text-sky-700'}">${o.fixed ? '🔒 Fija' : '✏️ Editable'}</span>` : ''}</td>
                     <td class="p-3 text-center whitespace-nowrap">
                         <button onclick="selectOrder('${o.id}'); setPedView('build')" class="text-purple-700 font-bold text-[11px] hover:underline mr-2">${active ? 'Abierto' : 'Abrir'}</button>
                         ${o.status === 'RECIBIDO' ? `<button onclick="openSupplierInvoice('${o.id}')" class="text-purple-700 font-bold text-[11px] hover:underline mr-2">Factura</button>${o.fixed ? '' : `<button onclick="startOrderEdit('${o.id}')" class="text-sky-700 font-bold text-[11px] hover:underline mr-2">Editar</button>`}` : ''}
@@ -9717,12 +9817,44 @@
             return null;
         }
         function startOrderEdit(id, silent) {
-            const o = purchaseOrders.find(x => x.id === id); if (!o || o.status !== 'RECIBIDO') return;
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            if (o.status === 'EDITANDO') { if (!silent) openOrderForEdit(o); return; }
+            if (o.status !== 'RECIBIDO') return;
             o.receivedItems = o.receivedItems || o.items.map(it => ({ ...it }));
             o.status = 'EDITANDO';
             activeOrderId = o.id;
             persistOrder(o);
-            if (!silent) renderOrderSim();
+            if (!silent) openOrderForEdit(o);
+        }
+        // Lleva a "Armar pedido" con ESTA factura abierta (la real, la de Facturas por pagar)
+        function openOrderForEdit(o) {
+            try { const m = document.getElementById('sinv-modal'); if (m) m.classList.add('hidden'); } catch (e) {}
+            try { if (document.getElementById('tab-pedidos')?.classList.contains('hidden')) switchTab('pedidos'); } catch (e) {}
+            pedView = 'build'; try { localStorage.setItem('pedView', 'build'); } catch (e) {}
+            activeOrderId = o.id; saveOrdersLocal();
+            renderOrderSim();
+            setTimeout(() => { try { document.getElementById('order-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 80);
+            const units = (o.items || []).reduce((a, it) => a + (parseInt(it.qty) || 0), 0);
+            showToast(`Editando la factura del pedido #${o.number}: ${(o.items || []).length} producto(s) · ${units} u.`);
+        }
+        // Un borrador viejo que ya se cargó como otra factura (mismo proveedor y mismos productos)
+        function staleDraftOf(o) {
+            if (!o || o.status !== 'BORRADOR' || !(o.items || []).length) return null;
+            const ids = new Set(o.items.map(it => String(it.id)));
+            const sup = String(o.supplier || '').trim().toLowerCase();
+            const cands = purchaseOrders.filter(r => r !== o && (r.status === 'RECIBIDO' || r.status === 'EDITANDO') && (!sup || !r.supplier || String(r.supplier).trim().toLowerCase() === sup));
+            let best = null, bestShare = 0;
+            cands.forEach(r => {
+                const rid = new Set((r.receivedItems || r.items || []).map(it => String(it.id)));
+                let hit = 0; ids.forEach(id => { if (rid.has(id)) hit++; });
+                const share = hit / ids.size;
+                if (share > bestShare) { bestShare = share; best = r; }
+            });
+            if (best && bestShare >= 0.8 && o.fromOrder !== best.id) return best;
+            // También: el pedido tiene una factura por pagar creada a su nombre (ya se cargó)
+            const pay = payables.find(x => x.orderId === o.id);
+            if (pay) return { id: '', number: o.number, payOnly: pay };
+            return null;
         }
         function cancelOrderEdit() {
             const o = getActiveOrder(); if (!o || o.status !== 'EDITANDO') return;
@@ -9803,6 +9935,9 @@
             flushOrderTimers();
             const o = getActiveOrder();
             if (o && o.status === 'EDITANDO') return saveOrderEdit();
+            if (o && o.status === 'BORRADOR' && payables.some(x => x.orderId === o.id)) return alert(`🛑 El pedido #${o.number} ya está cargado al inventario (tiene su factura por pagar).\n\nNo se puede cargar otra vez (se sumaría doble).\n\nToca "🔧 Reparar" arriba y después usa "Agregar / quitar productos".`);
+            const stale = o && staleDraftOf(o);
+            if (stale && !confirm(stale.id ? `⚠️ Este borrador parece una copia vieja: esos productos ya se cargaron en la factura del pedido #${stale.number}.\n\nSi lo cargas, se suma OTRA VEZ al stock y se crea otra factura.\n\nPara agregar cosas, mejor edita la factura real.\n\n¿Cargarlo de todas formas?` : `⚠️ Este pedido ya tiene una factura por pagar (ya se cargó).\n\nSi lo cargas otra vez, se suma doble al stock.\n\n¿Cargarlo de todas formas?`)) return;
             if (o && o.checking && o.status === 'BORRADOR') {
                 const no = o.items.filter(it => it.avail === 'NO');
                 if (no.length && !confirm(`Hay ${no.length} producto(s) marcados como "No hay".\n\nSe quitan del pedido y se confirma solo lo que sí llegó. ¿Continuar?`)) return;
@@ -9865,6 +10000,7 @@
         function confirmReceiveOrder() {
             const o = getActiveOrder();
             if (!o || o.status !== 'BORRADOR') return;
+            if (payables.some(x => x.orderId === o.id)) return alert(`🛑 El pedido #${o.number} ya está cargado (tiene factura por pagar). No se carga otra vez.`);
             const ordered = orderRows(o).filter(r => r.qty > 0 && r.exists);
             const missingItems = [];
             const rows = ordered.map(r => {
@@ -10240,6 +10376,15 @@
             if (!db) return;
             firebaseUnsubs.push(db.collection("purchase_orders").onSnapshot(snap => {
                 const list = []; snap.forEach(doc => list.push({ id: String(doc.id), ...doc.data() }));
+                list.forEach(o => { window.__poRev[o.id] = parseInt(o.rev) || 0; }); // la nube manda
+                const firstLoad = !window.__poLoaded;
+                window.__poLoaded = true;
+                if (firstLoad && window.__poQueue) {
+                    // Cambios hechos antes de que llegara la nube: solo se envían los pedidos nuevos (los demás ya llegaron más nuevos)
+                    Object.values(window.__poQueue).forEach(q => { if (!list.some(x => x.id === q.id)) list.push(q); });
+                    const q = window.__poQueue; window.__poQueue = null;
+                    setTimeout(() => Object.values(q).forEach(o => { if (!snap.docs.some(d => String(d.id) === o.id)) db.collection("purchase_orders").doc(String(o.id)).set(JSON.parse(JSON.stringify(o)), { merge: false }); }), 0);
+                }
                 if (list.length || !purchaseOrders.length) purchaseOrders = list;
                 else purchaseOrders.forEach(o => db.collection("purchase_orders").doc(String(o.id)).set(JSON.parse(JSON.stringify(o))));
                 saveOrdersLocal();
@@ -12606,8 +12751,12 @@
             showToast(`Devueltas ${done} unidad(es) · la factura quedó en ${moneySigned(invTotal(o))}`);
         }
         // ===== Imprimir la factura del proveedor =====
-        function printSupplierInvoice(id, mode) {
-            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+        function printSupplierInvoice(id, mode, which) {
+            let o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            // Mientras se edita: 'saved' = la factura como está guardada; 'draft' = cómo quedaría con los cambios
+            const editTag = o.status === 'EDITANDO' ? (which === 'saved' ? ' · versión guardada' : ' · con cambios SIN GUARDAR') : '';
+            if (o.status === 'EDITANDO' && which === 'saved' && Array.isArray(o.receivedItems)) o = { ...o, items: o.receivedItems };
+            else if (o.status === 'EDITANDO') o = { ...o, items: (o.items || []).filter(it => (parseInt(it.qty) || 0) > 0) };
             const lines = invLines(o); const pay = payables.find(x => x.id === o.payableId) || {};
             const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             // Foto de cada perfume junto al nombre
@@ -12633,7 +12782,7 @@
                         <tr><td colspan="5" style="text-align:right">Abonado</td><td style="text-align:right">${moneySigned(paid)}</td></tr>
                         <tr><td colspan="5" style="text-align:right"><b>${paid > total + 0.5 ? 'A favor' : 'Saldo por pagar'}</b></td><td style="text-align:right"><b>${moneySigned(Math.abs(total - paid))}</b></td></tr>`;
             }
-            const title = ret ? 'Lista de devolución' : (mode === 'nocost' ? 'Factura del proveedor (sin costos)' : 'Factura del proveedor');
+            const title = (ret ? 'Lista de devolución' : (mode === 'nocost' ? 'Factura del proveedor (sin costos)' : 'Factura del proveedor')) + editTag;
             const w = window.open('', '_blank');
             if (!w) return showToast('Permite las ventanas emergentes para imprimir', 'error');
             w.document.write(`<html><head><meta charset="utf-8"><title>${title} · Pedido #${o.number}</title><style>
@@ -13463,3 +13612,5 @@
     </script>
 </body>
 </html>
+
+                                                                                                   
