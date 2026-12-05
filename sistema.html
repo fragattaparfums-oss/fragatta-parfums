@@ -5289,7 +5289,7 @@
             const linkedOrder = payToDelete && payToDelete.orderId ? purchaseOrders.find(o => o.id === payToDelete.orderId && (o.status === 'RECIBIDO' || o.status === 'EDITANDO')) : null;
             if (linkedOrder && linkedOrder.status === 'EDITANDO') { linkedOrder.items = (linkedOrder.receivedItems || linkedOrder.items).map(it => ({ ...it })); linkedOrder.status = 'RECIBIDO'; }
             const units = linkedOrder ? linkedOrder.items.reduce((a, it) => a + (parseInt(it.qty) || 0), 0) : 0;
-            if (!confirm(linkedOrder ? `¿Eliminar esta factura del pedido #${linkedOrder.number}?\n\nTambién se descontarán del stock las ${units} unidades que ese pedido sumó, y el pedido quedará ANULADO.` : "¿Deseas eliminar esta factura por pagar?")) return;
+            if (!confirm(linkedOrder ? `¿Eliminar esta factura del pedido #${linkedOrder.number}?\n\nTambién se descontarán del stock las ${units} unidades que ese pedido sumó (y lo demás que esté en la factura), los frascos propios vuelven a 🧴 Mis frascos${(parseFloat(payToDelete.paid)||0) > 0.5 ? ', lo que ya pagaste queda como saldo a favor para la próxima factura de este proveedor' : ''} y el pedido quedará ANULADO.\n\nDespués haces la factura nueva en Pedidos.` : "¿Deseas eliminar esta factura por pagar?")) return;
             if (linkedOrder) {
                 const short = [];
                 linkedOrder.items.forEach(it => {
@@ -9161,7 +9161,7 @@
         })();
 
         function orderEditable(o) { return !!o && (o.status === 'BORRADOR' || o.status === 'EDITANDO'); }
-        const ORDER_STATUS = { EDITANDO: ['Editando (ya recibido)', 'bg-sky-100 text-sky-800'], BORRADOR: ['Borrador · editable', 'bg-amber-100 text-amber-800'], RECIBIDO: ['Recibido · en stock', 'bg-emerald-100 text-emerald-800'], CANCELADO: ['Cancelado', 'bg-slate-200 text-slate-600'], ANULADO: ['Anulado (factura eliminada)', 'bg-rose-100 text-rose-700'] };
+        const ORDER_STATUS = { EDITANDO: ['Editando (ya recibido)', 'bg-sky-100 text-sky-800'], BORRADOR: ['Borrador · editable', 'bg-amber-100 text-amber-800'], RECIBIDO: ['Recibido · en stock', 'bg-emerald-100 text-emerald-800'], CANCELADO: ['Cancelado', 'bg-slate-200 text-slate-600'], ANULADO: ['Anulado (factura eliminada)', 'bg-rose-100 text-rose-700'], UNIDO: ['Sumado a otra factura', 'bg-violet-100 text-violet-800'] };
 
         function saveOrdersLocal() {
             try {
@@ -9312,6 +9312,7 @@
                            <span class="flex flex-wrap gap-2 mt-2">
                              <button onclick="openSupplierInvoice('${o.id}')" class="bg-purple-600 hover:bg-purple-700 text-white px-2.5 py-1 rounded-lg"><i class="fa-solid fa-file-invoice"></i> Ver factura · precios · devoluciones</button>
                              <button onclick="startOrderEdit('${o.id}')" class="bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 rounded-lg"><i class="fa-solid fa-pen"></i> Agregar / quitar productos</button>
+                             <button onclick="sendInvoiceListWa('${o.id}')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-lg"><i class="fa-brands fa-whatsapp"></i> Lista al proveedor</button>
                              ${pay && pt - pp > 0.5 ? `<button onclick="openPayableAbonoModal('${pay.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg">Abonar al proveedor</button>` : ''}
                              <button onclick="deleteOrder('${o.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-trash"></i> Eliminar pedido</button>
                            </span>${gapHtml}`;
@@ -9768,7 +9769,7 @@
         const pedOwes = o => { const pay = o.payableId ? payables.find(x => x.id === o.payableId) : null; return !!pay && (parseFloat(pay.total) || 0) - (parseFloat(pay.paid) || 0) > 0.5; };
         function pedFilterMatch(o) {
             if (pedView === 'invoices') return o.status === 'RECIBIDO' && (pedFilter !== 'owe' || pedOwes(o));
-            if (pedView === 'list') return pedFilter === 'all' ? true : pedFilter === 'closed' ? (o.status === 'CANCELADO' || o.status === 'ANULADO') : pedIsOpen(o);
+            if (pedView === 'list') return pedFilter === 'all' ? true : pedFilter === 'closed' ? (o.status === 'CANCELADO' || o.status === 'ANULADO' || o.status === 'UNIDO') : pedIsOpen(o);
             return true;
         }
         function setPedView(v) {
@@ -10018,6 +10019,13 @@
                     <input type="text" id="order-invoice-num" placeholder="Nº factura del proveedor" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
                     <input type="text" id="order-supplier-confirm" value="${sup.replace(/"/g, '&quot;')}" placeholder="Proveedor" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
                 </div>
+                ${(() => { const targets = purchaseOrders.filter(x => x.status === 'RECIBIDO' && !x.fixed && x.id !== o.id && payables.some(pp => pp.id === x.payableId)).sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt))); if (!targets.length) return ''; const same = x => sup && x.supplier && String(x.supplier).trim().toLowerCase() === String(sup).trim().toLowerCase(); return `<p class="text-[11px] font-black text-slate-700 pt-1">¿A qué factura va?</p>
+                <select id="order-merge-into" onchange="document.getElementById('order-new-inv-opts').classList.toggle('hidden', !!this.value)" class="w-full bg-white border border-violet-300 rounded-xl px-3 py-2 text-xs font-bold">
+                    <option value="">🧾 Factura nueva</option>
+                    ${targets.map(x => { const pz = payables.find(pp => pp.id === x.payableId) || {}; return `<option value="${x.id}">➕ Sumar a la factura del pedido #${x.number}${x.supplier ? ' · ' + escB(x.supplier) : ''} (${moneySigned(pz.total)})${same(x) ? ' ★' : ''}</option>`; }).join('')}
+                </select>
+                <p class="text-[10px] text-slate-500">Si el proveedor te lo cobra en la misma factura de antes, elige "Sumar": entra al stock y esa factura sube por este valor.</p>`; })()}
+                <div id="order-new-inv-opts" class="space-y-2">
                 <p class="text-[11px] font-black text-slate-700 pt-1">Tipo de factura</p>
                 <div class="grid grid-cols-2 gap-2 text-[11px]">
                     <label class="flex items-start gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-2 cursor-pointer has-[:checked]:border-slate-900 has-[:checked]:ring-1 has-[:checked]:ring-slate-900"><input type="radio" name="order-kind" value="fixed" checked class="mt-0.5"><span><b>🔒 Fija</b><span class="block text-slate-500">Se paga completa, sí o sí</span></span></label>
@@ -10030,6 +10038,7 @@
                 </div>
                 <label id="order-due-row" class="flex items-center gap-2 text-[11px] font-bold text-slate-700">Fecha límite para pagar la factura
                     <input type="date" id="order-due" value="${dayKey(new Date(Date.now() + 30 * 86400000))}" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs font-bold"></label>
+                </div>
                 <div class="flex gap-2 justify-end">
                     <button onclick="closeReceivePanel()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Seguir editando</button>
                     <button onclick="confirmReceiveOrder()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"><i class="fa-solid fa-upload"></i> Cargar productos y crear la factura</button>
@@ -10121,6 +10130,50 @@
             };
             w._close = true; Object.keys(orig).forEach(k => w[k] = orig[k]); window.confirmReceiveOrder = w;
         })();
+
+        (function mergeIntoInvoiceOnReceive() {
+            const orig = window.confirmReceiveOrder; if (typeof orig !== 'function' || orig._merge) return;
+            const w = function () {
+                const sel = document.getElementById('order-merge-into'); const tid = sel ? sel.value : '';
+                const src = getActiveOrder(); const target = tid ? purchaseOrders.find(x => x.id === tid) : null;
+                if (!target || !src || src.status !== 'BORRADOR') return orig.apply(this, arguments);
+                const pend = document.querySelector('input[name="order-paystate"][value="pending"]'); if (pend) pend.checked = true;
+                const r = orig.apply(this, arguments);
+                if (src.status !== 'RECIBIDO') return r;
+                try {
+                    const srcPay = payables.find(x => x.id === src.payableId); const tPay = payables.find(x => x.id === target.payableId);
+                    if (!tPay) return r;
+                    const add = (src.items || []).filter(it => (parseInt(it.qty) || 0) > 0);
+                    add.forEach(it => {
+                        const ex = target.items.find(x => String(x.id) === String(it.id) && String(x.bottleId || '') === String(it.bottleId || ''));
+                        if (ex) { const q1 = parseInt(ex.qty) || 0, q2 = parseInt(it.qty) || 0; ex.cost = Math.round(((parseFloat(ex.cost) || 0) * q1 + (parseFloat(it.cost) || 0) * q2) / (q1 + q2)); ex.qty = q1 + q2; }
+                        else target.items.push({ ...it });
+                    });
+                    target.receivedItems = target.items.map(it => ({ ...it }));
+                    const plus = srcPay ? parseFloat(srcPay.total) || 0 : add.reduce((a, it) => a + (parseInt(it.qty) || 0) * (parseFloat(it.cost) || 0), 0);
+                    tPay.total = Math.round((parseFloat(tPay.total) || 0) + plus);
+                    const units = target.items.reduce((a, it) => a + (parseInt(it.qty) || 0), 0);
+                    tPay.notes = `Pedido #${target.number}: ${target.items.length} producto(s), ${units} unidades (+ pedido #${src.number})`;
+                    target.total = tPay.total; (target.merged = target.merged || []).push({ orderId: src.id, number: src.number, date: new Date().toISOString(), total: plus });
+                    if (isFirebaseConnected && db) db.collection('payables').doc(String(tPay.id)).set(tPay, { merge: true });
+                    if (srcPay) { payables = payables.filter(x => x.id !== srcPay.id); if (isFirebaseConnected && db) db.collection('payables').doc(String(srcPay.id)).delete(); }
+                    src.status = 'UNIDO'; src.mergedInto = target.id; delete src.payableId;
+                    persistOrder(src); persistOrder(target); saveDataLocalOnly();
+                    try { logAudit('Pedido sumado a otra factura', '#' + src.number + ' → #' + target.number, moneySigned(plus), '➕'); } catch (e) {}
+                    activeOrderId = target.id; renderOrderSim(); renderPayablesTable(); updateDashboard();
+                    setTimeout(() => showToast(`➕ Pedido #${src.number} sumado a la factura del #${target.number}: ahora ${moneySigned(tPay.total)}`), 350);
+                } catch (e) { console.warn('sumar a factura', e); }
+                return r;
+            };
+            w._merge = true; Object.keys(orig).forEach(k => w[k] = orig[k]); window.confirmReceiveOrder = w;
+        })();
+        // Mandarle al proveedor la lista de una factura ya cargada (sin precios)
+        function sendInvoiceListWa(id) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o) return;
+            const lines = invLines(o).filter(l => l.recv - l.back > 0);
+            const txt = `Hola${o.supplier ? ' ' + o.supplier : ''}, esta es la lista de la factura ${o.invoiceNum && !/^Pedido #/.test(o.invoiceNum) ? o.invoiceNum : 'del pedido #' + o.number} de Fragatta Parfums (${lines.length} productos, ${lines.reduce((a, l) => a + l.recv - l.back, 0)} unidades):\n\n${lines.map(l => `• ${l.recv - l.back} × ${l.name}`).join('\n')}\n\n¿Me confirmas que coincide con la tuya? Gracias.`;
+            window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+        }
 
         function exportOrderSim() {
             const o = getActiveOrder();
@@ -13525,7 +13578,8 @@
             const unit = it.bottleId ? (o.status === 'BORRADOR' || !(parseFloat(it.bottleCost) > 0) ? (b ? parseFloat(b.cost) || 0 : parseFloat(it.bottleCost) || 0) : parseFloat(it.bottleCost) || 0) : 0;
             const sid = String(r.id).replace(/'/g, "\\'");
             const info = it.bottleId ? `<p class="text-[10px] font-bold text-amber-700 mt-0.5">Esencia ${moneySigned(r.cost)} + frasco ${moneySigned(unit)} = <b>${moneySigned(r.cost + unit)}</b> al stock · el proveedor solo cobra la esencia${b && o.status === 'BORRADOR' && (parseInt(b.stock) || 0) < r.qty ? ` · <span class="text-rose-600">solo tienes ${parseInt(b.stock) || 0} frascos</span>` : ''}</p>` : '';
-            if (ro || o.status !== 'BORRADOR') return it.bottleId ? `<p class="text-[10px] font-bold text-amber-700 mt-1">🧴 ${escB(it.bottleName || (b && b.name) || 'Frasco propio')} (+${moneySigned(unit)} c/u)</p>` : '';
+            const canPick = o.status === 'BORRADOR' || (o.status === 'EDITANDO' && (o.repairing || !(o.receivedItems || []).some(x => String(x.id) === String(r.id))));
+            if (ro || !canPick) return it.bottleId ? `<p class="text-[10px] font-bold text-amber-700 mt-1">🧴 ${escB(it.bottleName || (b && b.name) || 'Frasco propio')} (+${moneySigned(unit)} c/u)</p>` : '';
             if (!bottles.length && !it.bottleId) return '';
             const pr = products.find(x => String(x.id) === String(r.id)); const ownerId = pr ? String(stockOwner(pr).id) : String(r.id);
             const mine = bottles.filter(x => x.productId && (String(x.productId) === String(r.id) || String(x.productId) === ownerId));
@@ -13536,7 +13590,7 @@
         function setOrderBottle(id, bid) {
             const o = ensureEditable(getActiveOrder()); if (!o) return;
             const it = o.items.find(x => String(x.id) === String(id)); if (!it) return;
-            if (bid) { const b = bottleById(bid); it.bottleId = bid; it.bottleName = b ? b.name : ''; } else { delete it.bottleId; delete it.bottleName; delete it.bottleCost; }
+            if (bid) { const b = bottleById(bid); it.bottleId = bid; it.bottleName = b ? b.name : ''; if (o.status === 'EDITANDO') it.bottleCost = b ? parseFloat(b.cost) || 0 : 0; } else { delete it.bottleId; delete it.bottleName; delete it.bottleCost; }
             persistOrder(o); renderOrderItems();
             if (bid) showToast('Escribe en el precio solo lo que te cobra el proveedor por la esencia');
         }
@@ -13608,6 +13662,84 @@
             wrapWith('saveOrderEdit', function () { const o = getActiveOrder(); return o ? ctxFor(o, `pedido #${o.number} (editado)`, false) : null; });
             wrapWith('returnToSupplier', function (id) { const o = purchaseOrders.find(x => x.id === id); return o ? ctxFor(o, `devolución pedido #${o.number}`, false) : null; });
             wrapWith('returnBulk', function (id) { const o = purchaseOrders.find(x => x.id === id); return o ? ctxFor(o, `devolución pedido #${o.number}`, false) : null; });
+        })();
+        // Eliminar la factura de un pedido cargado: baja del stock TODO lo de la factura (también lo que solo está en la copia de la factura),
+        // regresan los frascos propios que ese pedido gastó, y lo ya abonado queda como saldo a favor para la próxima factura del mismo proveedor
+        (function wrapDeleteInvoiceFull() {
+            const od = window.deletePayable; if (typeof od !== 'function' || od._full) return;
+            const ordNum = n => new RegExp('pedido #' + n + '(?![0-9])');
+            const w = function (id) {
+                const pay = payables.find(p => p.id === id);
+                const o = pay && pay.orderId ? purchaseOrders.find(x => x.id === pay.orderId && (x.status === 'RECIBIDO' || x.status === 'EDITANDO')) : null;
+                if (!o) return od.apply(this, arguments);
+                const listed = new Set(((o.receivedItems && o.receivedItems.length ? o.receivedItems : o.items) || []).map(it => String(it.id)));
+                const extra = (Array.isArray(pay.items) ? pay.items : []).filter(it => it && !listed.has(String(it.id)) && (parseInt(it.qty) || 0) > 0);
+                const usedBy = {};
+                const re = ordNum(o.number);
+                bottles.forEach(b => {
+                    let n = 0;
+                    (b.log || []).forEach(x => { const t = String(x.text || ''); const u = t.match(/^−(\d+) usados en (.*)$/), r = t.match(/^\+(\d+) regresan \((.*)\)$/); if (u && re.test(u[2])) n += +u[1]; if (r && re.test(r[2]) && !/eliminada/.test(r[2])) n -= +r[1]; });
+                    if (n > 0) usedBy[b.id] = n;
+                });
+                const paid = parseFloat(pay.paid) || 0;
+                const before = payables.length;
+                const r = od.apply(this, arguments);
+                if (payables.some(p => p.id === id) || payables.length === before) return r; // canceló
+                const short = [];
+                extra.forEach(it => {
+                    const prod = products.find(x => String(x.id) === String(it.id)); if (!prod) return;
+                    const q = parseInt(it.qty) || 0; const rem = removeStockLayer(prod, q, parseFloat(it.cost) || 0);
+                    if (rem < q) short.push(`${prod.name}: ${q - rem} ya vendida(s)`);
+                    pushProductStock(prod);
+                });
+                const back = [];
+                Object.entries(usedBy).forEach(([bid, n]) => { const b = bottleById(bid); if (!b) return; b.used = Math.max(0, bottleUsedNet(b) - n); b.stock = (parseInt(b.stock) || 0) + n; bottleLog(b, `+${n} regresan (factura del pedido #${o.number} eliminada)`); pushBottle(b); back.push(`${n} × ${b.name}`); });
+                if (paid > 0.5) { o.carryPaid = Math.round(paid); o.carryUsed = false; }
+                o.deletedInvoice = { total: parseFloat(pay.total) || 0, paid, extraItems: extra.length, bottlesBack: back, at: new Date().toISOString() };
+                persistOrder(o); saveDataLocalOnly();
+                try { renderInventoryTable(); renderWholesaleTable(); renderPosProducts(); renderPayablesTable(); updateDashboard(); } catch (e) {}
+                try { logAudit('Factura de proveedor eliminada', `Pedido #${o.number}`, `${moneySigned(parseFloat(pay.total) || 0)}${back.length ? ' · frascos de vuelta: ' + back.join(', ') : ''}${paid > 0.5 ? ' · saldo a favor ' + moneySigned(paid) : ''}`, '🗑️'); } catch (e) {}
+                const msg = [];
+                if (extra.length) msg.push(`También se bajaron ${extra.length} producto(s) que estaban en la factura pero no en la lista del pedido.`);
+                if (short.length) msg.push('Algunas unidades ya se habían vendido:\n' + short.join('\n'));
+                if (back.length) msg.push('🧴 Volvieron a Mis frascos:\n' + back.join('\n'));
+                if (paid > 0.5) msg.push(`💰 Ya le habías pagado ${moneySigned(paid)} a ${o.supplier || 'este proveedor'}. Quedan como saldo a favor: cuando cargues la nueva factura de ${o.supplier || 'ese proveedor'} se le descuentan solos.`);
+                if (msg.length) setTimeout(() => alert(msg.join('\n\n')), 400);
+                return r;
+            };
+            w._full = true; Object.keys(od).forEach(x => w[x] = od[x]); window.deletePayable = w;
+        })();
+        // Saldo a favor de una factura eliminada: se aplica solo a la siguiente factura del mismo proveedor
+        (function wrapCarryPaidOnReceive() {
+            const oc = window.confirmReceiveOrder; if (typeof oc !== 'function' || oc._carry) return;
+            const norm = s => String(s || '').trim().toLowerCase();
+            const w = function () {
+                const o = getActiveOrder(); const id = o && o.id;
+                const r = oc.apply(this, arguments);
+                try {
+                    const cur = purchaseOrders.find(x => x.id === id); if (!cur || (cur.status !== 'RECIBIDO' && cur.status !== 'UNIDO')) return r;
+                    const tgt = cur.status === 'UNIDO' ? purchaseOrders.find(x => x.id === cur.mergedInto) : cur;
+                    const pay = tgt && payables.find(p => p.orderId === tgt.id); if (!pay) return r;
+                    const credits = purchaseOrders.filter(x => x.status === 'ANULADO' && (parseFloat(x.carryPaid) || 0) > 0 && !x.carryUsed && norm(x.supplier) === norm(pay.supplier || tgt.supplier));
+                    let applied = 0;
+                    credits.forEach(c => {
+                        const room = (parseFloat(pay.total) || 0) - (parseFloat(pay.paid) || 0); if (room <= 0.5) return;
+                        const use = Math.min(room, parseFloat(c.carryPaid) || 0);
+                        pay.paid = Math.round((parseFloat(pay.paid) || 0) + use); applied += use;
+                        c.carryPaid = Math.round((parseFloat(c.carryPaid) || 0) - use); if (c.carryPaid <= 0.5) { c.carryPaid = 0; c.carryUsed = true; }
+                        persistOrder(c);
+                    });
+                    if (applied > 0) {
+                        pay.notes = `${pay.notes || ''}${pay.notes ? ' · ' : ''}Incluye ${moneySigned(applied)} ya pagados en la factura eliminada`;
+                        if (isFirebaseConnected && db) db.collection('payables').doc(String(pay.id)).set({ paid: pay.paid, notes: pay.notes }, { merge: true });
+                        saveDataLocalOnly(); renderPayablesTable(); updateDashboard();
+                        try { logAudit('Saldo a favor aplicado', pay.supplier || '', `${moneySigned(applied)} a la factura ${pay.invoiceNum || ''}`, '💰'); } catch (e) {}
+                        setTimeout(() => alert(`💰 Se descontaron ${moneySigned(applied)} que ya le habías pagado a ${pay.supplier || 'este proveedor'} (de la factura eliminada).`), 500);
+                    }
+                } catch (e) { console.warn('saldo a favor', e); }
+                return r;
+            };
+            w._carry = true; Object.keys(oc).forEach(x => w[x] = oc[x]); window.confirmReceiveOrder = w;
         })();
         function printLabelForSale(id) {
             const s = saleById(id); if (!s) return;
