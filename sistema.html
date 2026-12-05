@@ -5164,7 +5164,7 @@
                         <td class="p-4 font-black ${pending > 0 ? 'text-rose-600' : 'text-slate-400'}">$${pending.toLocaleString('es-CO')}</td>
                         <td class="p-4 text-center space-x-1">
                             ${pending > 0 ? `<button onclick="openPayableAbonoModal('${p.id}')" class="px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold rounded-xl text-xs transition">+ Abonar</button>` : '<span class="text-xs font-bold text-emerald-600 px-2">PAGADO</span>'}
-                            ${p.orderId && purchaseOrders.some(o => o.id === p.orderId && o.status === 'RECIBIDO') ? `<button onclick="openSupplierInvoice('${p.orderId}')" class="p-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg transition" title="Ver factura: productos, precios y devoluciones"><i class="fa-solid fa-file-invoice"></i></button>` : ''}
+                            ${p.orderId && purchaseOrders.some(o => o.id === p.orderId && o.status === 'EDITANDO') ? `<button onclick="printSupplierInvoice('${p.orderId}', 'cost', 'saved')" class="p-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg transition" title="Se está editando: imprimir la factura guardada"><i class="fa-solid fa-print"></i></button>` : ''}${p.orderId && purchaseOrders.some(o => o.id === p.orderId && o.status === 'RECIBIDO') ? `<button onclick="openSupplierInvoice('${p.orderId}')" class="p-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg transition" title="Ver factura: productos, precios y devoluciones"><i class="fa-solid fa-file-invoice"></i></button>` : ''}
                             ${isAdmin ? `<button onclick="editPayable('${p.id}')" class="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-600 rounded-lg transition" title="Editar Deuda (Admin)"><i class="fa-solid fa-pen"></i></button>` : ''}
                             ${isAdmin ? `<button onclick="deletePayable('${p.id}')" class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition" title="Eliminar Factura (Admin)"><i class="fa-solid fa-trash"></i></button>` : ''}
                         </td>
@@ -9282,7 +9282,7 @@
             const recBtn = document.getElementById('order-receive-btn');
             if (recBtn) {
                 recBtn.classList.toggle('hidden', !(orderEditable(o) && (o.items.length || o.status === 'EDITANDO')));
-                recBtn.innerHTML = o && o.status === 'EDITANDO' ? '<i class="fa-solid fa-floppy-disk"></i> Guardar cambios del pedido (ajusta stock y factura)' : '<i class="fa-solid fa-upload"></i> Cargar productos al inventario';
+                recBtn.innerHTML = o && o.status === 'EDITANDO' && o.repairing ? '<i class="fa-solid fa-floppy-disk"></i> Guardar listado de la factura (no cambia el stock)' : o && o.status === 'EDITANDO' ? '<i class="fa-solid fa-floppy-disk"></i> Guardar cambios del pedido (ajusta stock y factura)' : '<i class="fa-solid fa-upload"></i> Cargar productos al inventario';
             }
             const info = document.getElementById('order-received-info');
             if (info) {
@@ -9293,7 +9293,13 @@
                     const vp = (() => { try { return orderVsPayable(o); } catch (e) { return null; } })();
                     const gapHtml = o.status === 'RECIBIDO' && vp && Math.abs(vp.gap) >= 0.5 ? `<span class="block mt-2 bg-amber-50 border border-amber-300 text-amber-900 rounded-lg p-2">⚠️ <b>El listado no coincide con la factura por pagar:</b> factura ${moneySigned(vp.payTotal)}${vp.payProds != null ? ` (${vp.payProds} productos, ${vp.payUnits} u.)` : ''} · pedido ${moneySigned(vp.sum)} (${vp.prods} productos, ${vp.units} u.).<br><button onclick="startRepairEdit('${o.id}')" class="mt-1 bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded-lg">➕ Completar los que faltan (no suma stock)</button></span>` : '';
                     info.innerHTML = o.status === 'EDITANDO' && o.repairing
-                        ? `<i class="fa-solid fa-screwdriver-wrench"></i> <strong>Completando el listado de la factura.</strong> Agrega los productos que faltan con su cantidad y costo. <b>No se suma nada al stock</b> (ya estaba cargado). La factura por pagar es de ${moneySigned(vp ? vp.payTotal : 0)}${vp && vp.payProds != null ? ` (${vp.payProds} productos, ${vp.payUnits} u.)` : ''}; ahora llevas ${moneySigned(vp ? vp.sum : 0)} (${vp ? vp.prods : 0} productos, ${vp ? vp.units : 0} u.). <button onclick="cancelOrderEdit()" class="underline ml-1">Cancelar</button>`
+                        ? `<i class="fa-solid fa-screwdriver-wrench"></i> <strong>Completando el listado de la factura.</strong> Agrega los productos que faltan con su cantidad y costo. <b>No se suma nada al stock</b> (ya estaba cargado). La factura por pagar es de ${moneySigned(vp ? vp.payTotal : 0)}${vp && vp.payProds != null ? ` (${vp.payProds} productos, ${vp.payUnits} u.)` : ''}; ahora llevas ${moneySigned(vp ? vp.sum : 0)} (${vp ? vp.prods : 0} productos, ${vp ? vp.units : 0} u.). <button onclick="cancelOrderEdit()" class="underline ml-1">Cancelar</button>
+                           <span class="block mt-1.5 font-bold">📄 Ver / imprimir para comparar:</span>
+                           <span class="flex flex-wrap gap-1.5 mt-1">
+                             <button onclick="printSupplierInvoice('${o.id}', 'cost', 'draft')" class="bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 rounded-lg"><i class="fa-solid fa-print"></i> Cómo va (con precios)</button>
+                             <button onclick="printSupplierInvoice('${o.id}', 'nocost', 'draft')" class="bg-white border border-sky-300 text-sky-800 px-2.5 py-1 rounded-lg">Cómo va (sin precios)</button>
+                             <button onclick="printSupplierInvoice('${o.id}', 'cost', 'saved')" class="bg-white border border-slate-300 text-slate-700 px-2.5 py-1 rounded-lg">La guardada</button>
+                           </span>`
                         : o.status === 'EDITANDO'
                         ? `<i class="fa-solid fa-pen"></i> <strong>Editando el pedido recibido.</strong> Quita, agrega o cambia cantidades y costos. Al guardar se ajusta el stock y la factura por la diferencia. <button onclick="cancelOrderEdit()" class="underline ml-1">Cancelar edición</button>
                            <span class="block mt-1.5 font-bold">📄 Descargar para comparar con el proveedor:</span>
@@ -12829,7 +12835,11 @@
             // Mientras se edita: 'saved' = la factura como está guardada; 'draft' = cómo quedaría con los cambios
             const editTag = o.status === 'EDITANDO' ? (which === 'saved' ? ' · versión guardada' : ' · con cambios SIN GUARDAR') : '';
             if (o.status === 'EDITANDO' && which === 'saved' && Array.isArray(o.receivedItems)) o = { ...o, items: o.receivedItems };
-            else if (o.status === 'EDITANDO') o = { ...o, items: (o.items || []).filter(it => (parseInt(it.qty) || 0) > 0) };
+            else if (o.status === 'EDITANDO') {
+                o = { ...o, items: (o.items || []).filter(it => (parseInt(it.qty) || 0) > 0) };
+                if (o.repairing) { const pz = payables.find(x => x.id === o.payableId); o.payGap = pz ? Math.round((parseFloat(pz.total) || 0) - invTotal({ ...o, payGap: 0 })) : 0; }
+                else o.payGap = 0;
+            }
             const lines = invLines(o); const pay = payables.find(x => x.id === o.payableId) || {};
             const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             // Foto de cada perfume junto al nombre
