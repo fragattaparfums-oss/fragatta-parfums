@@ -9187,6 +9187,26 @@
             if (!o || !(isFirebaseConnected && db)) return;
             if (!window.__poLoaded) { (window.__poQueue = window.__poQueue || {})[o.id] = o; return; } // se envía cuando lleguen los pedidos de la nube
             db.collection("purchase_orders").doc(String(o.id)).set(JSON.parse(JSON.stringify(o)), { merge: false });
+            try { mirrorInvoiceToPayable(o); } catch (e) {}
+        }
+        // La factura por pagar guarda su propia copia de los productos (lo que de verdad se cargó, con costo, frasco y devoluciones).
+        // Si el pedido se daña, se restaura desde aquí sin perder nada.
+        function invoiceSnapshotItems(o) {
+            return (o.items || []).filter(it => (parseInt(it.qty) || 0) > 0).map(it => {
+                const p = products.find(x => String(x.id) === String(it.id)) || {};
+                const r = { id: String(it.id), name: p.name || it.name || '', sku: p.sku || it.sku || '', qty: parseInt(it.qty) || 0, cost: parseFloat(it.cost) || 0 };
+                if (parseFloat(it.bottleCost) > 0) { r.bottleCost = parseFloat(it.bottleCost); if (it.bottleName) r.bottleName = it.bottleName; if (it.bottleId) r.bottleId = it.bottleId; }
+                return r;
+            });
+        }
+        function mirrorInvoiceToPayable(o, force) {
+            if (!o || o.status !== 'RECIBIDO' || !o.payableId) return;
+            const pay = payables.find(x => x.id === o.payableId); if (!pay) return;
+            const items = invoiceSnapshotItems(o), returns = (o.returns || []).map(r => ({ ...r }));
+            const sig = JSON.stringify([items, returns, o.payGap || 0]);
+            if (!force && pay.itemsSig === sig) return;
+            pay.items = items; pay.returns = returns; pay.itemsSig = sig; pay.orderNumber = o.number; if (o.payGap) pay.payGap = o.payGap; else delete pay.payGap;
+            if (isFirebaseConnected && db) db.collection('payables').doc(String(pay.id)).set({ items, returns, itemsSig: sig, orderNumber: o.number, payGap: o.payGap || 0 }, { merge: true });
         }
 
         function getActiveOrder() {
@@ -9581,29 +9601,55 @@
         function orderVsPayable(o) {
             const pay = payables.find(x => x.id === o.payableId); if (!pay) return null;
             const items = (o.items || []).filter(it => (parseInt(it.qty) || 0) > 0);
-            const units = items.reduce((a, it) => a + (parseInt(it.qty) || 0), 0), sum = items.reduce((a, it) => a + (parseInt(it.qty) || 0) * (parseFloat(it.cost) || 0), 0);
+            const units = items.reduce((a, it) => a + (parseInt(it.qty) || 0), 0), sum = invTotal({ ...o, items, payGap: 0 });
             const n = payNoteCounts(pay);
             return { pay, prods: items.length, units, sum, payProds: n ? n.prods : null, payUnits: n ? n.units : null, payTotal: parseFloat(pay.total) || 0, gap: (parseFloat(pay.total) || 0) - sum };
         }
-        function repairOrderFromPayable(id) {
+        // Costo más probable de un perfume en su última factura (el lote más nuevo que tiene en bodega)
+        function lastLayerCost(p) { try { const ls = costLayers(stockOwner(p)).filter(l => l.qty > 0); return ls.length ? ls[ls.length - 1].cost : (parseFloat(p.cost) || 0); } catch (e) { return parseFloat(p.cost) || 0; } }
+        async function repairOrderFromPayable(id) {
             const o = purchaseOrders.find(x => x.id === id); if (!o) return;
             const pay = payables.find(x => x.orderId === o.id); if (!pay) return showToast('Este pedido no tiene factura por pagar', 'error');
             const n = payNoteCounts(pay);
             const keep = (o.items || []).filter(it => it.avail !== 'NO' && (parseInt(it.qty) || 0) > 0);
+            // Intenta recuperar los productos que faltan desde el enlace que se le mandó al proveedor
+            let recovered = 0, fromCopy = false;
+            if ((pay.items || []).length) {
+                fromCopy = true; keep.length = 0;
+                pay.items.forEach(it => keep.push({ ...it }));
+                o.returns = (pay.returns || []).map(r => ({ ...r }));
+                if (pay.payGap) o.payGap = pay.payGap;
+            } else if (o.checkToken && isFirebaseConnected && db) {
+                try {
+                    const snap = await db.collection('supplier_checks').doc(o.checkToken).get();
+                    const d = snap && snap.exists ? (snap.data() || {}) : {};
+                    (d.items || []).forEach(si => {
+                        if (si.avail === 'NO' || keep.some(it => String(it.id) === String(si.id))) return;
+                        const prod = products.find(x => String(x.id) === String(si.id)); if (!prod) return;
+                        keep.push({ id: prod.id, qty: parseInt(si.qty) || 1, cost: lastLayerCost(prod), name: prod.name, sku: prod.sku, recovered: true });
+                        recovered++;
+                    });
+                } catch (e) { console.warn('enlace proveedor', e); }
+            }
             const units = keep.reduce((a, it) => a + (parseInt(it.qty) || 0), 0);
-            if (!confirm(`🔧 Reparar el pedido #${o.number}\n\nQueda como factura ya cargada, unida a la factura por pagar ${pay.invoiceNum || ''} (${moneySigned(pay.total)}${n ? ` · ${n.prods} productos, ${n.units} unidades` : ''}).\n\n• NO se suma nada al stock (eso ya se cargó).\n• NO cambia lo que debes al proveedor.\n• El pedido queda con los ${keep.length} productos (${units} u.) que tiene ahora; después te dejo completar los que faltan sin sumar stock.\n\n¿Reparar?`)) return;
+            if (!confirm(`🔧 Reparar el pedido #${o.number}\n\n${fromCopy ? `✅ Se restaura la factura completa guardada (${keep.length} productos con sus costos, frascos y devoluciones).\n\n` : recovered ? `✅ Recuperé ${recovered} producto(s) del enlace del proveedor (revisa su costo).\n\n` : ''}Queda como factura ya cargada, unida a la factura por pagar ${pay.invoiceNum || ''} (${moneySigned(pay.total)}${n ? ` · ${n.prods} productos, ${n.units} unidades` : ''}).\n\n• NO se suma nada al stock (eso ya se cargó).\n• NO cambia lo que debes al proveedor.\n• El pedido queda con los ${keep.length} productos (${units} u.) que tiene ahora; después te dejo completar los que faltan sin sumar stock.\n\n¿Reparar?`)) return;
             o.items = keep.map(it => { const c = { ...it }; delete c.avail; delete c.packed; return c; });
             o.receivedItems = o.items.map(it => ({ ...it }));
             o.status = 'RECIBIDO'; o.checking = false; o.payableId = pay.id; o.supplier = o.supplier || pay.supplier || '';
             o.invoiceNum = o.invoiceNum || pay.invoiceNum; o.receivedAt = o.receivedAt || pay.rawDate || new Date().toISOString();
             if (o.fixed === undefined) { o.fixed = false; o.returnable = true; }
             o.returns = o.returns || []; o.priceLog = o.priceLog || []; o.total = parseFloat(pay.total) || 0; o.repairedAt = new Date().toISOString();
+            o.payGap = Math.round((parseFloat(pay.total) || 0) - invTotal({ ...o, payGap: 0 }));
+            if (Math.abs(o.payGap) < 0.5) delete o.payGap;
+            if (o.checkToken) { o.closedCheckToken = o.checkToken; delete o.checkToken; }
             activeOrderId = o.id; persistOrder(o);
             try { logAudit('Pedido reparado con su factura', '#' + o.number, `${keep.length} productos en el pedido · factura ${moneySigned(pay.total)}`, '🔧'); } catch (e) {}
             renderOrderSim(); try { renderPayablesTable(); } catch (e) {}
             const v = orderVsPayable(o);
-            if (v && Math.abs(v.gap) >= 0.5) setTimeout(() => alert(`Listo. Ahora el pedido #${o.number} es la factura cargada.\n\nAl listado le faltan productos: la factura dice ${v.payProds ?? '?'} productos / ${v.payUnits ?? '?'} u. por ${moneySigned(v.payTotal)} y el pedido tiene ${v.prods} / ${v.units} u. por ${moneySigned(v.sum)}.\n\nToca "Completar los que faltan (no suma stock)" y agrégalos con su costo.`), 300);
-            else showToast(`Pedido #${o.number} reparado ✓`);
+            if (v && Math.abs(v.gap) >= 0.5) {
+                startRepairEdit(o.id);
+                setTimeout(() => alert(`✅ Reparado: el pedido #${o.number} ya es la factura cargada (ya puedes verla, devolver y cambiar precios).\n\nAhora agrega los productos que faltan en el listado:\nFactura: ${v.payProds ?? '?'} productos / ${v.payUnits ?? '?'} u. por ${moneySigned(v.payTotal)}\nListado: ${v.prods} productos / ${v.units} u. por ${moneySigned(v.sum)}\nFaltan: ${v.payProds != null ? (v.payProds - v.prods) + ' productos / ' + (v.payUnits - v.units) + ' u. · ' : ''}${moneySigned(v.gap)}\n\nBúscalos a la izquierda y agrégalos con su costo. NO se suma stock. Al final toca "Guardar".`), 300);
+            } else showToast(`Pedido #${o.number} reparado ✓`);
         }
         function startRepairEdit(id) {
             const o = purchaseOrders.find(x => x.id === id); if (!o || o.status !== 'RECIBIDO') return;
@@ -9622,6 +9668,7 @@
                     if (!confirm(`Guardar el listado de la factura #${o.number}: ${items.length} productos, ${units} u. por ${moneySigned(sum)}.${pay ? `\n(Factura por pagar: ${moneySigned(pay.total)})` : ''}\n\nEl stock NO cambia (ya estaba cargado). ¿Guardar?`)) return;
                     o.items = items.map(it => { const prod = products.find(x => String(x.id) === String(it.id)); return { ...it, name: prod ? prod.name : it.name, sku: prod ? prod.sku : it.sku }; });
                     o.receivedItems = o.items.map(it => ({ ...it })); o.status = 'RECIBIDO'; delete o.repairing;
+                    if (pay) { const g = Math.round((parseFloat(pay.total) || 0) - invTotal({ ...o, payGap: 0 })); if (Math.abs(g) >= 0.5) o.payGap = g; else delete o.payGap; }
                     persistOrder(o); renderOrderSim();
                     const v = orderVsPayable(o);
                     if (v && Math.abs(v.gap) >= 0.5) setTimeout(() => alert(`Guardado. Todavía no coincide con la factura por pagar:\n\nFactura: ${moneySigned(v.payTotal)}${v.payProds != null ? ` (${v.payProds} productos, ${v.payUnits} u.)` : ''}\nPedido: ${moneySigned(v.sum)} (${v.prods} productos, ${v.units} u.)\nDiferencia: ${moneySigned(v.gap)}\n\nSi falta algo, vuelve a "Completar los que faltan". Si un costo está mal, cámbialo en la factura.`), 300);
@@ -9639,7 +9686,8 @@
             if (!r.id) {
                 const pay = r.payOnly;
                 el.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs space-y-1"><p class="font-black text-rose-800">⚠️ Este pedido ya se cargó al inventario</p><p class="text-[11px] text-rose-800">Tiene la factura por pagar <b>${escB(pay.invoiceNum || 's/n')}</b> por <b>${moneySigned(pay.total)}</b> (${escB(pay.notes || '')}). Lo que ves aquí es una versión vieja. <b>No lo cargues otra vez</b> (se sumaría doble al stock). La versión real es la de Facturas por pagar.</p>
-                    <button onclick="repairOrderFromPayable('${o.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg font-bold text-[11px]">🔧 Reparar: dejarlo como factura cargada (no suma stock)</button></div>`;
+                    <p class="text-[11px] text-rose-800">Toca <b>Reparar</b>: el pedido vuelve a ser la factura cargada (podrás verla, devolver mercancía, cambiar precios y agregar productos) y después anotas los productos que faltan en el listado. No suma stock ni cambia la deuda.</p>
+                    <button onclick="repairOrderFromPayable('${o.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2.5 rounded-xl font-black text-xs">🔧 Reparar y completar la factura</button></div>`;
                 return;
             }
             const units = (r.items || []).reduce((a, it) => a + (parseInt(it.qty) || 0), 0);
@@ -9875,7 +9923,7 @@
                 const prod = products.find(x => String(x.id) === pid); const name = prod ? prod.name : pid;
                 changes.push(`• ${name}: ${b ? b.qty : 0} → ${a ? a.qty : 0} u.${b && a && Math.abs(b.cost - a.cost) >= 0.5 ? ` (costo ${moneySigned(b.cost)} → ${moneySigned(a.cost)})` : ''}`);
             });
-            const newTotal = Object.values(after).reduce((s2, x) => s2 + x.qty * x.cost, 0);
+            const newTotal = Object.values(after).reduce((s2, x) => s2 + x.qty * x.cost, 0) + invGap(o);
             const pay = payables.find(x => x.id === o.payableId);
             if (!changes.length) { o.status = 'RECIBIDO'; persistOrder(o); renderOrderSim(); return showToast('No hubo cambios'); }
             if (!confirm(`Guardar cambios del pedido #${o.number}:\n\n${changes.join('\n')}\n\nFactura: ${moneySigned(pay ? pay.total : 0)} → ${moneySigned(newTotal)}\n\nSe ajusta el stock por la diferencia. ¿Guardar?`)) return;
@@ -10047,6 +10095,26 @@
             // Ya pagada: se abre el abono con el total para elegir con qué se pagó (sale de esa cuenta)
             if (paidNow) setTimeout(() => { openPayableAbonoModal(pay.id); const a = document.getElementById('pay-abono-amount'); if (a) a.value = Math.round(total); showToast('Elige con qué pagaste y confirma el pago'); }, 300);
         }
+
+        (function closeSupplierLinkOnReceive() {
+            const orig = window.confirmReceiveOrder; if (typeof orig !== 'function' || orig._close) return;
+            const w = function () {
+                const o = getActiveOrder(); const before = o ? o.status : '';
+                const r = orig.apply(this, arguments);
+                try {
+                    if (o && before === 'BORRADOR' && o.status === 'RECIBIDO') {
+                        if (o.checkToken) {
+                            const t = o.checkToken; o.closedCheckToken = t; delete o.checkToken; o.checking = false;
+                            if (isFirebaseConnected && db) db.collection('supplier_checks').doc(t).set({ closed: true, closedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
+                        }
+                        (o.items || []).forEach(it => { delete it.avail; delete it.packed; });
+                        persistOrder(o);
+                    }
+                } catch (e) {}
+                return r;
+            };
+            w._close = true; Object.keys(orig).forEach(k => w[k] = orig[k]); window.confirmReceiveOrder = w;
+        })();
 
         function exportOrderSim() {
             const o = getActiveOrder();
@@ -10389,6 +10457,7 @@
                 else purchaseOrders.forEach(o => db.collection("purchase_orders").doc(String(o.id)).set(JSON.parse(JSON.stringify(o))));
                 saveOrdersLocal();
                 if (!document.getElementById('tab-pedidos')?.classList.contains('hidden')) renderOrderSim();
+                setTimeout(() => { try { purchaseOrders.forEach(o => { if (o.status === 'RECIBIDO' && !o.repairing) { const pay = payables.find(x => x.id === o.payableId); if (pay && !(pay.items || []).length && !(parseFloat(o.payGap) || 0)) mirrorInvoiceToPayable(o); } }); } catch (e) {} }, 1500);
             }, err => console.warn('purchase_orders', err)));
             firebaseUnsubs.push(db.collection("losses").onSnapshot(snap => {
                 const list = []; snap.forEach(doc => list.push({ id: String(doc.id), ...doc.data() }));
@@ -12650,9 +12719,11 @@
             });
         }
         function invTotal(o) { return invLines(o).reduce((a, l) => a + l.toPay, 0); }
+        // Valor de la factura real que todavía no está en el listado (pedido reparado al que le faltan productos)
+        function invGap(o) { const g = parseFloat(o && o.payGap) || 0; return Math.abs(g) >= 0.5 ? g : 0; }
         function syncInvoicePayable(o) {
             const pay = payables.find(x => x.id === o.payableId); if (!pay) return;
-            pay.total = Math.round(invTotal(o)); o.total = pay.total;
+            pay.total = Math.round(invTotal(o) + invGap(o)); o.total = pay.total;
             if (isFirebaseConnected && db) db.collection('payables').doc(String(pay.id)).set(pay, { merge: true });
         }
         function openSupplierInvoice(id) {
@@ -12661,7 +12732,8 @@
             let m = document.getElementById('sinv-modal');
             if (!m) { m = document.createElement('div'); m.id = 'sinv-modal'; m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3'; m.onclick = e => { if (e.target === m) m.classList.add('hidden'); }; document.body.appendChild(m); }
             const lines = invLines(o); const pay = payables.find(x => x.id === o.payableId) || {};
-            const total = lines.reduce((a, l) => a + l.toPay, 0), paid = parseFloat(pay.paid) || 0;
+            const gap = invGap(o);
+            const total = lines.reduce((a, l) => a + l.toPay, 0) + gap, paid = parseFloat(pay.paid) || 0;
             const returnable = lines.reduce((a, l) => a + l.canReturn * l.cost, 0);
             m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-3xl shadow-2xl p-5 space-y-3 max-h-[94vh] overflow-y-auto text-xs">
                 <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900"><i class="fa-solid fa-file-invoice text-purple-600"></i> ${o.invoiceNum && !/^Pedido #/.test(o.invoiceNum) ? 'Factura ' + o.invoiceNum + ' · ' : 'Factura del '}Pedido #${o.number}</h3><p class="text-slate-500">${o.supplier || 'Proveedor'} · llegó el ${new Date(o.receivedAt).toLocaleDateString('es-CO')}</p></div><button onclick="document.getElementById('sinv-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
@@ -12677,6 +12749,7 @@
                     ${paid >= total - 0.5 && total > 0 ? '<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-black">✅ Pagada</span>' : `<button onclick="openPayableAbonoModal('${pay.id || ''}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">💵 Pagar / abonar</button>`}
                     ${o.fixed ? '' : `<button onclick="document.getElementById('sinv-modal').classList.add('hidden'); startOrderEdit('${o.id}')" class="ml-auto bg-sky-50 border border-sky-200 text-sky-800 px-2.5 py-1.5 rounded-lg font-bold">+ Agregar / quitar productos</button>`}
                 </div>
+                ${gap ? `<div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 text-amber-900 space-y-1.5"><p class="font-black">⚠️ A este listado le faltan productos por ${moneySigned(gap)}</p><p class="text-[11px]">La deuda con el proveedor está bien (${moneySigned(total)}). Solo falta anotar esos productos en la lista para poder devolverlos o cambiarles el precio. Agregarlos <b>no suma stock</b> (ya está cargado).</p><button onclick="document.getElementById('sinv-modal').classList.add('hidden'); startRepairEdit('${o.id}')" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1.5 rounded-lg font-bold">➕ Completar los que faltan</button></div>` : ''}
                 ${lines.length > 1 ? `<div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i><input id="sinv-search" type="search" value="${String(window.__sinvId === o.id ? window.__sinvQ || '' : '').replace(/"/g, '&quot;')}" oninput="filterInvoiceLines()" onkeydown="if(event.key==='Enter'){event.preventDefault();const r=[...document.querySelectorAll('#sinv-modal tr[data-q]')].find(x=>!x.classList.contains('hidden'));const i=r&&r.querySelector('input:not([disabled])');if(i){i.focus();i.select&&i.select();}}" placeholder="Buscar en esta factura (nombre o código)…" class="w-full bg-white border border-amber-300 rounded-xl pl-8 pr-16 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"><span id="sinv-search-count" class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400"></span></div>` : ''}
                 <div class="overflow-x-auto"><table class="w-full text-left whitespace-nowrap">
                     <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase"><tr><th class="p-2">Perfume</th><th class="p-2 text-center">Llegaron</th><th class="p-2 text-center">Vendidos*</th><th class="p-2 text-center">Devueltos</th><th class="p-2 text-center">Quedan</th><th class="p-2">Costo unit.</th><th class="p-2 text-right">A pagar</th><th class="p-2">Devolver</th></tr></thead>
@@ -12775,10 +12848,10 @@
                 body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${l.nameHtml}</td><td>${l.recv}</td><td>${l.back || '—'}</td><td><b>${l.recv - l.back}</b></td></tr>`).join('');
                 foot = `<tr><td></td><td style="text-align:right"><b>Total unidades</b></td><td><b>${rows.reduce((a, l) => a + l.recv, 0)}</b></td><td><b>${rows.reduce((a, l) => a + l.back, 0) || '—'}</b></td><td><b>${rows.reduce((a, l) => a + l.recv - l.back, 0)}</b></td></tr>`;
             } else {
-                const total = lines.reduce((a, l) => a + l.toPay, 0), paid = parseFloat(pay.paid) || 0;
+                const gap = invGap(o), total = lines.reduce((a, l) => a + l.toPay, 0) + gap, paid = parseFloat(pay.paid) || 0;
                 head = '<tr><th>#</th><th style="text-align:left">Perfume</th><th>Cant.</th><th>Devueltos</th><th>Costo unit.</th><th style="text-align:right">Subtotal</th></tr>';
                 body = rows.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${l.nameHtml}</td><td>${l.recv}</td><td>${l.back || '—'}</td><td>${moneySigned(l.cost)}</td><td style="text-align:right">${moneySigned(l.toPay)}</td></tr>`).join('');
-                foot = `<tr><td colspan="5" style="text-align:right"><b>TOTAL FACTURA</b></td><td style="text-align:right"><b>${moneySigned(total)}</b></td></tr>
+                foot = `${gap ? `<tr><td colspan="5" style="text-align:right">Productos sin anotar en el listado</td><td style="text-align:right">${moneySigned(gap)}</td></tr>` : ''}<tr><td colspan="5" style="text-align:right"><b>TOTAL FACTURA</b></td><td style="text-align:right"><b>${moneySigned(total)}</b></td></tr>
                         <tr><td colspan="5" style="text-align:right">Abonado</td><td style="text-align:right">${moneySigned(paid)}</td></tr>
                         <tr><td colspan="5" style="text-align:right"><b>${paid > total + 0.5 ? 'A favor' : 'Saldo por pagar'}</b></td><td style="text-align:right"><b>${moneySigned(Math.abs(total - paid))}</b></td></tr>`;
             }
@@ -13612,5 +13685,3 @@
     </script>
 </body>
 </html>
-
-                                                                                                   
