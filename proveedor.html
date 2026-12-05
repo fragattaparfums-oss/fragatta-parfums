@@ -99,6 +99,12 @@
         function render() {
             const app = document.getElementById('app');
             if (!check) return;
+            if (check.closed) {
+                document.getElementById('sub').innerText = `Pedido #${check.number || ''}`;
+                app.innerHTML = '<div class="ok">✅ Este pedido ya fue recibido por Fragatta Parfums. ¡Gracias! Ya no hay que marcar nada aquí.</div>';
+                document.getElementById('foot').style.display = 'none';
+                return;
+            }
             const items = check.items || [];
             const si = items.filter(i => i.avail === 'SI').length, no = items.filter(i => i.avail === 'NO').length;
             const packed = items.filter(i => i.avail === 'SI' && i.packed).length;
