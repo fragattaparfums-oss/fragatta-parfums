@@ -879,17 +879,17 @@
                     const btn = wrap.querySelector('#adm-ok'); btn.disabled = true; btn.innerText = 'Entrando...';
                     const h = passHash(pass);
                     const order = h === ADMIN_PASSWORD_HASH ? ['caja'] : h === ADMIN_MASTER_HASH ? ['admin'] : ['caja', 'admin'];
-                    let signed = false;
+                    let signed = false, fbErr = '';
                     if (typeof window.fbSignIn === 'function') {
                         for (const k of order) {
-                            try { await Promise.race([window.fbSignIn(STORE_ACCTS[k], pass), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 9000))]); signed = true; break; } catch (e) {}
+                            try { await Promise.race([window.fbSignIn(STORE_ACCTS[k], pass), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 9000))]); signed = true; break; } catch (e) { fbErr = String((e && (e.code || e.message)) || e); }
                         }
                     }
                     // Con la seguridad activa, solo entra si Firebase también acepta la contraseña
                     if (signed) return close(true);
                     if (typeof window.fbSignIn !== 'function' && (h === ADMIN_PASSWORD_HASH || h === ADMIN_MASTER_HASH)) return close(true);
                     if (h === ADMIN_PASSWORD_HASH || h === ADMIN_MASTER_HASH) {
-                        err.innerText = 'La contraseña es correcta, pero Firebase no la aceptó. Revisa tu internet o que la cuenta ' + (h === ADMIN_MASTER_HASH ? 'admin' : 'caja') + '@pos-sistema.example.com tenga en Firebase esta misma contraseña.';
+                        err.innerText = 'La contraseña es correcta, pero Firebase no la aceptó. Revisa tu internet o que la cuenta ' + (h === ADMIN_MASTER_HASH ? 'admin' : 'caja') + '@pos-sistema.example.com tenga en Firebase esta misma contraseña.' + (fbErr ? ' (Motivo: ' + fbErr + ')' : '');
                         err.style.display = 'block'; btn.disabled = false; btn.innerText = 'Entrar'; return;
                     }
                     err.innerText = 'Contraseña incorrecta.'; err.style.display = 'block'; btn.disabled = false; btn.innerText = 'Entrar';
