@@ -2425,7 +2425,7 @@
 
             try {
                 const order = {
-                    number: orderNumber, createdAt: new Date().toISOString(), status: 'POR_CONFIRMAR', paid: false, paymentMethod: method, source: 'web',
+                    number: orderNumber, createdAt: new Date().toISOString(), status: 'POR_CONFIRMAR', paid: false, paymentMethod: method, source: 'web', ...(storeAdSource() ? { ad: storeAdSource() } : {}),
                     customer: { name, phone, doc, city, dept, dane: municipioDane(dept, city), address, street, address2, barrio, place, placeDesc, medellin: !!isMedellin },
                     items: cart.map(i => ({ id: String(i.id), productId: String(i.productId || i.id).split('::')[0], title: String(i.title || ''), baseTitle: String(i.title || '').replace(/\s*\([^)]*\)$/, ''), brand: String(i.brand || ''), price: Number(i.price) || 0, qty: Number(i.quantity) || 1, ...(Array.isArray(i.kitItems) ? { kit: i.kitItems.map(k => ({ productId: String(k.productId), title: String(k.title || ''), ml: Number(k.ml) || 0 })) } : {}) })),
                     subtotal, shipping: effectiveShipping(subtotal), codFee, discount: disc, coupon: appliedCoupon ? String(appliedCoupon.code || '') : '', total: grandTotal,
@@ -4763,6 +4763,37 @@
         }
 
         // ===================== CUPONES Y TARJETAS DE REGALO =====================
+        // ===================== DE DÓNDE VIENE EL CLIENTE (para saber qué publicidad funciona) =====================
+        // Se guarda en este navegador por 30 días: utm_source / fbclid / ttclid / gclid o la página de donde llegó.
+        (function captureAdSource() {
+            try {
+                const q = new URLSearchParams(location.search);
+                const fb = q.get('fbclid'), tt = q.get('ttclid'), g = q.get('gclid'), ref = (q.get('ref') || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 30);
+                let src = String(q.get('utm_source') || q.get('src') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30);
+                if (!src) src = tt ? 'tiktok' : fb ? 'meta' : g ? 'google' : ref ? 'recomendado' : '';
+                if (!src && document.referrer) {
+                    let host = ''; try { host = new URL(document.referrer).hostname; } catch (e) {}
+                    if (host && host !== location.hostname) src = /instagram\./.test(host) ? 'instagram' : /facebook\.|fb\./.test(host) ? 'facebook' : /tiktok\./.test(host) ? 'tiktok' : /google\./.test(host) ? 'google' : '';
+                }
+                if (src) localStorage.setItem('fr_ad', JSON.stringify({ src, campaign: String(q.get('utm_campaign') || '').slice(0, 60), at: Date.now() }));
+                if (ref) localStorage.setItem('fr_ref', JSON.stringify({ code: ref, at: Date.now() }));
+            } catch (e) { }
+        })();
+        function storeAdSource() {
+            try { const a = JSON.parse(localStorage.getItem('fr_ad') || 'null'); if (a && a.src && Date.now() - a.at < 30 * 86400000) return { src: String(a.src), campaign: String(a.campaign || '') }; } catch (e) { }
+            return null;
+        }
+        // Enlace de recomendado (?ref=CÓDIGO): el código queda puesto solo en el carrito
+        function pendingRefCode() { try { const r = JSON.parse(localStorage.getItem('fr_ref') || 'null'); if (r && r.code && Date.now() - r.at < 30 * 86400000) return r.code; } catch (e) { } return ''; }
+        function autoApplyRefCode() {
+            const code = pendingRefCode(); if (!code || appliedCoupon) return;
+            if (!(window.getDoc && window.db)) return setTimeout(autoApplyRefCode, 1500);
+            const el = document.getElementById('cart-coupon-input'); if (!el) return;
+            el.value = code;
+            applyCouponFrom('cart-coupon-input').then(() => { if (!appliedCoupon) { try { localStorage.removeItem('fr_ref'); } catch (e) { } } });
+        }
+        setTimeout(autoApplyRefCode, 2500);
+
         let appliedCoupon = null;
         let couponMessage = '';
 
