@@ -5568,18 +5568,24 @@
                     const fromReinv = Math.min(reinvest, rest); reinvest -= fromReinv; rest -= fromReinv;
                     pending += rest; recoverTotal += rest;
                 } else if (ev.kind === 'expense') {
-                    // INSUMOS y GASTOS OPERATIVOS: salen de la ganancia, nunca del Fondo de Reposición
-                    const fromProfit = Math.min(Math.max(0, distributable), ev.amount);
+                    // INSUMOS y GASTOS OPERATIVOS: salen de la ganancia ANTES de repartir (reinversión y socios ponen
+                    // según el % vigente), nunca del Fondo de Reposición. Lo que no alcance se cubre con la próxima ganancia.
+                    const rPct = pctFor(ev.t);
+                    const fromProfit = Math.min(Math.max(0, distributable), ev.amount * (1 - rPct));
+                    const fromReinv = Math.min(Math.max(0, reinvest), ev.amount * rPct);
                     distributable -= fromProfit;
+                    reinvest -= fromReinv;
                     flow.partners -= fromProfit;
-                    flow.expenses += fromProfit;
+                    flow.reinvest -= fromReinv;
+                    flow.expenses += fromProfit + fromReinv;
+                    if (fromReinv > 0) { const bmr = bmOf(ev.t); bmr.reinvest -= fromReinv; bmr.expenses += fromReinv; }
                     if (fromProfit > 0) {
                         const tot = s1Acc + s2Acc;
                         const share1 = tot > 0 ? Math.max(0, s1Acc) / Math.max(0.0001, Math.max(0, s1Acc) + Math.max(0, s2Acc)) : s1For(ev.t);
                         s1Acc -= fromProfit * share1; s2Acc -= fromProfit * (1 - share1);
                         const bmx = bmOf(ev.t); bmx.expenses += fromProfit; bmx.s1 -= fromProfit * share1; bmx.s2 -= fromProfit * (1 - share1);
                     }
-                    profitDebt += ev.amount - fromProfit;
+                    profitDebt += ev.amount - fromProfit - fromReinv;
                 } else if (ev.kind === 'gift') {
                     const a1 = ev.by === 'socio1' ? ev.amount : ev.by === 'socio2' ? 0 : ev.amount / 2, a2 = ev.amount - a1;
                     s1Acc -= a1; s2Acc -= a2; giftCost.socio1 += a1; giftCost.socio2 += a2;
