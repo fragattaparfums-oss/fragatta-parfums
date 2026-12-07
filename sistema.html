@@ -193,6 +193,8 @@
                     </button>
                     <button onclick="closeNavDrawer(); switchTab('pos'); openQuickSell()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">⚡</span><span>Venta rápida (celular)</span></button>
                     <button onclick="closeNavDrawer(); openQuotesPanel()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">📋</span><span>Cotizaciones</span></button>
+                    <button onclick="closeNavDrawer(); openQuickReplies()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">💬</span><span>Respuestas rápidas</span></button>
+                    <button onclick="closeNavDrawer(); openGiftCardsPanel()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">🎁</span><span>Tarjetas de regalo</span></button>
                     <button onclick="switchTab('web-orders'); closeNavDrawer()" id="nav-web-orders" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all">
                         <i class="fa-solid fa-globe w-4 text-center "></i>
                         <span>Pedidos de la web</span>
@@ -1510,9 +1512,12 @@
                         <button id="notif-btn" onclick="enableOrderNotifications()" class="bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded-xl font-bold text-xs"><i class="fa-solid fa-bell-slash"></i> Activar avisos en este equipo</button>
                     </div>
                     <div class="bg-white rounded-3xl border border-emerald-200 shadow-sm p-5 space-y-3">
-                        <div>
-                            <h3 class="font-black text-slate-900 text-sm"><i class="fa-solid fa-bell text-emerald-600"></i> Clientes esperando un perfume agotado (<span id="waitlist-count">0</span>)</h3>
-                            <p class="text-[11px] text-slate-500">Se anotan en la tienda con el botón "Avísame cuando llegue". Cuando el perfume vuelve a tener stock aparece en verde: oprime "Avisar que llegó" y se abre WhatsApp con el mensaje y el enlace listos.</p>
+                        <div class="flex flex-wrap items-start gap-2">
+                            <div class="flex-1 min-w-[220px]">
+                            <h3 class="font-black text-slate-900 text-sm">📝 Lista de deseos · clientes esperando un perfume (<span id="waitlist-count">0</span>)</h3>
+                            <p class="text-[11px] text-slate-500">Llegan de la tienda: "Avísame cuando llegue" (perfumes agotados) y "¿No encuentras tu perfume?" (perfumes que no tienes). Los más pedidos salen arriba: así sabes qué traer en el próximo pedido. Cuando llega, oprime "Avisar que llegó" y se abre WhatsApp con el mensaje listo.</p>
+                            </div>
+                            <button id="waitlist-copy" onclick="copyWaitlistForSupplier()" class="hidden bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-xl font-bold text-xs">📋 Copiar lista para el proveedor</button>
                         </div>
                         <div id="waitlist-box" class="grid grid-cols-1 xl:grid-cols-2 gap-3"></div>
                     </div>
@@ -2326,7 +2331,7 @@
                         <i class="fa-solid fa-circle-check"></i> Vendido / Confirmar
                     </button>
                     <span id="print-send-btns" class="hidden flex gap-2">
-                        <button onclick="sendInvoiceWhatsApp()" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold" title="Enviar por WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
+                        <button onclick="sendInvoiceWhatsApp()" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold" title="Enviar por WhatsApp">💬</button>
                         <button onclick="sendInvoiceEmail()" class="px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-bold" title="Enviar por Gmail"><i class="fa-solid fa-envelope"></i></button>
                     </span>
                     <button onclick="triggerPrint()" class="px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5">
@@ -6119,7 +6124,7 @@
         // Envío gratis llevando 2 o más productos (mismo número que la tienda web: Ajustes de la tienda)
         let freeShipMinItems = 2, freeShipCapPos = 25000;
         // Envío gratis: solo cuentan los frascos completos (los decants no)
-        function posUnits() { return cart.filter(i => !i.decant).reduce((a, i) => a + (parseInt(i.qty) || 0), 0); }
+        function posUnits() { return cart.filter(i => !i.decant && !i.giftCard).reduce((a, i) => a + (parseInt(i.qty) || 0), 0); }
         function applyPosFreeShipping() {
             const el = document.getElementById('pos-shipping-cost'); const note = document.getElementById('pos-ship-note');
             if (!el) return;
@@ -8687,40 +8692,75 @@
         let waitlist = [];
         function storeUrl() { try { return new URL('index.html', location.href).href; } catch (err) { return ''; } }
         function waitPosProduct(w) {
-            return products.find(p => String(p.webId || '') === String(w.productId)) || products.find(p => String(p.id) === String(w.productId))
-                || products.find(p => !isWholesaleCategory(p.category) && !isComboProduct(p) && normProdName(p.name) === normProdName(w.title)) || null;
+            return (w.productId ? products.find(p => String(p.webId || '') === String(w.productId)) || products.find(p => String(p.id) === String(w.productId)) : null)
+                ||products.find(p => !isWholesaleCategory(p.category) && !isComboProduct(p) && normProdName(p.name) === normProdName(w.title)) || null;
         }
         function waitlistGroups() {
             const groups = {};
             waitlist.filter(w => w.status === 'ESPERANDO').forEach(w => {
                 const p = waitPosProduct(w);
-                const k = p ? 'p:' + p.id : 'w:' + w.productId;
-                if (!groups[k]) groups[k] = { p, title: p ? p.name : w.title, productId: w.productId, people: [] };
+                const req = w.kind === 'PEDIDO' || !w.productId;
+                const k = p ? 'p:' + p.id : req ? 'r:' + normProdName(w.title) : 'w:' + w.productId;
+                if (!groups[k]) groups[k] = { key: k, p, title: p ? p.name : w.title, productId: w.productId, people: [] };
                 groups[k].people.push(w);
             });
-            return Object.values(groups).map(g => ({ ...g, stock: g.p ? (parseInt(stockOwner(g.p).stock) || 0) : 0 })).sort((a, b) => (b.stock > 0) - (a.stock > 0) || b.people.length - a.people.length);
+            return Object.values(groups).map(g => ({
+                ...g,
+                stock: g.p ? (parseInt(stockOwner(g.p).stock) || 0) : 0,
+                request: g.people.some(w => w.kind === 'PEDIDO' || !w.productId),
+                ordered: g.people.some(w => w.ordered),
+                frasco: g.people.filter(w => !w.want || w.want === 'Frasco' || w.want === 'Los dos').length,
+                decant: g.people.filter(w => w.want === 'Decant' || w.want === 'Los dos').length
+            })).sort((a, b) => (b.stock > 0) - (a.stock > 0) || b.people.length - a.people.length);
         }
         function renderWaitlist() {
             const groups = waitlistGroups();
+            window.__wlGroups = groups;
             const ready = groups.filter(g => g.stock > 0).reduce((a, g) => a + g.people.length, 0);
             const badge = document.getElementById('waitlist-badge');
             if (badge) { badge.innerText = ready; badge.classList.toggle('hidden', !ready); }
             const cnt = document.getElementById('waitlist-count'); if (cnt) cnt.innerText = groups.reduce((a, g) => a + g.people.length, 0);
+            const copyBtn = document.getElementById('waitlist-copy'); if (copyBtn) copyBtn.classList.toggle('hidden', !groups.some(g => g.stock <= 0));
             const box = document.getElementById('waitlist-box'); if (!box) return;
-            if (!groups.length) { box.innerHTML = '<p class="text-xs text-slate-400 font-bold p-2">Nadie está esperando un perfume agotado.</p>'; return; }
-            box.innerHTML = groups.map(g => `<div class="border ${g.stock > 0 ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200'} rounded-2xl p-3 space-y-2">
-                <div class="flex items-center gap-2">${productThumb(g.p || { name: g.title }, 'w-9 h-9')}<div class="flex-1"><p class="font-black text-slate-800 text-xs">${g.title}</p><p class="text-[10px] ${g.stock > 0 ? 'text-emerald-700 font-black' : 'text-slate-400'}">${g.stock > 0 ? `¡Ya hay ${g.stock} en stock! Avísales` : 'Todavía agotado'} · ${g.people.length} persona(s) esperando</p></div></div>
+            if (!groups.length) { box.innerHTML = '<p class="text-xs text-slate-400 font-bold p-2">Nadie está esperando un perfume por ahora.</p>'; return; }
+            const max = Math.max(...groups.map(g => g.people.length));
+            box.innerHTML = groups.map((g, gi) => {
+                const st = g.stock > 0 ? `<span class="text-[10px] font-black bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">✓ Ya hay ${g.stock} · avísales</span>`
+                    : g.ordered ? '<span class="text-[10px] font-black bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">📦 Pedido al proveedor</span>'
+                    : g.request && !g.p ? '<span class="text-[10px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">📝 No lo tenemos · por pedir</span>'
+                    : '<span class="text-[10px] font-black bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Agotado · por pedir</span>';
+                const want = [g.frasco ? `${g.frasco} frasco` : '', g.decant ? `${g.decant} decant` : ''].filter(Boolean).join(' · ');
+                const canNotify = g.stock > 0 || (g.ordered && !g.p);
+                return `<div class="border ${g.stock > 0 ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200'} rounded-2xl p-3 space-y-2">
+                <div class="flex items-center gap-2">${productThumb(g.p || { name: g.title }, 'w-9 h-9')}<div class="flex-1 min-w-0"><p class="font-black text-slate-800 text-xs">${escH(g.title)}</p>
+                    <p class="text-[10px] text-slate-500"><b class="text-slate-800">${g.people.length}</b> persona(s)${want ? ' · ' + want : ''}</p>
+                    <div class="h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden"><div class="h-full bg-amber-500 rounded-full" style="width:${Math.round(g.people.length / max * 100)}%"></div></div></div>
+                    <div class="flex flex-col items-end gap-1">${st}${g.stock > 0 ? '' : `<button onclick="toggleWaitlistOrdered(${gi})" class="text-[10px] font-bold text-slate-500 hover:text-slate-800 underline">${g.ordered ? 'Quitar "pedido"' : '📦 Ya lo pedí al proveedor'}</button>`}</div></div>
                 ${g.people.map(w => `<div class="flex flex-wrap items-center gap-2 text-[11px] bg-white border border-slate-100 rounded-xl px-2.5 py-1.5">
-                    <span class="flex-1 font-bold text-slate-700">${w.name || 'Cliente'} · ${w.phone || ''} <span class="font-normal text-slate-400">· desde ${new Date(w.createdAt).toLocaleDateString('es-CO')}</span></span>
-                    ${g.stock > 0 ? `<button onclick="notifyWaitlist('${w.id}')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold"><i class="fa-brands fa-whatsapp"></i> Avisar que llegó</button>` : ''}
+                    <span class="flex-1 font-bold text-slate-700">${escH(w.name || 'Cliente')} · ${escH(w.phone || '')} <span class="font-normal text-slate-400">· ${w.want ? escH(w.want) + ' · ' : ''}desde ${new Date(w.createdAt).toLocaleDateString('es-CO')}</span></span>
+                    ${canNotify ? `<button onclick="notifyWaitlist('${w.id}')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold"><i class="fa-brands fa-whatsapp"></i> Avisar que llegó</button>` : ''}
                     <button onclick="removeWaitlist('${w.id}')" class="text-slate-400 hover:text-rose-600" title="Quitar"><i class="fa-solid fa-xmark"></i></button>
                 </div>`).join('')}
-            </div>`).join('');
+            </div>`; }).join('');
+        }
+        function toggleWaitlistOrdered(gi) {
+            const g = (window.__wlGroups || [])[gi]; if (!g) return;
+            const val = !g.ordered;
+            g.people.forEach(w => markWaitlist(w.id, { ordered: val, orderedAt: val ? new Date().toISOString() : null }));
+            showToast(val ? `📦 "${g.title}" marcado como pedido al proveedor` : 'Marca quitada');
+        }
+        async function copyWaitlistForSupplier() {
+            const groups = waitlistGroups().filter(g => g.stock <= 0);
+            if (!groups.length) return showToast('No hay perfumes por pedir');
+            const lines = groups.map(g => `• ${g.title} — ${g.people.length} cliente(s)${g.frasco ? ` · ${g.frasco} frasco` : ''}${g.decant ? ` · ${g.decant} decant` : ''}${g.ordered ? ' (ya pedido)' : ''}`);
+            const text = `📝 Perfumes que piden los clientes (${new Date().toLocaleDateString('es-CO')}):\n\n${lines.join('\n')}`;
+            try { await navigator.clipboard.writeText(text); showToast('📋 Lista copiada. Pégala en el chat del proveedor'); } catch (err) { prompt('Copia la lista:', text); }
         }
         function notifyWaitlist(id) {
             const w = waitlist.find(x => x.id === id); if (!w) return;
             const p = waitPosProduct(w);
-            const link = storeUrl() ? `${storeUrl()}#producto=${encodeURIComponent(w.productId)}` : '';
+            const pid = w.productId || (p && p.webId) || '';
+            const link = storeUrl() ? (pid ? `${storeUrl()}#producto=${encodeURIComponent(pid)}` : storeUrl()) : '';
             const text = `Hola ${w.name || ''} 😊 Te escribimos de Fragatta Parfums: ¡ya llegó *${p ? p.name : w.title}*, el perfume que estabas esperando!${link ? `\n\nMíralo aquí: ${link}` : ''}\n\n¿Te lo apartamos?`;
             openWhatsApp(w.phone, text + bizSignature());
             markWaitlist(id, { status: 'AVISADO', notifiedAt: new Date().toISOString() });
@@ -12509,6 +12549,9 @@
             ['🛒 Pedidos a proveedores', 'pedido proveedor comprar compras', "switchTab('pedidos')", true],
             ['🤝 Mis proveedores', 'proveedores historial proveedor', 'openSuppliersPanel()', true],
             ['📅 Fechas fuertes', 'fechas temporada navidad madre amor amistad calendario', 'openSeasonPanel()'],
+            ['💬 Respuestas rápidas', 'respuestas rapidas mensajes whatsapp precio envios pagos plantillas contestar', 'openQuickReplies()'],
+            ['🎁 Tarjetas de regalo', 'tarjeta regalo bono giftcard saldo codigo', 'openGiftCardsPanel()'],
+            ['📝 Lista de deseos', 'lista deseos pedidos clientes esperando agotado no encuentran avisame', "switchTab('web-orders')"],
             ['📄 Lista de precios', 'lista precios revendedores mayoristas pdf', 'openPriceListPanel()'],
             ['🏷️ Etiquetas', 'etiquetas codigo barras imprimir', 'openLabelsPanel()', true],
             ['🎁 Tester / muestra', 'tester muestra regalo decant perdida', 'openSampleModal()', true],
@@ -14521,13 +14564,14 @@
             const el = document.getElementById('pos-ref-code'), st = document.getElementById('pos-ref-status'); if (!el) return;
             const code = String(el.value || '').trim().toUpperCase().replace(/\s+/g, '');
             el.value = code;
+            if (window.__gcPending && window.__gcPending.code !== code) gcClearPending();
             if (!code) { if (st) st.textContent = ''; return; }
             if (!(isFirebaseConnected && db)) { if (st) st.textContent = 'Sin conexión: el código se guarda en la venta, pon el descuento a mano.'; return; }
             try {
                 const snap = await db.collection('coupons').doc(code).get();
                 const c = snap.exists ? snap.data() : null;
                 if (!c || c.active === false || (c.expiresAt && Date.now() > c.expiresAt)) { if (st) { st.textContent = '⚠️ Ese código no existe, no está activo o venció.'; st.className = 'text-[10px] font-bold text-rose-600'; } return; }
-                if (c.type === 'giftcard') { if (st) { st.textContent = `🎁 Tarjeta de regalo con saldo ${moneySigned(c.balance || 0)}: pon el descuento a mano.`; st.className = 'text-[10px] font-bold text-amber-700'; } return; }
+                if (c.type === 'giftcard') { gcApplyInPos(code, c, st); return; }
                 const sub = cart.reduce((a, i) => a + (parseFloat(i.price) || 0) * (parseInt(i.qty) || 1), 0);
                 const disc = Math.round(sub * (parseFloat(c.percent) || 0) / 100);
                 const dEl = document.getElementById('pos-discount-amount'); if (dEl && disc > 0) { dEl.value = disc; try { renderCart(); } catch (err) {} }
@@ -15408,6 +15452,411 @@
                 };
                 w._rinv = true; Object.keys(sve).forEach(k => { w[k] = sve[k]; }); window.saveExpense = w;
             }
+        })();
+
+        // =====================================================================
+        // ===================== RESPUESTAS RÁPIDAS (ANTES DE VENDER) ==========
+        // =====================================================================
+        // Mensajes para contestar preguntas por WhatsApp: escoges cliente y perfume y el texto sale con el precio.
+        const QR_CATS = [['todas', 'Todas'], ['precio', '💲 Precios'], ['envio', '🚚 Envíos'], ['pago', '💳 Pagos'], ['decant', '🧪 Decants'], ['donde', '📍 Dónde'], ['cambio', '🔄 Cambios']];
+        const QR_DEFAULTS = [
+            ['saludo', 'precio', '👋 Saludo y precio', '¡Hola {nombre}! ✨ Gracias por escribirnos. El *{perfume}*{marca} ({tamano}) está en *{precio}*{decants}. ¿Te gustaría que te lo separe? 💛'],
+            ['disponible', 'precio', '✅ Sí lo tenemos', 'Sí {nombre}, tenemos el *{perfume}* disponible ✨ Está en *{precio}*. Mira las fotos y las notas aquí: {link}\n¿Te lo separo?'],
+            ['agotado', 'precio', '😔 Agotado', 'Hola {nombre}, en este momento el *{perfume}* está agotado 😔 Si quieres te anoto y te escribo apenas llegue. Mientras tanto te puedo recomendar uno parecido ✨'],
+            ['envios', 'envio', '🚚 Envíos', 'Hacemos envíos a toda Colombia 🇨🇴\n• Medellín y área metropolitana: de 1 a 2 días hábiles.\n• Resto del país: de 2 a 5 días hábiles con transportadora.\nLlevando 2 o más frascos el envío es *gratis* 🎁 Te mandamos la guía para que lo rastrees.'],
+            ['datos', 'envio', '📦 Datos para el envío', 'Para enviarte tu pedido necesito estos datos 📦\n• Nombre completo\n• Cédula\n• Celular\n• Ciudad\n• Dirección y barrio'],
+            ['pagos', 'pago', '💳 Medios de pago', 'Puedes pagar por transferencia, Nequi, link de pago seguro con tarjeta o contra entrega 💵 ¿Cuál prefieres?'],
+            ['contraentrega', 'pago', '💵 Contra entrega', '¡Claro {nombre}! Tenemos pago contra entrega: pagas cuando recibes tu pedido 🙌'],
+            ['decants', 'decant', '🧪 ¿Qué es un decant?', 'Un decant es el mismo perfume pasado a un frasquito pequeño con atomizador 🧪 Es ideal para probar la fragancia antes de comprar el frasco completo o para llevarlo en el bolso.{decants_perfume}'],
+            ['donde', 'donde', '📍 Dónde estamos', 'Estamos en Medellín 📍 Hacemos entregas en la ciudad y envíos a toda Colombia. Puedes ver todo el catálogo aquí: {tienda}'],
+            ['catalogo', 'donde', '📖 Catálogo', 'Te comparto nuestra tienda con todos los perfumes, fotos y precios ✨ {tienda}'],
+            ['cambios', 'cambio', '🔄 Cambios', 'Todos nuestros perfumes se entregan sellados. Si tu pedido llega averiado o no corresponde a lo que pediste, lo cambiamos dentro de los 5 días siguientes a la entrega (sellado y en su empaque original) 🙌']
+        ];
+        let qrSaved = null, qrUses = {}, qrCat = 'todas', qrProd = null;
+        function qrLoadLocal() {
+            if (qrSaved) return;
+            try { qrSaved = JSON.parse(localStorage.getItem('fragatta_quick_replies') || '{}') || {}; } catch (e) { qrSaved = {}; }
+            try { qrUses = JSON.parse(localStorage.getItem('fragatta_quick_uses') || '{}') || {}; } catch (e) { qrUses = {}; }
+        }
+        function qrTemplates() {
+            qrLoadLocal();
+            return QR_DEFAULTS.map(([k, cat, title, body]) => ({ key: k, cat, title, body: (qrSaved[k] != null ? qrSaved[k] : body) }));
+        }
+        function qrPersist() {
+            try { localStorage.setItem('fragatta_quick_replies', JSON.stringify(qrSaved || {})); localStorage.setItem('fragatta_quick_uses', JSON.stringify(qrUses || {})); } catch (e) {}
+            try { if (isFirebaseConnected && db) db.collection('admin_config').doc('quick_replies').set({ t: qrSaved || {}, uses: qrUses || {} }, { merge: true }).catch(() => {}); } catch (e) {}
+        }
+        function qrFetchRemote() {
+            if (!(isFirebaseConnected && db) || qrFetchRemote.done) return;
+            qrFetchRemote.done = true;
+            try {
+                db.collection('admin_config').doc('quick_replies').get().then(d => {
+                    if (!d.exists) return; const x = d.data() || {};
+                    if (x.t && typeof x.t === 'object') qrSaved = { ...x.t };
+                    if (x.uses && typeof x.uses === 'object') Object.keys(x.uses).forEach(k => { qrUses[k] = Math.max(Number(qrUses[k]) || 0, Number(x.uses[k]) || 0); });
+                    try { localStorage.setItem('fragatta_quick_replies', JSON.stringify(qrSaved)); } catch (e) {}
+                    renderQuickReplies();
+                }).catch(() => {});
+            } catch (e) {}
+        }
+        // Perfumes para escoger: los de la tienda web (tienen marca, tamaño y decants) y los del inventario que no estén en la web
+        function qrProducts() {
+            const out = []; const seen = new Set();
+            (webProducts || []).filter(w => w && w.isActive !== false && (w.name || w.title)).forEach(w => {
+                const pos = products.find(p => String(p.webId || '') === String(w.id));
+                const vars = Array.isArray(w.variants) ? w.variants.filter(v => v && v.label && Number(v.price) > 0) : [];
+                out.push({
+                    key: 'w:' + w.id, name: String(w.name || w.title), brand: String(w.brand || ''), size: String(w.size || ''), price: Number(w.price) || 0, webId: w.id,
+                    decants: vars.filter(v => v.decant === true || (/ml/i.test(v.label) && (Number(v.ml) || parseFloat(v.label)) <= 30)).map(v => ({ label: v.label, price: Number(v.price) })),
+                    stock: pos ? (parseInt(stockOwner(pos).stock) || 0) : null
+                });
+                if (pos) seen.add(String(pos.id));
+                seen.add('n:' + normProdName(w.name || w.title));
+            });
+            products.filter(p => !seen.has(String(p.id)) && !seen.has('n:' + normProdName(p.name)) && !isWholesaleCategory(p.category) && !isComboProduct(p)).forEach(p => {
+                out.push({ key: 'p:' + p.id, name: String(p.name || ''), brand: String(p.brand || ''), size: String(p.size || ''), price: Number(p.price) || 0, webId: p.webId || '', decants: [], stock: parseInt(stockOwner(p).stock) || 0 });
+            });
+            return out.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+        }
+        function qrCtx() {
+            const nombre = (document.getElementById('qr-name')?.value || '').trim().split(/\s+/)[0] || '';
+            const p = qrProd;
+            const tienda = storeUrl();
+            const dec = p && p.decants && p.decants.length ? p.decants.map(d => `${d.label} en ${moneySigned(d.price)}`) : [];
+            return {
+                nombre: nombre, perfume: p ? p.name : '(perfume)', marca: p && p.brand ? ' de ' + p.brand : '',
+                tamano: p && p.size ? p.size : (p ? 'frasco' : '(tamaño)'), precio: p && p.price ? moneySigned(p.price) : '(precio)',
+                decants: dec.length ? ` y el decant de ${dec.join(', el de ')}` : '',
+                decants_perfume: dec.length ? `\nDel *${p.name}* tenemos: ${dec.join(' · ')}.` : '',
+                link: p && p.webId && tienda ? `${tienda}#producto=${encodeURIComponent(p.webId)}` : tienda,
+                tienda: tienda
+            };
+        }
+        function qrFill(body) {
+            const c = qrCtx();
+            return String(body).replace(/\{(\w+)\}/g, (m, k) => c[k] !== undefined ? c[k] : m)
+                .replace(/^¡Hola !/, '¡Hola!').replace(/^Hola ,/, 'Hola,').replace(/^Sí ,/, 'Sí,').replace(/¡Claro !/, '¡Claro!');
+        }
+        function openQuickReplies() {
+            qrLoadLocal(); qrFetchRemote();
+            let m = document.getElementById('qr-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'qr-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            const list = qrProducts();
+            window.__qrList = list;
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[94vh]">
+                <div class="p-5 pb-3 border-b border-slate-100 space-y-3">
+                    <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">💬 Respuestas rápidas</h3><p class="text-[11px] text-slate-500">Escoge el cliente y el perfume: el mensaje sale con el precio, listo para copiar o enviar por WhatsApp.</p></div>
+                    <button onclick="document.getElementById('qr-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-xl px-2">✕</button></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <input id="qr-name" placeholder="👤 Nombre del cliente" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold" oninput="renderQuickReplies()">
+                        <input id="qr-prod" list="qr-prod-list" placeholder="🧴 Perfume" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold" oninput="qrPickProduct(this.value)">
+                        <datalist id="qr-prod-list">${list.map(p => `<option value="${escH(p.name)}">${escH(p.brand)}${p.price ? ' · ' + moneySigned(p.price) : ''}</option>`).join('')}</datalist>
+                        <input id="qr-phone" inputmode="tel" placeholder="📱 WhatsApp (opcional)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold">
+                    </div>
+                    <p id="qr-prod-info" class="text-[11px] text-slate-500 min-h-[1rem]"></p>
+                    <div id="qr-cats" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div id="qr-list" class="p-5 pt-3 overflow-y-auto space-y-3"></div>
+            </div>`;
+            qrProd = null;
+            m.classList.remove('hidden');
+            renderQuickReplies();
+        }
+        function qrPickProduct(v) {
+            const t = normProdName(v || '');
+            const list = window.__qrList || [];
+            qrProd = t ? (list.find(p => normProdName(p.name) === t) || null) : null;
+            const info = document.getElementById('qr-prod-info');
+            if (info) info.innerHTML = qrProd ? `<b class="text-slate-800">${escH(qrProd.name)}</b>${qrProd.brand ? ' · ' + escH(qrProd.brand) : ''} · ${qrProd.price ? moneySigned(qrProd.price) : 'sin precio'}${qrProd.decants.length ? ' · decants: ' + qrProd.decants.map(d => escH(d.label)).join(', ') : ''}${qrProd.stock === null ? '' : qrProd.stock > 0 ? ` · <span class="text-emerald-700 font-bold">${qrProd.stock} en stock</span>` : ' · <span class="text-rose-600 font-bold">agotado</span>'}` : (t ? 'Escoge un perfume de la lista' : '');
+            renderQuickReplies();
+        }
+        function qrSetCat(c) { qrCat = c; renderQuickReplies(); }
+        function renderQuickReplies() {
+            const box = document.getElementById('qr-list'); if (!box) return;
+            const cats = document.getElementById('qr-cats');
+            if (cats) cats.innerHTML = QR_CATS.map(([k, l]) => `<button onclick="qrSetCat('${k}')" class="px-3 py-1.5 rounded-full border text-[11px] font-bold ${qrCat === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">${l}</button>`).join('');
+            let tpls = qrTemplates().filter(t => qrCat === 'todas' || t.cat === qrCat);
+            // Si el perfume está agotado sale primero el mensaje de agotado; si hay stock, el de "sí lo tenemos"
+            if (qrProd && qrProd.stock !== null) { const first = qrProd.stock > 0 ? 'disponible' : 'agotado'; tpls = tpls.sort((a, b) => (b.key === first) - (a.key === first)); }
+            box.innerHTML = tpls.map(t => {
+                const txt = qrFill(t.body);
+                return `<div class="border border-slate-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2"><p class="font-black text-slate-800 text-xs">${escH(t.title)}</p><span class="text-[10px] text-slate-400 font-bold">${qrUses[t.key] ? 'usado ' + qrUses[t.key] + (qrUses[t.key] === 1 ? ' vez' : ' veces') : ''}${isAdmin ? `${qrUses[t.key] ? ' · ' : ''}<button onclick="qrEdit('${t.key}')" class="underline hover:text-slate-700">✏️ Cambiar</button>` : ''}</span></div>
+                    <div class="qr-bubble text-[12.5px] leading-relaxed whitespace-pre-wrap rounded-2xl px-3 py-2.5" style="background:#e7f8ee;color:#0b3d2e">${escH(txt)}</div>
+                    <div class="grid grid-cols-2 gap-2"><button onclick="qrCopy('${t.key}')" class="bg-amber-400 hover:bg-amber-500 text-slate-900 py-2 rounded-xl font-black text-xs">📋 Copiar</button>
+                    <button onclick="qrSend('${t.key}')" class="bg-emerald-500 hover:bg-emerald-600 text-white py-2 rounded-xl font-black text-xs"><i class="fa-brands fa-whatsapp"></i> Abrir WhatsApp</button></div>
+                </div>`;
+            }).join('') || '<p class="text-xs text-slate-400 font-bold">No hay mensajes en esta categoría.</p>';
+        }
+        function qrText(key) { const t = qrTemplates().find(x => x.key === key); return t ? qrFill(t.body) : ''; }
+        function qrCount(key) { qrUses[key] = (Number(qrUses[key]) || 0) + 1; qrPersist(); }
+        async function qrCopy(key) {
+            const text = qrText(key); if (!text) return;
+            try { await navigator.clipboard.writeText(text); showToast('📋 Copiado. Pégalo en el chat'); } catch (e) { prompt('Copia el mensaje:', text); }
+            qrCount(key); renderQuickReplies();
+        }
+        function qrSend(key) {
+            const text = qrText(key); if (!text) return;
+            const ph = (document.getElementById('qr-phone')?.value || '').replace(/[^\d+]/g, '');
+            openWhatsApp(ph, text);
+            qrCount(key); renderQuickReplies();
+        }
+        function qrEdit(key) {
+            if (!isAdmin) return;
+            const t = qrTemplates().find(x => x.key === key); if (!t) return;
+            const nb = prompt(`Mensaje "${t.title}".\nPuedes usar: {nombre} {perfume} {marca} {tamano} {precio} {decants} {decants_perfume} {link} {tienda}\n(Deja vacío para volver al original)`, t.body);
+            if (nb === null) return;
+            if (nb.trim()) qrSaved[key] = nb; else delete qrSaved[key];
+            qrPersist(); renderQuickReplies(); showToast('Mensaje guardado');
+        }
+
+        // =====================================================================
+        // ===================== TARJETAS DE REGALO EN EL SISTEMA ==============
+        // =====================================================================
+        // Las tarjetas viven en la colección "coupons" (type: 'giftcard'), las mismas de la tienda.
+        // Plata: la tarjeta se cobra UNA vez cuando se vende (línea "Tarjeta de regalo" sin costo).
+        // Cuando la usan, se descuenta del total de la venta (no es una venta nueva ni se cobra dos veces).
+        let giftCards = [], gcLoaded = false, gcErr = '';
+        const GC_MONTHS = 6;
+        function gcState(c) {
+            const now = Date.now(), bal = Number(c.balance) || 0, amt = Number(c.amount) || 0;
+            if (c.active === false) return ['Desactivada', 'bg-slate-100 text-slate-500'];
+            if (bal <= 0.5) return ['✓ Usada', 'bg-emerald-100 text-emerald-700'];
+            if (c.expiresAt && now > c.expiresAt) return ['Vencida', 'bg-slate-100 text-slate-500'];
+            if (c.expiresAt && c.expiresAt - now < 30 * 86400000) return [`Vence en ${Math.max(1, Math.ceil((c.expiresAt - now) / 86400000))} días`, 'bg-amber-100 text-amber-800'];
+            if (bal < amt - 0.5) return ['Usada en parte', 'bg-rose-100 text-rose-700'];
+            return ['Sin usar', 'bg-amber-100 text-amber-800'];
+        }
+        function gcDate(ms) { return ms ? new Date(ms).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'; }
+        function gcSaleFor(code) { return sales.find(s => s.status !== 'ANULADA' && (s.items || []).some(i => i.giftCard === code)); }
+        function gcUses(code) { return sales.filter(s => s.status !== 'ANULADA' && s.giftCardUsed && s.giftCardUsed.code === code); }
+        async function gcLoad() {
+            gcErr = '';
+            if (!(isFirebaseConnected && db)) { gcErr = 'Sin conexión a Firebase.'; return; }
+            try {
+                const snap = await db.collection('coupons').get();
+                giftCards = []; snap.forEach(d => { const x = d.data() || {}; if (x.type === 'giftcard') giftCards.push({ code: String(d.id), ...x }); });
+                giftCards.sort((a, b) => (b.createdAt || b.startsAt || 0) - (a.createdAt || a.startsAt || 0));
+                gcLoaded = true;
+            } catch (e) { gcErr = 'Solo el administrador o la caja pueden ver las tarjetas.'; }
+        }
+        async function openGiftCardsPanel() {
+            let m = document.getElementById('gc-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'gc-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            m.innerHTML = '<div class="bg-white rounded-3xl p-6 text-sm font-bold text-slate-500">Cargando tarjetas…</div>';
+            m.classList.remove('hidden');
+            await gcLoad();
+            renderGiftCardsPanel();
+        }
+        function renderGiftCardsPanel() {
+            const m = document.getElementById('gc-modal'); if (!m) return;
+            const live = giftCards.filter(c => c.active !== false && !(c.expiresAt && Date.now() > c.expiresAt));
+            const sold = giftCards.reduce((a, c) => a + (Number(c.amount) || 0), 0);
+            const used = giftCards.reduce((a, c) => a + Math.max(0, (Number(c.amount) || 0) - (Number(c.balance) || 0)), 0);
+            const pend = live.reduce((a, c) => a + Math.max(0, Number(c.balance) || 0), 0);
+            const kp = (l, v, cls) => `<div class="bg-white border border-slate-200 rounded-2xl p-3"><p class="text-[10px] font-black uppercase tracking-wider text-slate-500">${l}</p><p class="text-lg font-black ${cls || 'text-slate-900'}">${v}</p></div>`;
+            const rows = giftCards.map((c, i) => {
+                const [st, stc] = gcState(c);
+                const sale = gcSaleFor(c.code), uses = gcUses(c.code);
+                return `<tr class="border-t border-slate-100 align-top">
+                    <td class="py-2.5 pr-2"><p class="font-black text-slate-900">${escH(c.code)}</p><p class="text-[10px] text-slate-400">vence ${gcDate(c.expiresAt)}</p></td>
+                    <td class="py-2.5 pr-2 text-slate-700">${escH(c.recipient || '—')}${c.buyerName ? `<span class="text-slate-400"> · de ${escH(c.buyerName)}</span>` : ''}</td>
+                    <td class="py-2.5 pr-2 whitespace-nowrap">${moneySigned(c.amount || 0)}</td>
+                    <td class="py-2.5 pr-2 whitespace-nowrap font-black">${moneySigned(c.balance || 0)}${uses.length ? `<p class="text-[10px] font-bold text-slate-400">${uses.map(s => escH(s.id)).join(', ')}</p>` : ''}</td>
+                    <td class="py-2.5 pr-2"><span class="text-[10px] font-black px-2 py-0.5 rounded-full whitespace-nowrap ${stc}">${st}</span>
+                        <p class="text-[10px] mt-1 ${sale ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}">${sale ? '💵 Cobrada en ' + escH(sale.id) : '⚠️ Pago sin registrar'}</p></td>
+                    <td class="py-2.5 text-right whitespace-nowrap space-x-1">
+                        <button onclick="gcSendWA(${i})" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2 py-1 rounded-lg font-bold text-[11px]" title="Enviar por WhatsApp">💬</button>
+                        <button onclick="gcDownloadImage(${i})" class="bg-slate-900 hover:bg-black text-white px-2 py-1 rounded-lg font-bold text-[11px]" title="Descargar la imagen de la tarjeta">🖼️</button>
+                        ${sale ? '' : `<button onclick="gcRegisterSale(${i})" class="bg-amber-400 hover:bg-amber-500 text-slate-900 px-2 py-1 rounded-lg font-bold text-[11px]" title="Registrar en la caja la plata que pagaron por la tarjeta">💵 Cobrar</button>`}
+                        ${isAdmin && c.active !== false && (Number(c.balance) || 0) > 0 ? `<button onclick="gcDeactivate(${i})" class="text-slate-400 hover:text-rose-600 px-1" title="Desactivar">⛔</button>` : ''}
+                    </td></tr>`;
+            }).join('');
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[94vh] overflow-hidden">
+                <div class="bg-slate-900 text-white p-5 flex flex-wrap items-center justify-between gap-3">
+                    <div><h3 class="text-lg font-black">🎁 Tarjetas de regalo</h3><p class="text-[11px] text-slate-400">Crear, cobrar y ver el saldo. Son las mismas tarjetas que se usan en la tienda web.</p></div>
+                    <div class="flex gap-2"><button onclick="gcNewForm()" class="bg-amber-400 hover:bg-amber-500 text-slate-900 px-3 py-2 rounded-xl font-black text-xs">➕ Nueva tarjeta</button>
+                    <button onclick="document.getElementById('gc-modal').classList.add('hidden')" class="text-slate-400 hover:text-white text-xl px-2">✕</button></div>
+                </div>
+                <div class="overflow-y-auto">
+                    ${gcErr ? `<p class="m-5 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl p-3 text-xs font-bold">${escH(gcErr)}</p>` : ''}
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-4 bg-slate-50 border-b border-slate-100">${kp('Vendidas', giftCards.length)}${kp('Valor vendido', moneySigned(sold))}${kp('Ya usado', moneySigned(used))}${kp('Saldo pendiente', moneySigned(pend), 'text-amber-600')}</div>
+                    <div id="gc-new" class="hidden"></div>
+                    <div class="mx-4 mt-4 bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-xs text-slate-700">💳 <b>Para cobrar con una tarjeta:</b> en Facturar, escribe el código en <b>🤝 Código</b>. El sistema revisa el saldo y lo descuenta solo del total.</div>
+                    <div class="p-4 overflow-x-auto">${giftCards.length ? `<table class="w-full text-xs"><thead><tr class="text-left text-[10px] uppercase tracking-wider text-slate-500"><th class="pb-2">Código</th><th class="pb-2">Para</th><th class="pb-2">Valor</th><th class="pb-2">Saldo</th><th class="pb-2">Estado</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : (gcErr ? '' : '<p class="text-xs text-slate-400 font-bold p-2">Todavía no hay tarjetas de regalo.</p>')}</div>
+                    <p class="px-4 pb-4 text-[11px] text-slate-500">La plata de la tarjeta entra a la caja una sola vez, cuando se vende (💵 Cobrar). Cuando la usan, se descuenta del total: no se cobra dos veces y las ganancias no salen dobles.</p>
+                </div>
+            </div>`;
+        }
+        function gcNewForm() {
+            const box = document.getElementById('gc-new'); if (!box) return;
+            if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
+            const exp = new Date(); exp.setMonth(exp.getMonth() + GC_MONTHS);
+            const inp = 'w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold';
+            box.innerHTML = `<form onsubmit="gcCreate(event)" class="m-4 border-2 border-slate-900 rounded-2xl p-4 space-y-3 text-xs">
+                <p class="font-black text-slate-900 text-sm">➕ Nueva tarjeta de regalo</p>
+                <div><p class="font-bold text-slate-500 mb-1">Valor</p><div class="flex flex-wrap gap-1.5">${[50000, 100000, 150000].map(v => `<button type="button" onclick="document.getElementById('gc-f-amount').value=${v}" class="px-3 py-1.5 rounded-full border border-slate-200 font-bold bg-white hover:bg-amber-50">${moneySigned(v)}</button>`).join('')}
+                    <input id="gc-f-amount" type="number" min="1000" step="1000" required placeholder="Otro valor" class="w-32 bg-white border border-slate-200 rounded-full px-3 py-1.5 font-bold"></div></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input id="gc-f-to" placeholder="Para (quien la recibe)" class="${inp}">
+                    <input id="gc-f-from" placeholder="De (quien la compra)" class="${inp}">
+                    <input id="gc-f-phone" inputmode="tel" placeholder="WhatsApp de quien la compra" class="${inp}">
+                    <label class="flex items-center gap-2"><span class="font-bold text-slate-500 whitespace-nowrap">Vence</span><input id="gc-f-exp" type="date" value="${dayKey(exp)}" class="${inp}"></label>
+                    <input id="gc-f-msg" placeholder="Mensaje (opcional)" maxlength="90" class="${inp} sm:col-span-2">
+                </div>
+                <label class="flex items-center gap-2 font-bold text-slate-700"><input id="gc-f-charge" type="checkbox" checked class="w-4 h-4"> Cobrarla ahora en la caja (abre Facturar con la tarjeta)</label>
+                <button class="w-full bg-slate-900 hover:bg-black text-white py-2.5 rounded-xl font-black">Crear tarjeta</button>
+            </form>`;
+            box.classList.remove('hidden');
+        }
+        function gcRandomCode() {
+            const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = 'FRG-';
+            for (let i = 0; i < 4; i++) s += ch[Math.floor(Math.random() * ch.length)];
+            return s;
+        }
+        async function gcCreate(e) {
+            e.preventDefault();
+            if (!(isFirebaseConnected && db)) return showToast('Sin conexión: no se puede crear la tarjeta', 'error');
+            const v = id => (document.getElementById(id)?.value || '').trim();
+            const amount = Math.round(parseFloat(v('gc-f-amount')) || 0);
+            if (amount < 1000) return showToast('Escribe el valor de la tarjeta', 'error');
+            const expD = v('gc-f-exp') ? new Date(v('gc-f-exp') + 'T23:59:59') : null;
+            const data = {
+                type: 'giftcard', amount, balance: amount, startsAt: Date.now(), expiresAt: expD ? expD.getTime() : Date.now() + 183 * 86400000,
+                recipient: v('gc-f-to'), buyerName: v('gc-f-from'), buyerPhone: v('gc-f-phone').replace(/\D/g, ''), message: v('gc-f-msg'),
+                maxUses: null, uses: 0, active: true, createdAt: Date.now(), createdIn: 'sistema'
+            };
+            let code = gcRandomCode();
+            try {
+                for (let k = 0; k < 5; k++) { const ex = await db.collection('coupons').doc(code).get(); if (!ex.exists) break; code = gcRandomCode(); }
+                await db.collection('coupons').doc(code).set(data);
+            } catch (err) { return showToast('No se pudo crear: solo el administrador o la caja pueden crear tarjetas', 'error'); }
+            giftCards.unshift({ code, ...data });
+            try { logAudit('Tarjeta de regalo creada', `${code} por ${moneySigned(amount)}`); } catch (err) {}
+            showToast(`🎁 Tarjeta ${code} creada por ${moneySigned(amount)}`);
+            if (document.getElementById('gc-f-charge')?.checked) { gcRegisterSale(0); return; }
+            renderGiftCardsPanel();
+        }
+        // Cobrar la tarjeta: abre Facturar con una línea "Tarjeta de regalo" (sin costo, no toca el inventario)
+        function gcRegisterSale(i) {
+            const c = giftCards[i]; if (!c) return;
+            if (gcSaleFor(c.code)) return showToast('Esta tarjeta ya está cobrada');
+            document.getElementById('gc-modal')?.classList.add('hidden');
+            switchTab('pos');
+            cart = cart.filter(x => x.giftCard !== c.code);
+            cart.push({ id: 'GIFT-' + c.code, sku: c.code, name: `🎁 Tarjeta de regalo ${c.code}`, category: 'Tarjeta de regalo', price: Number(c.amount) || 0, listPrice: Number(c.amount) || 0, cost: 0, qty: 1, giftCard: c.code });
+            const set = (id, val) => { const el = document.getElementById(id); if (el && val && !el.value) el.value = val; };
+            set('pos-client-name', c.buyerName || ''); set('pos-client-phone', c.buyerPhone || '');
+            try { renderCart(); } catch (err) {}
+            showToast('Escoge cómo pagó y registra la venta');
+        }
+        function gcCardText(c) {
+            const url = storeUrl();
+            return `🎁 *TARJETA DE REGALO · FRAGATTA PARFUMS*\n\n${c.recipient ? `Para: *${c.recipient}*\n` : ''}${c.buyerName ? `De: *${c.buyerName}*\n` : ''}${c.message ? `"${c.message}"\n` : ''}Valor: *${moneySigned(c.balance != null ? c.balance : c.amount)}*\nCódigo: *${c.code}*\nVálida hasta: ${gcDate(c.expiresAt)}\n\n¿Cómo se usa? Escoge tu perfume en ${url || 'nuestra tienda'} y escribe el código al pagar, o escríbenos por WhatsApp. Si sobra saldo, queda para la próxima compra. ✨`;
+        }
+        function gcSendWA(i) { const c = giftCards[i]; if (c) openWhatsApp(c.buyerPhone || '', gcCardText(c) + bizSignature()); }
+        function gcDeactivate(i) {
+            const c = giftCards[i]; if (!c || !confirm(`¿Desactivar la tarjeta ${c.code}? Ya no se podrá usar.`)) return;
+            c.active = false;
+            try { db.collection('coupons').doc(c.code).set({ active: false }, { merge: true }); } catch (e) {}
+            renderGiftCardsPanel();
+        }
+        // Imagen de la tarjeta (para mandarla por WhatsApp)
+        function gcCardCanvas(c) {
+            const W = 1200, H = 750, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+            const g = cv.getContext('2d');
+            const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#1c1a14'); bg.addColorStop(0.7, '#0d0e10'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+            const glow = g.createRadialGradient(W, 0, 10, W, 0, 520); glow.addColorStop(0, 'rgba(212,175,55,.38)'); glow.addColorStop(1, 'rgba(212,175,55,0)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+            g.strokeStyle = 'rgba(212,175,55,.28)'; g.lineWidth = 2;
+            [[W - 40, 40, 260], [W - 40, 40, 170]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); });
+            g.strokeStyle = 'rgba(212,175,55,.6)'; g.lineWidth = 3; g.strokeRect(14, 14, W - 28, H - 28);
+            const serif = 'Cinzel, Georgia, "Times New Roman", serif', sans = 'Montserrat, Inter, Arial, sans-serif';
+            g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = `600 44px ${serif}`;
+            const spaced = (t, x, y, sp) => { for (const ch of t) { g.fillText(ch, x, y); x += g.measureText(ch).width + sp; } };
+            spaced('FRAGATTA', 70, 120, 14);
+            g.fillStyle = '#9ca3af'; g.font = `500 18px ${sans}`; spaced('PARFUMS', 72, 152, 10);
+            g.fillStyle = '#d4af37'; g.font = `600 24px ${sans}`; spaced('TARJETA DE REGALO', 72, 250, 8);
+            const gold = g.createLinearGradient(70, 0, 640, 0); gold.addColorStop(0, '#f5d77a'); gold.addColorStop(0.5, '#d4af37'); gold.addColorStop(1, '#f5d77a');
+            g.fillStyle = gold; g.font = `800 120px ${serif}`; g.fillText(moneySigned(c.balance != null ? c.balance : c.amount), 66, 380);
+            if (c.message) { g.fillStyle = '#e5e7eb'; g.font = `italic 500 26px ${sans}`; g.fillText(`"${String(c.message).slice(0, 70)}"`, 72, 440); }
+            g.fillStyle = '#d1d5db'; g.font = `500 28px ${sans}`;
+            const who = [c.recipient ? `Para ${c.recipient}` : '', c.buyerName ? `De ${c.buyerName}` : ''].filter(Boolean).join('  ·  ');
+            if (who) g.fillText(who, 72, H - 150);
+            g.fillStyle = '#9ca3af'; g.font = `500 22px ${sans}`; g.fillText(`Válida hasta el ${gcDate(c.expiresAt)}`, 72, H - 100);
+            g.font = `800 40px ${sans}`; const cw = g.measureText(c.code).width + 60, cx = W - 70 - cw, cy = H - 175;
+            g.fillStyle = 'rgba(212,175,55,.15)'; g.fillRect(cx, cy, cw, 80);
+            g.setLineDash([10, 8]); g.strokeStyle = 'rgba(212,175,55,.85)'; g.lineWidth = 3; g.strokeRect(cx, cy, cw, 80); g.setLineDash([]);
+            g.fillStyle = '#f5d77a'; g.fillText(c.code, cx + 30, cy + 54);
+            g.fillStyle = '#9ca3af'; g.font = `500 18px ${sans}`; g.fillText('Código', cx, cy - 12);
+            return cv;
+        }
+        function gcDownloadImage(i) {
+            const c = giftCards[i]; if (!c) return;
+            const a = document.createElement('a'); a.href = gcCardCanvas(c).toDataURL('image/png'); a.download = `Tarjeta-regalo-${c.code}.png`;
+            document.body.appendChild(a); a.click(); a.remove();
+            showToast('🖼️ Imagen descargada. Mándala por WhatsApp');
+        }
+        // ---------- Pagar con tarjeta de regalo en Facturar ----------
+        function gcClearPending() {
+            const p = window.__gcPending; if (!p) return;
+            const d = document.getElementById('pos-discount-amount');
+            if (d) { d.value = String(Math.max(0, (parseFloat(d.value) || 0) - p.amount)); try { renderCart(); } catch (e) {} }
+            window.__gcPending = null;
+        }
+        function gcApplyInPos(code, c, st) {
+            const say = (t, cls) => { if (st) { st.textContent = t; st.className = 'text-[10px] font-bold ' + cls; } };
+            if (cart.some(i => i.giftCard)) return say('⚠️ No se puede pagar una tarjeta de regalo con otra tarjeta.', 'text-rose-600');
+            gcClearPending();
+            const bal = Number(c.balance) || 0;
+            if (bal <= 0.5) return say('⚠️ Esta tarjeta ya no tiene saldo.', 'text-rose-600');
+            const d = document.getElementById('pos-discount-amount');
+            const sub = cart.reduce((a, i) => a + (parseFloat(i.price) || 0) * (parseInt(i.qty) || 1), 0) + (parseFloat(document.getElementById('pos-shipping-cost')?.value) || 0);
+            const curDisc = parseFloat(d && d.value) || 0;
+            const amount = Math.round(Math.max(0, Math.min(bal, sub - curDisc)));
+            if (amount <= 0) return say(`🎁 Saldo ${moneySigned(bal)}. Agrega primero los perfumes y vuelve a escribir el código.`, 'text-amber-700');
+            if (d) { d.value = String(curDisc + amount); try { renderCart(); } catch (e) {} }
+            window.__gcPending = { code, amount, balance: bal };
+            say(`🎁 Tarjeta de regalo: se descuentan ${moneySigned(amount)} · queda saldo ${moneySigned(bal - amount)}`, 'text-emerald-700');
+        }
+        (function wrapGiftCards() {
+            const orig = window.processSale; if (typeof orig !== 'function' || orig._gc) return;
+            const w = function (mode) {
+                const before = sales.length;
+                const pend = window.__gcPending;
+                const r = orig.apply(this, arguments);
+                if (sales.length > before) {
+                    const s = sales[sales.length - 1];
+                    const sold = (s.items || []).filter(i => i.giftCard);
+                    if (sold.length && isFirebaseConnected && db) sold.forEach(i => { try { db.collection('coupons').doc(i.giftCard).set({ saleId: s.id, soldAt: Date.now() }, { merge: true }).catch(() => {}); } catch (e) {} });
+                    if (pend && !sold.length) {
+                        const amt = Math.min(pend.amount, parseFloat(s.discount) || 0);
+                        if (amt > 0) {
+                            s.giftCardUsed = { code: pend.code, amount: amt };
+                            if (isFirebaseConnected && db) {
+                                db.collection('sales').doc(String(s.id)).set({ giftCardUsed: s.giftCardUsed }, { merge: true });
+                                const ref = db.collection('coupons').doc(pend.code);
+                                ref.get().then(d => { const c = d.exists ? d.data() : {}; return ref.set({ balance: Math.max(0, (Number(c.balance) || 0) - amt), uses: (Number(c.uses) || 0) + 1, lastUsedAt: Date.now() }, { merge: true }); })
+                                    .then(() => { const g = giftCards.find(x => x.code === pend.code); if (g) { g.balance = Math.max(0, (Number(g.balance) || 0) - amt); g.uses = (Number(g.uses) || 0) + 1; } })
+                                    .catch(() => showToast('⚠️ No se pudo descontar el saldo de la tarjeta. Revísala en Tarjetas de regalo', 'error'));
+                            }
+                            try { logAudit('Tarjeta de regalo usada', `${pend.code}: ${moneySigned(amt)} en ${s.id}`); } catch (e) {}
+                        }
+                    }
+                    window.__gcPending = null;
+                }
+                return r;
+            };
+            w._gc = true; Object.keys(orig).forEach(k => w[k] = orig[k]); window.processSale = w;
         })();
 
         function printLabelForSale(id) {
