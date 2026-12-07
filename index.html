@@ -468,6 +468,9 @@
                     <button onclick="openStoryMaker()" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs px-3.5 py-2 rounded-lg font-bold transition flex items-center gap-1.5 shadow">
                         📲 Historia de Instagram
                     </button>
+                    <button onclick="openPostMaker()" class="bg-luxury-dark hover:bg-black text-white text-xs px-3.5 py-2 rounded-lg font-bold transition flex items-center gap-1.5 shadow">
+                        📸 Publicación de un perfume
+                    </button>
                     <button onclick="openStoreSettings()" class="bg-amber-500 hover:bg-amber-600 text-black text-xs px-3.5 py-2 rounded-lg font-bold transition flex items-center gap-1.5 shadow">
                         <i class="fas fa-sliders-h"></i> Ajustes Página Producto
                     </button>
@@ -591,6 +594,7 @@
                             <button onclick="setPriorityFilter('TOP VIRAL', this)" class="prio-chip filter-chip  border border-gray-200 bg-white hover:border-luxury-gold px-3 py-1.5 rounded-full font-semibold whitespace-nowrap transition">⚡ Top viral</button>
                             <button onclick="setPriorityFilter('FAVORITOS', this)" class="prio-chip filter-chip  border border-gray-200 bg-white hover:border-luxury-gold px-3 py-1.5 rounded-full font-semibold whitespace-nowrap transition">❤️ Mis favoritos</button>
                             <button onclick="setPriorityFilter('BESTSELLER', this)" class="prio-chip filter-chip  border border-gray-200 bg-white hover:border-luxury-gold px-3 py-1.5 rounded-full font-semibold whitespace-nowrap transition">👑 Más vendidos</button>
+                            <button onclick="setPriorityFilter('OFERTAS', this)" class="prio-chip filter-chip  border border-gray-200 bg-white hover:border-luxury-gold px-3 py-1.5 rounded-full font-semibold whitespace-nowrap transition">🏷️ Ofertas</button>
                         </div>
                     </div>
                     <div>
@@ -635,6 +639,15 @@
                 <span class="shrink-0 w-16 h-10 sm:w-20 sm:h-12 rounded-lg bg-gradient-to-br from-[#d4af37] via-[#f5e29a] to-[#b89228] flex items-center justify-center text-black shadow"><i class="fas fa-gift"></i></span>
                 <span class="flex-1 min-w-0"><span class="block text-[10px] font-bold tracking-[0.2em] uppercase text-luxury-gold">Tarjeta de regalo</span><span class="block text-white font-bold text-sm sm:text-base leading-tight">¿No sabes cuál regalar? Que la persona escoja</span></span>
                 <span class="shrink-0 bg-luxury-gold text-luxury-dark font-bold text-xs px-3 py-2 rounded-full">Regalar</span>
+            </button>
+        </section>
+
+        <!-- LISTA DE DESEOS: ¿No encuentras tu perfume? -->
+        <section id="wish-section" class="mt-3">
+            <button onclick="openWishRequest()" class="w-full text-left flex items-center gap-3 bg-white border border-luxury-gold/50 rounded-2xl px-3 py-3 sm:px-5 sm:py-4">
+                <span class="shrink-0 w-10 h-10 rounded-full bg-luxury-gold-light flex items-center justify-center text-lg">📝</span>
+                <span class="flex-1 min-w-0"><span class="block text-gray-900 font-bold text-sm sm:text-base leading-tight">¿No encuentras tu perfume?</span><span class="block text-[11px] text-gray-500">Dinos cuál buscas y te avisamos cuando llegue</span></span>
+                <span class="shrink-0 bg-luxury-dark text-white font-bold text-xs px-3 py-2 rounded-full">Pedirlo</span>
             </button>
         </section>
 
@@ -1836,7 +1849,7 @@
                 refreshHomeExtras();
                 updateFavBadge();
                 applyBrandFromUrl();
-                try { syncDecantCircle(); renderDecantShop(); applyDecantsFromUrl(); applyCollectionFromUrl(); } catch (err) {}
+                try { syncDecantCircle(); renderDecantShop(); applyDecantsFromUrl(); applyCollectionFromUrl(); applyVerFromUrl(); } catch (err) {}
                 openProductFromHash();
                 if (currentDetailId && !document.getElementById('detail-modal').classList.contains('hidden')) {
                     renderDetail(currentDetailId, true);
@@ -2071,7 +2084,7 @@
                 const isEmprendedores = p.category.toLowerCase() === 'emprendedores';
                 // Al buscar, también se buscan los productos de Emprendedores
                 const matchesCat = (currentCategory === 'Todas') ? (query ? true : !isEmprendedores) : (p.category.toLowerCase() === currentCategory.toLowerCase());
-                const matchesPrio = (currentPriority === 'Todas') || (currentPriority === 'BESTSELLER' ? p.bestSeller : (currentPriority === 'FAVORITOS' ? isFavorite(p.id) : p.priority === currentPriority));
+                const matchesPrio = (currentPriority === 'Todas') || (currentPriority === 'BESTSELLER' ? p.bestSeller : currentPriority === 'OFERTAS' ? !!p.oldPrice :(currentPriority === 'FAVORITOS' ? isFavorite(p.id) : p.priority === currentPriority));
                 const matchesGender = (currentGender === 'Todos') || p.gender === currentGender;
                 return matchesCat && matchesPrio && matchesGender && matchesAromaFilter(p) && matchesPriceFilter(p) && (!currentBrand || brandKey(p.brand) === currentBrand) && (!currentCollection || currentCollection.includes(p.id));
             };
@@ -3646,6 +3659,153 @@
             const w = String(storeSettings.enviaUrl || '').replace(/\/+$/, '');
             return w ? `${w}/foto/${encodeURIComponent(p.id)}.jpg` : raw;
         }
+        // ===================== PUBLICACIÓN DE UN PERFUME (post / historia) =====================
+        // Un solo perfume en una imagen lista para Instagram/TikTok/estados: Normal, Oferta, Nuevo o Agotado.
+        let postPick = null, postQ = '', postFmt = 'post', postKind = 'normal', postTheme = 'negro', postShowPrice = true, postSeq = 0;
+        const POST_THEMES = {
+            negro: { bg1: '#1d1a12', bg2: '#0e0f11', ink: '#ffffff', sub: '#c9c3b5', acc: '#d4af37', card: 'rgba(212,175,55,.12)', line: 'rgba(212,175,55,.55)', sw: '#151412' },
+            crema: { bg1: '#fbf7ee', bg2: '#efe6d3', ink: '#141414', sub: '#5f5a50', acc: '#a67c16', card: 'rgba(166,124,22,.10)', line: 'rgba(166,124,22,.55)', sw: '#f4ecdc' },
+            vino: { bg1: '#4a1a2c', bg2: '#16080e', ink: '#ffffff', sub: '#e7cfd8', acc: '#f0c96a', card: 'rgba(240,201,106,.12)', line: 'rgba(240,201,106,.55)', sw: '#3a1624' },
+            verde: { bg1: '#163a2c', bg2: '#06120d', ink: '#ffffff', sub: '#cfe3d9', acc: '#e6c55a', card: 'rgba(230,197,90,.12)', line: 'rgba(230,197,90,.55)', sw: '#0f2a20' }
+        };
+        const POST_KINDS = [['normal', '✨ Normal'], ['oferta', '🏷️ Oferta'], ['nuevo', '🆕 Nuevo'], ['agotado', '⛔ Agotado']];
+        function openPostMaker() {
+            let m = document.getElementById('post-maker');
+            if (!m) { m = document.createElement('div'); m.id = 'post-maker'; m.className = 'fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-3'; m.onclick = e => { if (e.target === m) m.remove(); }; document.body.appendChild(m); }
+            renderPostMaker();
+        }
+        function postDecant(p) {
+            try { const o = getProductOptions(p).filter(x => !x.main && x.decant).sort((a, b) => a.price - b.price)[0]; return o ? { label: o.ml ? o.ml + ' ml' : o.label, price: o.price } : null; } catch (e) { return null; }
+        }
+        function renderPostMaker() {
+            const m = document.getElementById('post-maker'); if (!m) return;
+            const q = postQ.toLowerCase();
+            const list = products.filter(p => p.isActive && (!q || (p.brand + ' ' + p.title).toLowerCase().includes(q))).slice(0, 60);
+            const p = postPick ? products.find(x => x.id === postPick) : null;
+            const chip = (on, label, click) => `<button onclick="${click}" class="px-3 py-1.5 rounded-full border text-xs font-bold ${on ? 'bg-luxury-dark text-white border-luxury-dark' : 'bg-white text-gray-700 border-gray-200'}">${label}</button>`;
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-3xl max-h-[94vh] overflow-y-auto p-5 text-sm">
+                <div class="flex justify-between items-start mb-3"><div><h3 class="font-cinzel font-bold text-lg">📸 Publicación de un perfume</h3><p class="text-xs text-gray-500">Escoge un perfume y el estilo. Sale la imagen lista para Instagram, TikTok o los estados de WhatsApp.</p></div><button onclick="document.getElementById('post-maker').remove()" class="text-gray-400 text-xl">✕</button></div>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="space-y-3">
+                        <input id="post-q" value="${esc(postQ)}" oninput="postQ=this.value; clearTimeout(window.__pq); window.__pq=setTimeout(() => { renderPostMaker(); const i=document.getElementById('post-q'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); }, 250)" placeholder="🔎 Buscar perfume…" class="w-full border rounded-xl px-3 py-2">
+                        <div class="max-h-56 overflow-y-auto space-y-1">${list.map(x => { const on = x.id === postPick; return `<button onclick="postPick='${String(x.id).replace(/'/g, "\\'")}'; renderPostMaker()" class="w-full flex items-center gap-2 border ${on ? 'border-luxury-gold bg-luxury-gold-light' : 'border-gray-100'} rounded-xl px-2 py-1.5 text-left"><img src="${esc(x.image)}" class="w-9 h-9 rounded-lg object-cover bg-gray-50"><span class="min-w-0 flex-1"><b class="block truncate text-[13px]">${esc(x.title)}</b><span class="text-[11px] text-gray-500">${esc(x.brand)} · ${formatPrice(x.price)}${x.oldPrice && x.oldPrice > x.price ? ' · en oferta' : ''}</span></span></button>`; }).join('') || '<p class="text-xs text-gray-400">No hay perfumes con ese nombre.</p>'}</div>
+                        <div><p class="text-[11px] font-bold text-gray-500 mb-1">Formato</p><div class="flex flex-wrap gap-1.5">${chip(postFmt === 'post', '📷 Post (4:5)', "postFmt='post'; renderPostMaker()")}${chip(postFmt === 'story', '📲 Historia (9:16)', "postFmt='story'; renderPostMaker()")}</div></div>
+                        <div><p class="text-[11px] font-bold text-gray-500 mb-1">Tipo</p><div class="flex flex-wrap gap-1.5">${POST_KINDS.map(([k, l]) => chip(postKind === k, l, `postKind='${k}'; renderPostMaker()`)).join('')}</div></div>
+                        <div><p class="text-[11px] font-bold text-gray-500 mb-1">Color</p><div class="flex gap-2">${Object.entries(POST_THEMES).map(([k, t]) => `<button onclick="postTheme='${k}'; renderPostMaker()" title="${k}" class="w-8 h-8 rounded-lg border-2 ${postTheme === k ? 'border-luxury-gold' : 'border-gray-200'}" style="background:${t.sw}"></button>`).join('')}</div></div>
+                        <label class="flex items-center gap-2 text-xs font-bold text-gray-600"><input type="checkbox" ${postShowPrice ? 'checked' : ''} onchange="postShowPrice=this.checked; renderPostMaker()"> Mostrar precio</label>
+                        ${postKind === 'oferta' && p && !(p.oldPrice && p.oldPrice > p.price) ? '<p class="text-[11px] text-amber-700 font-bold">Este perfume no tiene "precio antes" en la tienda: la imagen dirá OFERTA sin precio tachado.</p>' : ''}
+                    </div>
+                    <div class="space-y-2">
+                        <div class="bg-gray-100 rounded-2xl flex items-center justify-center p-2 min-h-[300px]">${p ? '<img id="post-preview" alt="Vista previa" class="max-h-[60vh] w-auto rounded-xl shadow">' : '<p class="text-xs text-gray-400 p-6 text-center">Escoge un perfume para ver la imagen</p>'}</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="downloadPostImage()" ${p ? '' : 'disabled'} class="bg-luxury-dark text-white rounded-full py-2.5 font-bold text-xs disabled:opacity-40">⬇️ Descargar</button>
+                            <button onclick="copyPostCaption()" ${p ? '' : 'disabled'} class="border-2 border-luxury-gold rounded-full py-2.5 font-bold text-xs disabled:opacity-40">📝 Copiar texto</button>
+                        </div>
+                        <p class="text-[10px] text-gray-500">"Copiar texto" copia la descripción con el enlace del perfume, para pegarla en la publicación.</p>
+                    </div>
+                </div>
+            </div>`;
+            if (p) drawPostPreview(p);
+        }
+        async function drawPostPreview(p) {
+            const seq = ++postSeq;
+            const c = await makePostCanvas(p);
+            if (seq !== postSeq) return;
+            const img = document.getElementById('post-preview'); if (!img) return;
+            try { img.src = c.toDataURL('image/jpeg', 0.85); } catch (e) { img.alt = 'No se pudo cargar la foto del perfume'; }
+        }
+        async function makePostCanvas(p) {
+            const T = POST_THEMES[postTheme] || POST_THEMES.negro;
+            const W = 1080, H = postFmt === 'story' ? 1920 : 1350;
+            const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+            const serif = 'Cinzel, Georgia, "Times New Roman", serif', sans = 'Montserrat, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+            const bg = g.createRadialGradient(W / 2, H * 0.36, 40, W / 2, H * 0.4, H * 0.8); bg.addColorStop(0, T.bg1); bg.addColorStop(1, T.bg2); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+            g.strokeStyle = T.line; g.lineWidth = 2; g.strokeRect(28, 28, W - 56, H - 56);
+            const spaced = (t, y, sp, font, color) => { g.font = font; g.fillStyle = color; const chars = [...t]; const tw = chars.reduce((a, ch) => a + g.measureText(ch).width, 0) + sp * (chars.length - 1); let x = (W - tw) / 2; g.textAlign = 'left'; chars.forEach(ch => { g.fillText(ch, x, y); x += g.measureText(ch).width + sp; }); };
+            const story = postFmt === 'story';
+            let y = story ? 170 : 110;
+            spaced('FRAGATTA', y, 18, `600 46px ${serif}`, T.ink);
+            spaced('PARFUMS', y + 38, 12, `500 18px ${sans}`, T.sub);
+            // etiqueta
+            const hasOld = p.oldPrice && p.oldPrice > p.price;
+            const tag = postKind === 'oferta' ? (hasOld ? `-${Math.round((1 - p.price / p.oldPrice) * 100)}% OFERTA` : 'OFERTA') : postKind === 'nuevo' ? 'NUEVO' : postKind === 'agotado' ? 'AGOTADO' : '';
+            if (tag) {
+                g.font = `800 30px ${sans}`; const tw = g.measureText(tag).width + 56, tx = W - 70 - tw, ty = story ? 260 : 170;
+                g.fillStyle = postKind === 'oferta' ? '#e11d48' : postKind === 'nuevo' ? T.acc : '#4b5563'; roundRect(g, tx, ty, tw, 58, 29); g.fill();
+                g.fillStyle = postKind === 'nuevo' && postTheme !== 'crema' ? '#111315' : '#ffffff'; g.textAlign = 'center'; g.fillText(tag, tx + tw / 2, ty + 40);
+            }
+            // foto
+            const imgTop = story ? 330 : 230, imgH = story ? 760 : 560;
+            const glow = g.createRadialGradient(W / 2, imgTop + imgH / 2, 20, W / 2, imgTop + imgH / 2, imgH * 0.55); glow.addColorStop(0, T.card.replace(/[\d.]+\)$/, '.35)')); glow.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = glow; g.fillRect(0, imgTop - 40, W, imgH + 80);
+            const r = imgH * 0.44; g.fillStyle = postTheme === 'crema' ? '#ffffff' : 'rgba(255,255,255,.94)'; g.beginPath(); g.arc(W / 2, imgTop + imgH / 2, r, 0, Math.PI * 2); g.fill();
+            const im = await loadImgCors(storyImgSrc(p));
+            if (im) { const s = Math.min((r * 1.5) / im.width, (r * 1.62) / im.height); const iw = im.width * s, ih = im.height * s; g.save(); g.beginPath(); g.arc(W / 2, imgTop + imgH / 2, r - 6, 0, Math.PI * 2); g.clip(); try { g.drawImage(im, W / 2 - iw / 2, imgTop + imgH / 2 - ih / 2, iw, ih); } catch (e) {} g.restore(); }
+            else { g.font = `${Math.round(r)}px ${sans}`; g.textAlign = 'center'; g.fillStyle = '#111'; g.fillText('🧴', W / 2, imgTop + imgH / 2 + r / 3); }
+            if (postKind === 'agotado') { g.fillStyle = 'rgba(17,19,21,.45)'; g.beginPath(); g.arc(W / 2, imgTop + imgH / 2, r, 0, Math.PI * 2); g.fill(); }
+            // nombre
+            y = imgTop + imgH + (story ? 120 : 95);
+            g.textAlign = 'center'; g.fillStyle = T.ink;
+            let size = 84; const title = String(p.title || '').toUpperCase();
+            do { g.font = `800 ${size}px ${serif}`; size -= 4; } while (g.measureText(title).width > W - 160 && size > 40);
+            g.fillText(title, W / 2, y);
+            if (p.brand && p.brand !== 'LUXURY') spaced(String(p.brand).toUpperCase(), y + 52, 10, `600 24px ${sans}`, T.acc);
+            const notes = splitNotes(p.notes).slice(0, 3).join(' · ');
+            if (notes) { g.textAlign = 'center'; g.fillStyle = T.sub; g.font = `500 28px ${sans}`; g.fillText(notes, W / 2, y + 102); }
+            // precio
+            let by = y + (notes ? 150 : 110);
+            if (postKind === 'agotado') {
+                g.fillStyle = T.ink; g.font = `700 34px ${sans}`; g.textAlign = 'center'; g.fillText('Escríbenos y te avisamos cuando llegue', W / 2, by + 50);
+            } else if (postShowPrice && p.price) {
+                const boxes = [];
+                boxes.push({ big: formatPrice(p.price), small: p.size || (p.decantOnly ? 'Desde' : 'Frasco'), old: postKind === 'oferta' && hasOld ? formatPrice(p.oldPrice) : (hasOld && postKind !== 'normal' ? formatPrice(p.oldPrice) : '') });
+                const dc = !p.decantOnly ? postDecant(p) : null; if (dc) boxes.push({ big: formatPrice(dc.price), small: 'Decant ' + dc.label });
+                const bw = 300, bh = 130, gap = 24, tot = boxes.length * bw + (boxes.length - 1) * gap; let bx = (W - tot) / 2;
+                boxes.forEach(bx0 => {
+                    g.fillStyle = T.card; roundRect(g, bx, by, bw, bh, 22); g.fill(); g.strokeStyle = T.line; g.lineWidth = 2; roundRect(g, bx, by, bw, bh, 22); g.stroke();
+                    g.textAlign = 'center';
+                    if (bx0.old) { g.fillStyle = T.sub; g.font = `500 24px ${sans}`; g.fillText(bx0.old, bx + bw / 2, by + 34); const ow = g.measureText(bx0.old).width; g.strokeStyle = T.sub; g.lineWidth = 2; g.beginPath(); g.moveTo(bx + bw / 2 - ow / 2, by + 26); g.lineTo(bx + bw / 2 + ow / 2, by + 26); g.stroke(); }
+                    g.fillStyle = postKind === 'oferta' ? T.acc : T.ink; g.font = `800 44px ${sans}`; g.fillText(bx0.big, bx + bw / 2, by + (bx0.old ? 82 : 66));
+                    g.fillStyle = T.sub; g.font = `600 20px ${sans}`; g.fillText(String(bx0.small).toUpperCase(), bx + bw / 2, by + (bx0.old ? 112 : 104));
+                    bx += bw + gap;
+                });
+                by += bh;
+            }
+            // pie
+            g.textAlign = 'center'; g.fillStyle = T.acc; g.font = `700 28px ${sans}`;
+            g.fillText(postKind === 'agotado' ? 'Pronto de vuelta ✨' : 'Pídelo por WhatsApp · Envíos a toda Colombia', W / 2, H - (story ? 150 : 80));
+            return c;
+        }
+        async function downloadPostImage() {
+            const p = products.find(x => x.id === postPick); if (!p) return;
+            const c = await makePostCanvas(p);
+            let blob = null; try { blob = await new Promise(r => c.toBlob(r, 'image/png')); } catch (e) { blob = null; }
+            if (!blob) return alert('La foto del perfume no dejó crear la imagen. Revisa que el enlace del cotizador (Cloudflare) esté configurado en Ajustes.');
+            const name = `${String(p.title || 'perfume').replace(/[^\w-]+/g, '-')}-${postFmt}.png`;
+            const file = new File([blob], name, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            showToast('Imagen descargada');
+        }
+        function postCaption(p) {
+            const link = location.origin + location.pathname + '?producto=' + encodeURIComponent(p.id);
+            const notes = splitNotes(p.notes).slice(0, 4).join(', ');
+            const hasOld = p.oldPrice && p.oldPrice > p.price;
+            const head = postKind === 'oferta' ? `🏷️ OFERTA: ${p.title}${p.brand && p.brand !== 'LUXURY' ? ' de ' + p.brand : ''}` : postKind === 'nuevo' ? `🆕 NUEVO: ${p.title}${p.brand && p.brand !== 'LUXURY' ? ' de ' + p.brand : ''}` : postKind === 'agotado' ? `⛔ ${p.title} está agotado por ahora` : `✨ ${p.title}${p.brand && p.brand !== 'LUXURY' ? ' de ' + p.brand : ''}`;
+            const lines = [head];
+            if (notes) lines.push(`Notas: ${notes}.`);
+            if (postKind === 'agotado') lines.push('Escríbenos y te avisamos apenas llegue 💛');
+            else if (postShowPrice && p.price) lines.push(`${hasOld ? `Antes ${formatPrice(p.oldPrice)}, ahora ` : 'Precio: '}${formatPrice(p.price)}${p.size ? ' (' + p.size + ')' : ''}.`);
+            lines.push(`Míralo aquí: ${link}`);
+            lines.push('📦 Envíos a toda Colombia · 💬 Pide el tuyo por WhatsApp');
+            return lines.join('\n');
+        }
+        async function copyPostCaption() {
+            const p = products.find(x => x.id === postPick); if (!p) return;
+            const t = postCaption(p);
+            try { await navigator.clipboard.writeText(t); showToast('Texto copiado'); } catch (e) { prompt('Copia el texto:', t); }
+        }
         function loadImgCors(src) { return new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
         async function makeStoryImage() {
             const items = storyPick.map(id => products.find(p => p.id === id)).filter(Boolean);
@@ -4046,6 +4206,64 @@
         }
 
 
+        // ===================== LISTA DE DESEOS: ¿No encuentras tu perfume? =====================
+        // Se guarda en la misma lista de espera (waitlist) con kind 'PEDIDO' y sin productId.
+        function openWishRequest(prefill) {
+            const old = document.getElementById('wish-modal'); if (old) old.remove();
+            let saved = {}; try { saved = JSON.parse(localStorage.getItem('waitlist_contact') || '{}') || {}; } catch (err) {}
+            const q = s => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+            const inp = 'width:100%;box-sizing:border-box;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;font-size:14px';
+            const lbl = 'display:block;font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;margin:10px 0 4px';
+            const wrap = document.createElement('div');
+            wrap.id = 'wish-modal';
+            wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(17,19,21,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit';
+            wrap.innerHTML = `<form style="background:#fff;border-radius:20px;padding:22px;width:100%;max-width:380px;max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)">
+                <p style="font-weight:800;font-size:16px;margin:0 0 4px;color:#111">📝 ¿No encuentras tu perfume?</p>
+                <p style="font-size:12px;color:#6b7280;margin:0 0 4px">Dinos cuál buscas. Lo tenemos en cuenta para el próximo pedido y te escribimos cuando llegue.</p>
+                <label style="${lbl}" for="wr-title">Perfume que buscas</label>
+                <input id="wr-title" required maxlength="80" placeholder="Ej: Khamrah Qahwa de Lattafa" value="${q(prefill)}" style="${inp}">
+                <label style="${lbl}">¿Cómo lo quieres?</label>
+                <div id="wr-want" style="display:flex;gap:6px">${['Frasco', 'Decant', 'Los dos'].map((t, i) => `<button type="button" data-v="${t}" style="flex:1;border:1px solid #e5e7eb;border-radius:999px;padding:8px 4px;font-size:13px;font-weight:700;cursor:pointer;background:${i === 0 ? '#111315' : '#fff'};color:${i === 0 ? '#fff' : '#374151'}">${t}</button>`).join('')}</div>
+                <label style="${lbl}" for="wr-name">Tu nombre</label>
+                <input id="wr-name" required maxlength="60" placeholder="Tu nombre" value="${q(saved.name)}" style="${inp}">
+                <label style="${lbl}" for="wr-phone">Tu WhatsApp</label>
+                <input id="wr-phone" required inputmode="tel" maxlength="20" placeholder="Ej: 3001234567" value="${q(saved.phone)}" style="${inp}">
+                <p id="wr-msg" style="display:none;font-size:12px;font-weight:700;margin:10px 0 0"></p>
+                <div style="display:flex;gap:8px;margin-top:14px">
+                    <button type="button" id="wr-cancel" style="flex:1;border:0;border-radius:12px;padding:11px;background:#f3f4f6;font-weight:700;cursor:pointer">Cerrar</button>
+                    <button type="submit" id="wr-ok" style="flex:1.4;border:0;border-radius:12px;padding:11px;background:#d4af37;color:#111;font-weight:800;cursor:pointer">Avísame cuando llegue</button>
+                </div></form>`;
+            document.body.appendChild(wrap);
+            let want = 'Frasco';
+            wrap.querySelectorAll('#wr-want button').forEach(b => b.onclick = () => {
+                want = b.dataset.v;
+                wrap.querySelectorAll('#wr-want button').forEach(x => { const on = x === b; x.style.background = on ? '#111315' : '#fff'; x.style.color = on ? '#fff' : '#374151'; });
+            });
+            wrap.querySelector('#wr-cancel').onclick = () => wrap.remove();
+            wrap.onclick = e => { if (e.target === wrap) wrap.remove(); };
+            wrap.querySelector('form').onsubmit = async ev => {
+                ev.preventDefault();
+                const title = wrap.querySelector('#wr-title').value.trim().slice(0, 80);
+                const name = wrap.querySelector('#wr-name').value.trim().slice(0, 60);
+                const phone = wrap.querySelector('#wr-phone').value.replace(/[^\d+]/g, '').slice(0, 20);
+                const msg = wrap.querySelector('#wr-msg');
+                const bad = t => { msg.style.display = 'block'; msg.style.color = '#e11d48'; msg.innerText = t; };
+                if (title.length < 3) return bad('Escribe el nombre del perfume.');
+                if (!name || phone.replace(/\D/g, '').length < 7) return bad('Escribe tu nombre y un WhatsApp válido.');
+                try { localStorage.setItem('waitlist_contact', JSON.stringify({ name, phone })); } catch (err) {}
+                const btn = wrap.querySelector('#wr-ok'); btn.disabled = true; btn.innerText = 'Guardando...';
+                try {
+                    await window.addDoc(window.collection(window.db, "waitlist"), { kind: 'PEDIDO', productId: '', title, brand: '', want, name, phone, status: 'ESPERANDO', createdAt: new Date().toISOString() });
+                    msg.style.display = 'block'; msg.style.color = '#059669'; msg.innerText = `¡Listo, ${name}! Anotamos "${title}". Te escribimos por WhatsApp apenas llegue. 💛`;
+                    btn.style.display = 'none'; wrap.querySelector('#wr-cancel').innerText = 'Cerrar';
+                } catch (err) {
+                    btn.disabled = false; btn.innerText = 'Avísame cuando llegue';
+                    bad('No se pudo guardar. Escríbenos por WhatsApp.');
+                }
+            };
+            setTimeout(() => { const t = wrap.querySelector(prefill ? '#wr-name' : '#wr-title'); if (t && !t.value) t.focus(); }, 50);
+        }
+
         // ===================== AVÍSAME CUANDO LLEGUE (lista de espera) =====================
         function openWaitlist(id) {
             const prod = products.find(x => x.id === id); if (!prod) return;
@@ -4267,6 +4485,24 @@
             if (!b || !products.length) return;
             applyBrandFromUrl.done = true;
             setBrand(b, true);
+        }
+        // Enlaces directos desde el Link en la bio: ?ver=ofertas | vendidos | nuevo | tienda | test | kit | regalo | resenas
+        function applyVerFromUrl() {
+            if (applyVerFromUrl.done || !products.length) return;
+            const v = String(new URLSearchParams(location.search).get('ver') || '').toLowerCase(); if (!v) return;
+            applyVerFromUrl.done = true;
+            const toGrid = () => setTimeout(() => document.getElementById('product-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+            try {
+                if (v === 'ofertas') { setPriorityFilter('OFERTAS'); toGrid(); }
+                else if (v === 'vendidos') { setPriorityFilter('BESTSELLER'); toGrid(); }
+                else if (v === 'nuevo') { setPriorityFilter('LO NUEVO'); toGrid(); }
+                else if (v === 'tienda') toGrid();
+                else if (v === 'test') setTimeout(openQuiz, 400);
+                else if (v === 'kit') setTimeout(openKitBuilder, 400);
+                else if (v === 'regalo') setTimeout(openGiftCardBuy, 400);
+                else if (v === 'resenas') setTimeout(goToReviews, 600);
+                else if (v === 'pedir') setTimeout(() => openWishRequest(), 400);
+            } catch (e) { }
         }
         function goToReviews() { document.getElementById('reviews-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         function giftGuide(range) {
@@ -5436,7 +5672,8 @@
             } else {
                 box.innerHTML = `<div class="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-xs text-gray-700 flex flex-wrap items-center justify-between gap-2">
                     <span>No encontramos "<strong>${q}</strong>". ¿Lo buscamos por ti?</span>
-                    <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hola, ¿tienen ' + query + '?')}" target="_blank" rel="noopener" class="font-bold text-emerald-700"><i class="fab fa-whatsapp mr-1"></i> Preguntar por WhatsApp</a></div>`;
+                    <span class="flex flex-wrap items-center gap-3"><button onclick="openWishRequest(document.getElementById('search-input').value)" class="font-bold text-luxury-gold-dark underline">📝 Pídelo y te avisamos</button>
+                    <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hola, ¿tienen ' + query + '?')}" target="_blank" rel="noopener" class="font-bold text-emerald-700"><i class="fab fa-whatsapp mr-1"></i> Preguntar por WhatsApp</a></span></div>`;
             }
         }
 
