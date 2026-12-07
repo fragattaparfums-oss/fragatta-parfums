@@ -530,10 +530,11 @@
                                 <h4 class="text-xs font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-chart-pie"></i> Reparto de la ganancia</h4>
                                 <span id="rp-sum" class="text-[11px] font-black text-emerald-300"></span>
                             </div>
-                            <p class="text-[11px] text-slate-300 leading-relaxed">Cada venta primero <strong class="text-white">repone lo que costó la mercancía</strong> y paga los <strong class="text-white">gastos e insumos</strong>. Lo que queda es la <strong class="text-white">ganancia</strong>, y se reparte así (siempre suma 100%). <strong class="text-white">Al guardar escoges desde cuándo aplica</strong>: desde hoy, desde una fecha o desde el inicio.</p>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">Cada venta primero <strong class="text-white">repone lo que costó la mercancía</strong> y paga los <strong class="text-white">gastos e insumos</strong>. Lo que queda es la <strong class="text-white">ganancia</strong>, y es <strong class="text-white">toda de los socios</strong> con este reparto. La reinversión la deciden ustedes con el botón <strong class="text-teal-300">🏦 Reinvertir</strong> (panel de Socios). <strong class="text-white">Al guardar escoges desde cuándo aplica</strong>.</p>
+                            <div id="rp-manual-banner" class="hidden bg-teal-950/60 border border-teal-500/60 rounded-xl p-3 text-[11px] text-teal-100"></div>
                             <div class="w-full h-7 bg-slate-900 rounded-xl overflow-hidden flex" id="rp-bar"></div>
-                            <div class="grid grid-cols-3 gap-2">
-                                <label class="bg-slate-900/85 rounded-xl border border-emerald-500/50 p-2.5 text-center"><span class="block text-[10px] font-bold text-emerald-300 uppercase">Reinversión</span><span class="flex items-center justify-center gap-1 mt-1"><input id="rp-r" type="number" min="0" max="100" step="1" oninput="onSplitInput('r')" class="w-16 bg-slate-800 border border-emerald-500/60 rounded-lg px-1.5 py-1 text-base font-black text-emerald-300 text-center focus:outline-none"><span class="text-emerald-300 font-bold">%</span></span><span class="block text-[9px] text-slate-400 mt-1">Comprar más mercancía</span></label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="hidden bg-slate-900/85 rounded-xl border border-emerald-500/50 p-2.5 text-center"><span class="block text-[10px] font-bold text-emerald-300 uppercase">Reinversión</span><span class="flex items-center justify-center gap-1 mt-1"><input id="rp-r" type="number" min="0" max="100" step="1" oninput="onSplitInput('r')" class="w-16 bg-slate-800 border border-emerald-500/60 rounded-lg px-1.5 py-1 text-base font-black text-emerald-300 text-center focus:outline-none"><span class="text-emerald-300 font-bold">%</span></span><span class="block text-[9px] text-slate-400 mt-1">Comprar más mercancía</span></label>
                                 <label class="bg-slate-900/85 rounded-xl border border-purple-500/50 p-2.5 text-center"><span id="rp-s1-label" class="block text-[10px] font-bold text-purple-300 uppercase">Socio 1</span><span class="flex items-center justify-center gap-1 mt-1"><input id="rp-s1" type="number" min="0" max="100" step="1" oninput="onSplitInput('s1')" class="w-16 bg-slate-800 border border-purple-500/60 rounded-lg px-1.5 py-1 text-base font-black text-purple-300 text-center focus:outline-none"><span class="text-purple-300 font-bold">%</span></span><span class="block text-[9px] text-slate-400 mt-1">Propietario A</span></label>
                                 <label class="bg-slate-900/85 rounded-xl border border-indigo-500/50 p-2.5 text-center"><span id="rp-s2-label" class="block text-[10px] font-bold text-indigo-300 uppercase">Socio 2</span><span class="flex items-center justify-center gap-1 mt-1"><input id="rp-s2" type="number" min="0" max="100" step="1" oninput="onSplitInput('s2')" class="w-16 bg-slate-800 border border-indigo-500/60 rounded-lg px-1.5 py-1 text-base font-black text-indigo-300 text-center focus:outline-none"><span class="text-indigo-300 font-bold">%</span></span><span class="block text-[9px] text-slate-400 mt-1">Propietario B</span></label>
                             </div>
@@ -1992,6 +1993,10 @@
                     </select>
                     <p class="text-[10px] text-rose-700 mt-1">Así el reporte 📈 Crecer → Publicidad te dice si cada plataforma se paga sola.</p>
                 </div>
+                <label id="exp-dep-box" class="admin-only flex items-start gap-2 bg-teal-50 border border-teal-200 rounded-xl p-2 cursor-pointer">
+                    <input type="checkbox" id="exp-from-deposit" class="mt-0.5 w-4 h-4 accent-teal-600">
+                    <span><span class="block font-bold text-teal-800">🏦 Pagar con el Depósito de reinversión</span><span id="exp-dep-hint" class="block text-[10px] text-teal-700">No se descuenta de lo disponible de los socios.</span></span>
+                </label>
                 <div>
                     <label class="block font-bold text-slate-600 mb-1">Descripción del Gasto:</label>
                     <input type="text" id="exp-desc" required placeholder="Ej: Empaques o envíos" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none">
@@ -3041,7 +3046,7 @@
         let recommendedReinvestPct = null;
         function applyRecommendedReinvest() {
             if (!isAdmin || recommendedReinvestPct === null) return;
-            return useRecommendedSplit();
+            return openReinvest();
             if (!confirm(`¿Cambiar el % de reinversión de ${stockReservePercent}% a ${recommendedReinvestPct}%?\n\nAplica desde hoy: lo ya ganado no cambia.`)) return;
             const srInput = document.getElementById('stock-reserve-pct-input');
             if (srInput) srInput.value = recommendedReinvestPct;
@@ -5495,7 +5500,8 @@
                 const amount = parseFloat(e.amount) || 0;
                 if (amount <= 0) return;
                 opExpenses += amount;
-                events.push({ t: (parseEsDate(e.date) || new Date(0)).getTime(), order: 0, kind: 'expense', amount });
+                const idT = parseInt((String(e.id || '').match(/(\d{12,})/) || [])[1]) || 0;
+                events.push({ t: e.fromDeposit && idT ? idT : (parseEsDate(e.date) || new Date(0)).getTime(), order: 0, kind: 'expense', amount, fromDeposit: !!e.fromDeposit });
             });
             sales.forEach(s => {
                 const total = parseFloat(s.total) || 0;
@@ -5520,6 +5526,14 @@
                 const amount = parseFloat(l.total) || 0; if (amount <= 0) return;
                 const d = new Date(l.rawDate || 0);
                 events.push({ t: isNaN(d) ? 0 : d.getTime(), order: 2, kind: 'gift', amount, by: l.giftBy });
+            });
+            // Reinversión decidida por los socios: sale de lo disponible de cada uno y va al Depósito de reinversión
+            const reinvestedBy = { socio1: 0, socio2: 0 };
+            let depositToExpenses = 0;
+            (window.fragReinvestMoves || []).forEach(r => {
+                const a1 = parseFloat(r.s1) || 0, a2 = parseFloat(r.s2) || 0; if (a1 + a2 <= 0) return;
+                const d = new Date(r.at || 0);
+                events.push({ t: isNaN(d) ? 0 : d.getTime(), order: 3, kind: 'reinvestMove', s1: a1, s2: a2, amount: a1 + a2 });
             });
             // Ajuste manual de ventas: se aplica al inicio (positivo = dinero cobrado sin costo, negativo = monto por recuperar)
             const adj = parseFloat(salesAdjustment) || 0;
@@ -5571,8 +5585,16 @@
                     // INSUMOS y GASTOS OPERATIVOS: salen de la ganancia ANTES de repartir (reinversión y socios ponen
                     // según el % vigente), nunca del Fondo de Reposición. Lo que no alcance se cubre con la próxima ganancia.
                     const rPct = pctFor(ev.t);
+                    let fromReinv = 0;
+                    if (ev.fromDeposit) {
+                        // Gasto pagado con el Depósito de reinversión: no se descuenta a los socios
+                        const dep = Math.min(Math.max(0, reinvest), ev.amount);
+                        reinvest -= dep; flow.reinvest -= dep; flow.expenses += dep; depositToExpenses += dep;
+                        if (dep > 0) { const bmd = bmOf(ev.t); bmd.reinvest -= dep; bmd.expenses += dep; }
+                        ev = { ...ev, amount: ev.amount - dep };
+                    }
                     const fromProfit = Math.min(Math.max(0, distributable), ev.amount * (1 - rPct));
-                    const fromReinv = Math.min(Math.max(0, reinvest), ev.amount * rPct);
+                    fromReinv = Math.min(Math.max(0, reinvest), ev.amount * rPct);
                     distributable -= fromProfit;
                     reinvest -= fromReinv;
                     flow.partners -= fromProfit;
@@ -5586,6 +5608,11 @@
                         const bmx = bmOf(ev.t); bmx.expenses += fromProfit; bmx.s1 -= fromProfit * share1; bmx.s2 -= fromProfit * (1 - share1);
                     }
                     profitDebt += ev.amount - fromProfit - fromReinv;
+                } else if (ev.kind === 'reinvestMove') {
+                    reinvest += ev.amount; distributable -= ev.amount;
+                    reinvestedBy.socio1 += ev.s1; reinvestedBy.socio2 += ev.s2;
+                    flow.reinvest += ev.amount; flow.partners -= ev.amount; flow.manualReinvest = (flow.manualReinvest || 0) + ev.amount;
+                    const bmm = bmOf(ev.t); bmm.reinvest += ev.amount; bmm.ri1 = (bmm.ri1 || 0) + ev.s1; bmm.ri2 = (bmm.ri2 || 0) + ev.s2;
                 } else if (ev.kind === 'gift') {
                     const a1 = ev.by === 'socio1' ? ev.amount : ev.by === 'socio2' ? 0 : ev.amount / 2, a2 = ev.amount - a1;
                     s1Acc -= a1; s2Acc -= a2; giftCost.socio1 += a1; giftCost.socio2 += a2;
@@ -5616,7 +5643,7 @@
                 }
             });
             const netProfit = grossMargin - invIns - opExpenses;
-            return { invMerc, invIns, opExpenses, pending, fund, reinvest, grossMargin, netProfit, distributable, recoverTotal, profitDebt, flow, pct, s1Earned: s1Acc, s2Earned: s2Acc, byMonth, loanOwed: loan, loanRepaid, contributed, emergency, emTarget, giftCost };
+            return { invMerc, invIns, opExpenses, pending, fund, reinvest, grossMargin, netProfit, distributable, recoverTotal, profitDebt, flow, pct, s1Earned: s1Acc, s2Earned: s2Acc, byMonth, loanOwed: loan, loanRepaid, contributed, emergency, emTarget, giftCost, reinvestedBy, depositToExpenses };
         }
 
         function renderReinvestRecommendation(cap) {
@@ -8515,22 +8542,29 @@
             const sumEl = document.getElementById('rp-sum');
             if (sumEl) { sumEl.innerText = Math.abs(sum - 100) < 0.01 ? '✓ Suman 100%' : `Suman ${sum}% (deben sumar 100%)`; sumEl.className = `text-[11px] font-black ${Math.abs(sum - 100) < 0.01 ? 'text-emerald-300' : 'text-rose-300'}`; }
             const ex = document.getElementById('rp-example');
-            if (ex) ex.innerHTML = `De cada <strong class="text-white">$100.000 de ganancia</strong>: <strong class="text-emerald-300">${moneySigned(v.r * 1000)}</strong> para comprar más mercancía, <strong class="text-purple-300">${moneySigned(v.s1 * 1000)}</strong> para ${pName('socio1')} y <strong class="text-indigo-300">${moneySigned(v.s2 * 1000)}</strong> para ${pName('socio2')}.`;
+            if (ex) ex.innerHTML = v.r <= 0 ? `De cada <strong class="text-white">$100.000 de ganancia</strong>: <strong class="text-purple-300">${moneySigned(v.s1 * 1000)}</strong> para ${pName('socio1')} y <strong class="text-indigo-300">${moneySigned(v.s2 * 1000)}</strong> para ${pName('socio2')}. Lo que quieran reinvertir lo pasan al Depósito con 🏦 Reinvertir.` : `De cada <strong class="text-white">$100.000 de ganancia</strong>: <strong class="text-emerald-300">${moneySigned(v.r * 1000)}</strong> para comprar más mercancía, <strong class="text-purple-300">${moneySigned(v.s1 * 1000)}</strong> para ${pName('socio1')} y <strong class="text-indigo-300">${moneySigned(v.s2 * 1000)}</strong> para ${pName('socio2')}.`;
             const btn = document.getElementById('rp-save');
-            if (btn) { btn.disabled = !splitDirty || Math.abs(sum - 100) >= 0.01; btn.classList.toggle('opacity-40', btn.disabled); }
+            if (btn) { btn.disabled = !(splitDirty || (v.r <= 0 && partnerShares().r > 0)) || Math.abs(sum - 100) >= 0.01; btn.classList.toggle('opacity-40', btn.disabled); }
         }
         function renderProfitSplitPanel() {
             if (!document.getElementById('rp-r')) return;
             if (!splitDirty) {
                 const sh = partnerShares();
-                document.getElementById('rp-r').value = sh.r; document.getElementById('rp-s1').value = sh.s1; document.getElementById('rp-s2').value = sh.s2;
+                // Reinversión manual: toda la ganancia es de los socios (se conserva la proporción entre ellos)
+                const rest = (sh.s1 + sh.s2) || 100, s1n = Math.round(sh.s1 / rest * 10000) / 100;
+                document.getElementById('rp-r').value = 0; document.getElementById('rp-s1').value = s1n; document.getElementById('rp-s2').value = Math.round((100 - s1n) * 100) / 100;
+                const bn = document.getElementById('rp-manual-banner');
+                if (bn) {
+                    bn.classList.toggle('hidden', !(sh.r > 0));
+                    if (sh.r > 0) { bn.innerHTML = `<b class="text-teal-300">Nuevo:</b> hoy todavía se separa <b>${sh.r}%</b> de la ganancia para reinversión automática. Para que toda la ganancia sea de los socios (${s1n}% / ${Math.round((100 - s1n) * 100) / 100}%) y la reinversión se haga con el botón 🏦 Reinvertir, oprime <b>Guardar reparto</b> y elige <b>"Desde hoy"</b> (lo ya reinvertido queda en el Depósito) o <b>"Desde el inicio"</b> (todo lo ganado pasa a los socios y el Depósito empieza de cero).`; }
+                }
             }
             paintSplit(readSplitInputs());
             const reco = document.getElementById('rp-reco');
             if (reco) {
                 const rv = recommendedReinvestPct;
                 const why = document.getElementById('reinv-reco-why')?.innerText || '';
-                reco.innerHTML = rv === null ? '' : `<span class="font-bold text-emerald-300">Recomendado ahora: ${rv}% de reinversión.</span> ${why} <button onclick="useRecommendedSplit()" class="ml-1 underline font-bold text-emerald-300">Usar este %</button>`;
+                reco.innerHTML = rv === null ? '' : `<span class="font-bold text-teal-300">💡 Recomendado reinvertir: ${rv}% de lo disponible.</span> ${String(why).replace(/\s*Tienes configurado.*$/, '').replace(/</g, '&lt;')} <button onclick="openReinvest()" class="ml-1 underline font-bold text-teal-300">🏦 Reinvertir</button>`;
             }
             renderPctHistory();
         }
@@ -14001,6 +14035,8 @@
             if (data.partnerNames && typeof data.partnerNames === 'object') { partnerNamesCfg = { ...partnerNamesCfg, ...data.partnerNames }; try { localStorage.setItem('fragatta_partner_names', JSON.stringify(partnerNamesCfg)); } catch (err) {} }
             if (data.adBudget !== undefined) { window.fragAdBudget = parseFloat(data.adBudget) || 0; try { localStorage.setItem('fragatta_ad_budget', String(window.fragAdBudget)); } catch (err) {} }
             if (data.emergencyTarget !== undefined) { window.fragEmergencyTarget = parseFloat(data.emergencyTarget) || 0; try { localStorage.setItem('fragatta_emergency_target', String(window.fragEmergencyTarget)); } catch (err) {} }
+            if (data.reinvestPctPref !== undefined) { window.fragReinvestPref = data.reinvestPctPref === null ? null : parseFloat(data.reinvestPctPref); try { localStorage.setItem('fragatta_reinvest_pref', JSON.stringify(window.fragReinvestPref)); } catch (err) {} }
+            if (Array.isArray(data.reinvestMoves)) { window.fragReinvestMoves = data.reinvestMoves; try { localStorage.setItem('fragatta_reinvest_moves', JSON.stringify(data.reinvestMoves)); } catch (err) {} }
             if (data.monthCloses && typeof data.monthCloses === 'object') { monthClosesCfg = data.monthCloses; try { localStorage.setItem('fragatta_month_closes', JSON.stringify(monthClosesCfg)); } catch (err) {} }
         }
         function saveFinanceCfg(obj) { try { if (isFirebaseConnected && db) db.collection('admin_config').doc('finance').set(obj, { merge: true }); } catch (err) {} }
@@ -14014,7 +14050,8 @@
                 const repaid = Math.round(((cap.loanRepaid || {})[p]) || 0);
                 const owed = Math.round(((cap.loanOwed || {})[p]) || 0);
                 const withdrawn = Math.round(partnerWithdrawn(p));
-                out[p] = { id: p, name: pName(p), earned, loan: Math.round(c.loan), capital: Math.round(c.capital), contributed: Math.round(c.loan + c.capital), repaid, owed, withdrawn, available: earned + repaid - withdrawn };
+                const reinvested = Math.round(((cap.reinvestedBy || {})[p]) || 0);
+                out[p] = { id: p, name: pName(p), earned, loan: Math.round(c.loan), capital: Math.round(c.capital), contributed: Math.round(c.loan + c.capital), repaid, owed, withdrawn, reinvested, available: earned - reinvested + repaid - withdrawn };
             });
             return out;
         }
@@ -14208,7 +14245,7 @@
             const inM = w => { const d = parseEsDateTime(w.date) || parseEsDate(w.date); return d && getMonthKey(d) === mk; };
             const wm = p => withdrawals.filter(w => w.partner === p && inM(w)).reduce((a, w) => a + (parseFloat(w.amount) || 0), 0);
             return `📊 Fragatta · Socios · ${name}\n\nVentas: ${moneySigned(st.total)} (${st.n})\nCobrado: ${moneySigned(bm.cash || 0)}\nReinversión: ${moneySigned(bm.reinvest || 0)}${(bm.gifts || 0) > 0.5 ? `\nRegalos de socios: ${moneySigned(bm.gifts)}` : ''}${(bm.loanRepay || 0) > 0.5 ? `\nPréstamos devueltos: ${moneySigned(bm.loanRepay)}` : ''}\n\n` +
-                ['socio1', 'socio2'].map(p => `👤 ${ps[p].name}\n• Ganó en el mes: ${moneySigned((p === 'socio1' ? bm.s1 : bm.s2) || 0)}\n• Retiró en el mes: ${moneySigned(wm(p))}\n• Disponible hoy: ${moneySigned(ps[p].available)}${ps[p].owed > 0 ? `\n• El negocio le debe: ${moneySigned(ps[p].owed)}` : ''}`).join('\n\n');
+                ['socio1', 'socio2'].map(p => `👤 ${ps[p].name}\n• Ganó en el mes: ${moneySigned((p === 'socio1' ? bm.s1 : bm.s2) || 0)}${((p === 'socio1' ? bm.ri1 : bm.ri2) || 0) > 0.5 ? `\n• Reinvirtió en el mes: ${moneySigned(p === 'socio1' ? bm.ri1 : bm.ri2)}` : ''}\n• Retiró en el mes: ${moneySigned(wm(p))}\n• Disponible hoy: ${moneySigned(ps[p].available)}${ps[p].owed > 0 ? `\n• El negocio le debe: ${moneySigned(ps[p].owed)}` : ''}`).join('\n\n');
         }
 
         // ---------- Cambio de % con "desde cuándo aplica" ----------
@@ -14292,7 +14329,7 @@
             ['socio1', 'socio2'].forEach(p => { const t = document.getElementById(p + '-title'); if (t) t.textContent = pName(p); const l = document.getElementById('rp-' + (p === 'socio1' ? 's1' : 's2') + '-label'); if (l) l.textContent = pName(p); });
             const cap = computeCapitalFlow(), ps = partnerSummary(cap), sh = partnerShares(), f = cap.flow;
             // 1) A dónde fue lo cobrado
-            const segs = [['Mercancía', (f.phase1 || 0) + (f.fund || 0), 'bg-blue-500'], ['Gastos e insumos', f.expenses || 0, 'bg-sky-400'], ['Préstamos devueltos', f.loanRepay || 0, 'bg-amber-400'], ['Emergencia', f.emergency || 0, 'bg-cyan-400'], ['Reinversión', f.reinvest || 0, 'bg-emerald-500'], ['Regalos', f.gifts || 0, 'bg-pink-400'], [pName('socio1'), Math.max(0, cap.s1Earned || 0), 'bg-purple-500'], [pName('socio2'), Math.max(0, cap.s2Earned || 0), 'bg-indigo-500']].filter(x => x[1] > 0.5);
+            const segs = [['Mercancía', (f.phase1 || 0) + (f.fund || 0), 'bg-blue-500'], ['Gastos e insumos', f.expenses || 0, 'bg-sky-400'], ['Préstamos devueltos', f.loanRepay || 0, 'bg-amber-400'], ['Emergencia', f.emergency || 0, 'bg-cyan-400'], ['Reinversión', f.reinvest || 0, 'bg-emerald-500'], ['Regalos', f.gifts || 0, 'bg-pink-400'], [pName('socio1'), Math.max(0, (cap.s1Earned || 0) - ((cap.reinvestedBy || {}).socio1 || 0)), 'bg-purple-500'], [pName('socio2'), Math.max(0, (cap.s2Earned || 0) - ((cap.reinvestedBy || {}).socio2 || 0)), 'bg-indigo-500']].filter(x => x[1] > 0.5);
             const segTot = segs.reduce((a, x) => a + x[1], 0) || 1;
             const bar = `<div class="w-full h-6 bg-slate-900 rounded-xl overflow-hidden flex">${segs.map(x => `<div class="${x[2]} h-full" style="width:${x[1] / segTot * 100}%" title="${sx(x[0])} ${moneySigned(x[1])}"></div>`).join('')}</div>
                 <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-300 mt-1.5">${segs.map(x => `<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm ${x[2]}"></span>${sx(x[0])} <b class="text-white">${Math.round(x[1] / segTot * 100)}%</b> <span class="text-slate-400">${moneySigned(x[1])}</span></span>`).join('')}</div>`;
@@ -14302,13 +14339,13 @@
             const og = (typeof oldGiftsPending === 'function') ? oldGiftsPending() : [];
             const ogHtml = og.length ? `<div class="bg-pink-950/50 border border-pink-500/60 rounded-xl p-3 space-y-1.5 text-[11px] text-pink-100"><p class="font-black text-pink-300">🎁 ${og.length} regalo(s) registrados antes que no se han cobrado a nadie (${moneySigned(og.reduce((a, l) => a + (parseFloat(l.total) || 0), 0))}). ¿Quién los pagó?</p>${og.slice(0, 8).map(l => `<div class="flex flex-wrap items-center gap-1.5"><span>${sx(String(l.date || '').split(' ')[0])} · ${sx(l.name || '')} · ${moneySigned(parseFloat(l.total) || 0)}</span><button onclick="setGiftPayer('${sx(l.id)}','half')" class="bg-pink-600 text-white px-2 py-0.5 rounded-lg font-bold">Mitades</button><button onclick="setGiftPayer('${sx(l.id)}','socio1')" class="bg-purple-600 text-white px-2 py-0.5 rounded-lg font-bold">${sx(pName('socio1'))}</button><button onclick="setGiftPayer('${sx(l.id)}','socio2')" class="bg-indigo-600 text-white px-2 py-0.5 rounded-lg font-bold">${sx(pName('socio2'))}</button><button onclick="setGiftPayer('${sx(l.id)}','none')" class="bg-slate-700 text-white px-2 py-0.5 rounded-lg font-bold">Era publicidad</button></div>`).join('')}</div>` : '';
             // 3) Tarjetas por socio
-            const card = (p, color, pct) => { const x = ps[p]; const stat = (l, v, c, big) => `<div class="bg-slate-800/90 rounded-lg p-2 ${big ? 'col-span-2 sm:col-span-1 border border-amber-500/40' : ''}"><p class="text-[10px] text-slate-400 font-semibold">${l}</p><p class="font-black ${big ? 'text-base' : 'text-sm'} ${c} truncate">${moneySigned(v)}</p></div>`;
+            const card = (p, color, pct) => { const x = ps[p]; const stat = (l, v, c, big) => `<div class="bg-slate-800/90 rounded-lg p-2 ${big ? 'border border-amber-500/40' : ''}"><p class="text-[10px] text-slate-400 font-semibold">${l}</p><p class="font-black ${big ? 'text-base' : 'text-sm'} ${c} truncate">${moneySigned(v)}</p></div>`;
                 return `<div class="bg-slate-900/85 rounded-2xl border border-${color}-500/50 p-4 space-y-3">
                     <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><span class="w-8 h-8 rounded-lg bg-${color}-500/20 text-${color}-300 flex items-center justify-center font-black text-xs">${sx(x.name.slice(0, 2).toUpperCase())}</span><div class="min-w-0"><p class="font-black text-white text-sm truncate">${sx(x.name)} <button onclick="renamePartner('${p}')" class="text-slate-400 hover:text-white text-[11px]" title="Cambiar nombre">✏️</button></p><p class="text-[10px] text-slate-400">${sx(pctSegmentsText(p))}</p></div></div><span class="shrink-0 text-xs font-black text-${color}-300 bg-${color}-500/15 border border-${color}-500/40 px-2 py-1 rounded-lg">${pct}%</span></div>
-                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-center">${stat('Aportó', x.contributed, 'text-sky-300')}${stat('Ganó', x.earned, 'text-emerald-400')}${stat('Retiró', x.withdrawn, 'text-rose-400')}${stat('Le debe el negocio', x.owed, 'text-amber-300')}${stat('Disponible', x.available, x.available < -0.5 ? 'text-rose-400' : 'text-amber-400', true)}</div>
+                    <div class="grid grid-cols-3 gap-1.5 text-center">${stat('Aportó', x.contributed, 'text-sky-300')}${stat('Ganó', x.earned, 'text-emerald-400')}${stat('Reinvirtió', x.reinvested, 'text-teal-300')}${stat('Retiró', x.withdrawn, 'text-rose-400')}${stat('Le debe el negocio', x.owed, 'text-amber-300')}${stat('Disponible', x.available, x.available < -0.5 ? 'text-rose-400' : 'text-amber-400', true)}</div>
                     ${((cap.giftCost || {})[p] || 0) > 0.5 ? `<p class="text-[10px] text-pink-300">🎁 Regalos que ha pagado: ${moneySigned(cap.giftCost[p])} (ya descontado de lo que ganó).</p>` : ''}
                     ${x.repaid > 0.5 ? `<p class="text-[10px] text-slate-400">Ya se le devolvieron ${moneySigned(x.repaid)} de sus préstamos (incluido en disponible).</p>` : ''}
-                    <div class="grid grid-cols-3 gap-2"><button onclick="openPartnerMove('out','${p}')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 py-2 rounded-xl font-black text-xs">💸 Retirar</button><button onclick="openPartnerMove('in','${p}')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2 rounded-xl font-black text-xs">➕ Aportar</button><button onclick="openPartnerGift('${p}')" class="bg-pink-500 hover:bg-pink-600 text-white py-2 rounded-xl font-black text-xs">🎁 Regalar</button></div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2"><button onclick="openPartnerMove('out','${p}')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 py-2 rounded-xl font-black text-xs">💸 Retirar</button><button onclick="openReinvest()" class="bg-teal-500 hover:bg-teal-600 text-slate-950 py-2 rounded-xl font-black text-xs">🏦 Reinvertir</button><button onclick="openPartnerMove('in','${p}')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2 rounded-xl font-black text-xs">➕ Aportar</button><button onclick="openPartnerGift('${p}')" class="bg-pink-500 hover:bg-pink-600 text-white py-2 rounded-xl font-black text-xs">🎁 Regalar</button></div>
                 </div>`; };
             // 4) Retiro sugerido
             const sg = suggestedWithdrawal(cap, ps);
@@ -14339,6 +14376,7 @@
                 ${looseHtml}
                 ${ogHtml}
                 <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">${card('socio1', 'purple', sh.s1)}${card('socio2', 'indigo', sh.s2)}</div>
+                ${(typeof depositPanelHtml === 'function') ? depositPanelHtml(cap, ps) : ''}
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                     <div class="bg-emerald-950/40 border border-emerald-500/50 rounded-2xl p-4 space-y-2"><p class="text-[11px] font-black text-emerald-300 uppercase tracking-wider">💡 Retiro sugerido del mes</p>${sugHtml}${emHtml}</div>
                     <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4 space-y-2 text-[11px]"><p class="font-black text-slate-200 uppercase tracking-wider">🔒 Cierre de mes</p><p class="text-[10px] text-slate-400">Guarda lo que le tocó a cada uno. Si después se edita una venta vieja, aquí se ve la diferencia.</p>${closeHtml}</div>
@@ -15155,6 +15193,220 @@
                     return r;
                 };
                 w._adal = true; window.renderTodayCard = w;
+            }
+        })();
+
+        // =====================================================================
+        // ========== REINVERSIÓN DECIDIDA POR LOS SOCIOS (DEPÓSITO) ===========
+        // =====================================================================
+        // Toda la ganancia es de los socios. Lo que decidan reinvertir sale de lo disponible de cada uno
+        // y queda en el "Depósito de reinversión" (como una cuenta de ahorros) para pedidos, facturas o gastos.
+        try { window.fragReinvestMoves = window.fragReinvestMoves || JSON.parse(localStorage.getItem('fragatta_reinvest_moves') || '[]') || []; } catch (err) { window.fragReinvestMoves = []; }
+        function saveReinvestMoves() {
+            try { localStorage.setItem('fragatta_reinvest_moves', JSON.stringify(window.fragReinvestMoves)); } catch (err) {}
+            saveFinanceCfg({ reinvestMoves: window.fragReinvestMoves });
+        }
+        try { const rp = JSON.parse(localStorage.getItem('fragatta_reinvest_pref') || 'null'); window.fragReinvestPref = (window.fragReinvestPref !== undefined) ? window.fragReinvestPref : (typeof rp === 'number' ? rp : null); } catch (err) { window.fragReinvestPref = null; }
+        // % de reinversión que ustedes escogen (si no lo configuran, se usa el recomendado)
+        function reinvestPrefPct() { const v = window.fragReinvestPref; return (typeof v === 'number' && !isNaN(v)) ? v : null; }
+        function reinvestUsePct() { const v = reinvestPrefPct(); return v !== null ? v : reinvestRecoPct(); }
+        function setReinvestPref() {
+            if (!isAdmin) return showToast('Solo el administrador puede cambiarlo', 'error');
+            const cur = reinvestPrefPct();
+            const ans = prompt(`¿Qué % de lo disponible quieren reinvertir normalmente?\n\nRecomendado ahora: ${reinvestRecoPct()}%.\nDéjalo vacío para usar siempre el recomendado.`, cur !== null ? String(cur) : '');
+            if (ans === null) return;
+            const t = String(ans).trim().replace('%', '');
+            if (t === '') window.fragReinvestPref = null;
+            else { const v = parseFloat(t.replace(',', '.')); if (isNaN(v) || v < 0 || v > 100) return showToast('Escribe un número entre 0 y 100', 'error'); window.fragReinvestPref = Math.round(v * 10) / 10; }
+            try { localStorage.setItem('fragatta_reinvest_pref', JSON.stringify(window.fragReinvestPref)); } catch (err) {}
+            saveFinanceCfg({ reinvestPctPref: window.fragReinvestPref });
+            try { updateDashboard(); } catch (err) {}
+            showToast(window.fragReinvestPref === null ? 'Se usará el % recomendado' : `Su % de reinversión: ${window.fragReinvestPref}%`);
+        }
+        function reinvestRecoPct() { return (typeof recommendedReinvestPct === 'number' && recommendedReinvestPct !== null) ? recommendedReinvestPct : 10; }
+        const k1000 = v => Math.max(0, Math.floor((v || 0) / 1000) * 1000);
+        // Cómo se reparte lo que se reinvierte entre los dos
+        function reinvestSplit(amount, mode) {
+            const sh = partnerShares(), rest = (sh.s1 + sh.s2) || 100;
+            if (mode === 'socio1') return { s1: amount, s2: 0 };
+            if (mode === 'socio2') return { s1: 0, s2: amount };
+            if (mode === 'pct') { const a1 = Math.round(amount * sh.s1 / rest); return { s1: a1, s2: amount - a1 }; }
+            const a1 = Math.round(amount / 2); return { s1: a1, s2: amount - a1 };
+        }
+        // Los dos escenarios: "si todo estuviera al día" y "con la plata que hay en cuenta"
+        function reinvestScenarios(cap, ps) {
+            const pct = reinvestUsePct(), recoPct = reinvestRecoPct(), prefPct = reinvestPrefPct();
+            const sim = computeCapitalFlow({ assumeAllCollected: true }), pss = partnerSummary(sim);
+            const cartera = sales.filter(sl => sl.status !== 'PAGADO').reduce((a, sl) => a + Math.max(0, (parseFloat(sl.total) || 0) - (parseFloat(sl.paid) || 0)), 0);
+            const mk = (a1, a2) => { const tot = a1 + a2, reco = k1000(tot * pct / 100), recoR = k1000(tot * recoPct / 100), sp = reinvestSplit(reco, 'half'); return { a1, a2, tot, reco, recoR, r1: Math.max(0, a1 - sp.s1), r2: Math.max(0, a2 - sp.s2) }; };
+            const day = mk(Math.max(0, pss.socio1.available), Math.max(0, pss.socio2.available));
+            const sg = suggestedWithdrawal(cap, ps);
+            const real = sg.cash.configured ? mk(sg.socio1, sg.socio2) : null;
+            return { pct, recoPct, prefPct, day, real, sg, cartera };
+        }
+        function depositPanelHtml(cap, ps) {
+            const dep = Math.max(0, cap.reinvest || 0), sc = reinvestScenarios(cap, ps), m = moneySigned;
+            const n1 = sx(pName('socio1')), n2 = sx(pName('socio2'));
+            const col = (title, sub, x, tone, act) => !x ? `<div class="bg-slate-900/70 rounded-xl border border-slate-700 p-3 space-y-1"><p class="font-black text-white">${title}</p><p class="text-[10px] text-slate-400">${sub}</p><p class="text-slate-300">Para verlo, pon el saldo real en <button onclick="openAccountsPanel()" class="underline font-bold text-emerald-300">🏦 Mis cuentas</button>.</p></div>`
+                : `<div class="bg-slate-900/70 rounded-xl border border-${tone}-500/40 p-3 space-y-1.5">
+                    <p class="font-black text-white">${title}</p><p class="text-[10px] text-slate-400">${sub}</p>
+                    <div class="flex justify-between"><span>${n1}</span><b class="text-purple-300">${m(x.a1)}</b></div>
+                    <div class="flex justify-between"><span>${n2}</span><b class="text-indigo-300">${m(x.a2)}</b></div>
+                    <div class="flex justify-between border-t border-slate-700 pt-1"><span class="font-bold">Total</span><b class="text-white">${m(x.tot)}</b></div>
+                    ${sc.prefPct !== null ? `<div class="flex justify-between text-slate-400"><span>💡 Recomendado ${sc.recoPct}%</span><b>${m(x.recoR)}</b></div>` : ''}
+                    <div class="flex justify-between text-teal-300"><span>${sc.prefPct !== null ? `⚙️ Su % (${sc.pct}%)` : `💡 Reinvertir ${sc.pct}%`} · mitades</span><b>${m(x.reco)}</b></div>
+                    <div class="flex justify-between text-amber-300"><span>Quedaría para retirar</span><b>${n1} ${m(x.r1)} · ${n2} ${m(x.r2)}</b></div>
+                    ${act ? `<div class="flex flex-wrap gap-1.5 pt-1.5 border-t border-slate-700">${x.reco > 0 ? `<button onclick="quickReinvest(${x.reco})" class="bg-teal-500 hover:bg-teal-600 text-slate-950 px-2.5 py-1 rounded-lg font-black">🏦 Reinvertir ${m(x.reco)}</button>` : ''}${x.r1 > 0 ? `<button onclick="quickWithdraw('socio1', ${x.r1})" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-2.5 py-1 rounded-lg font-black">💸 ${n1} retira ${m(x.r1)}</button>` : ''}${x.r2 > 0 ? `<button onclick="quickWithdraw('socio2', ${x.r2})" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-2.5 py-1 rounded-lg font-black">💸 ${n2} retira ${m(x.r2)}</button>` : ''}${x.tot <= 0 ? '<span class="text-slate-400">Hoy no hay plata libre: la que hay está guardada para reponer mercancía, el depósito y las facturas que vencen.</span>' : ''}</div><p class="text-[10px] text-slate-400">Primero reinviertan y luego retiren: al retirar o reinvertir, el disponible de cada uno baja y esto se recalcula solo.</p>` : `<p class="text-[10px] text-slate-400 pt-1">Solo es una simulación: para actuar usa la columna de la plata en cuenta.</p>`}
+                </div>`;
+            const why = String(document.getElementById('reinv-reco-why')?.innerText || '').replace(/\s*Tienes configurado.*$/, '');
+            return `<div class="bg-teal-950/40 border-2 border-teal-500/50 rounded-2xl p-4 space-y-3 text-[11px] text-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div><p class="font-black text-teal-300 uppercase tracking-wider">🏦 Depósito de reinversión</p><p class="text-[10px] text-slate-400">Como una cuenta de ahorros del negocio: para el próximo pedido, facturas o gastos.</p></div>
+                    <p class="text-2xl font-black text-teal-300">${m(dep)}</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="openReinvest()" class="bg-teal-500 hover:bg-teal-600 text-slate-950 px-3 py-1.5 rounded-lg font-black">🏦 Reinvertir</button>
+                    <button onclick="switchTab('pedidos')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg font-bold">📦 Hacer pedido</button>
+                    <button onclick="payExpenseFromDeposit()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg font-bold">💸 Pagar gasto con el depósito</button>
+                    <button onclick="openDepositHistory()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg font-bold">📜 Movimientos</button>
+                    <button onclick="setReinvestPref()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg font-bold">⚙️ Su %: ${sc.prefPct !== null ? sc.prefPct + '%' : 'el recomendado'}</button>
+                </div>
+                <p class="text-[10px] text-slate-400">Las facturas de mercancía se pagan primero con lo que se recupera de las ventas (lo que costó lo vendido) y, si no alcanza, con este depósito.</p>
+                <div class="space-y-1.5">
+                    <p class="font-black text-slate-200">💡 Cuánto reinvertir y cuánto retirar</p>
+                    ${why ? `<p class="text-[10px] text-slate-400">${sx(why)}</p>` : ''}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        ${col('📋 Si todo estuviera al día', `Como si los clientes ya hubieran pagado todo (faltan por cobrar ${m(sc.cartera)}).`, sc.day, 'sky')}
+                        ${col('💵 Con la plata que hay en cuenta', sc.sg.cash.configured ? `Plata del negocio ${m(sc.sg.cash.amount)} − facturas que vencen en 15 días ${m(sc.sg.due)} − mercancía y depósito ${m(sc.sg.reserved)}. Esto es lo que de verdad pueden mover hoy.` : 'Lo que de verdad se puede sacar hoy.', sc.real, 'emerald', true)}
+                    </div>
+                </div>
+            </div>`;
+        }
+        function openReinvest() {
+            if (!isAdmin) return showToast('Solo el administrador puede registrar reinversiones', 'error');
+            let mdl = document.getElementById('reinvest-modal');
+            if (!mdl) {
+                mdl = document.createElement('div'); mdl.id = 'reinvest-modal';
+                mdl.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-3';
+                mdl.onclick = e => { if (e.target === mdl) mdl.classList.add('hidden'); };
+                document.body.appendChild(mdl);
+            }
+            const cap = computeCapitalFlow(), ps = partnerSummary(cap), sc = reinvestScenarios(cap, ps);
+            const tot = Math.max(0, ps.socio1.available) + Math.max(0, ps.socio2.available);
+            const reco = k1000(tot * sc.recoPct / 100), pref = sc.prefPct !== null ? k1000(tot * sc.prefPct / 100) : null, start = pref !== null ? pref : reco;
+            window.__riTot = tot;
+            const n1 = sx(pName('socio1')), n2 = sx(pName('socio2')), sh = partnerShares();
+            const opt = (v, t, d, chk) => `<label class="flex items-start gap-2 border border-slate-200 rounded-xl p-2 cursor-pointer has-[:checked]:border-teal-500 has-[:checked]:bg-teal-50"><input type="radio" name="ri-mode" value="${v}" ${chk ? 'checked' : ''} class="mt-0.5 accent-teal-600"><span><b class="text-slate-800">${t}</b><span class="block text-[10px] text-slate-500">${d}</span></span></label>`;
+            mdl.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[92vh] overflow-y-auto p-5 space-y-3 text-sm text-slate-700">
+                <div class="flex items-center justify-between"><h3 class="text-lg font-black text-slate-900">🏦 Reinvertir</h3><button onclick="document.getElementById('reinvest-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-xl">✕</button></div>
+                <p class="text-[12px] text-slate-500">Sale de lo disponible de los socios y queda en el Depósito de reinversión para pedidos, facturas o gastos.</p>
+                <div class="grid grid-cols-2 gap-2 text-center text-[12px]"><div class="bg-purple-50 rounded-xl p-2"><p class="text-slate-500">${n1} tiene</p><p class="font-black text-purple-700">${moneySigned(ps.socio1.available)}</p></div><div class="bg-indigo-50 rounded-xl p-2"><p class="text-slate-500">${n2} tiene</p><p class="font-black text-indigo-700">${moneySigned(ps.socio2.available)}</p></div></div>
+                <div class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-[12px] space-y-1.5"><p class="text-slate-600">Entre los dos tienen disponible <b>${moneySigned(tot)}</b>.</p><div class="flex flex-wrap gap-1.5"><button onclick="setReinvestPctInput(${sc.recoPct})" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1 rounded-lg font-bold text-xs">💡 Recomendado ${sc.recoPct}% = ${moneySigned(reco)}</button>${pref !== null ? `<button onclick="setReinvestPctInput(${sc.prefPct})" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1 rounded-lg font-bold text-xs">⚙️ Su % ${sc.prefPct}% = ${moneySigned(pref)}</button>` : ''}</div></div>
+                <div class="grid grid-cols-3 gap-2"><div><label for="ri-pct" class="block font-bold text-slate-800 mb-1">%</label><input id="ri-pct" type="number" min="0" max="100" step="1" value="${tot > 0 ? Math.round(start / tot * 1000) / 10 : 0}" oninput="onReinvestPct()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-lg font-black text-teal-700 focus:outline-none focus:border-teal-500"></div><div class="col-span-2"><label for="ri-amount" class="block font-bold text-slate-800 mb-1">¿Cuánto van a reinvertir?</label><input id="ri-amount" type="number" min="0" step="1000" value="${start}" oninput="onReinvestAmount()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-lg font-black text-slate-900 focus:outline-none focus:border-teal-500"></div></div>
+                <div class="space-y-1.5" onchange="reinvestPreview()"><p class="font-bold text-slate-800">¿Quién lo pone?</p>
+                    ${opt('half', 'Mitades (50-50)', 'Cada uno pone la mitad.', true)}
+                    ${opt('pct', `Según el reparto (${sh.s1}-${sh.s2})`, 'Cada uno pone según lo que gana.', false)}
+                    ${opt('socio1', `Solo ${n1}`, '', false)}${opt('socio2', `Solo ${n2}`, '', false)}
+                </div>
+                <div><label for="ri-note" class="block font-bold text-slate-800 mb-1">Nota (opcional)</label><input id="ri-note" type="text" placeholder="Ej: para el pedido de enero" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-500"></div>
+                <div id="ri-preview" class="bg-slate-50 rounded-xl p-3 text-[12px]"></div>
+                <div class="grid grid-cols-2 gap-2"><button onclick="document.getElementById('reinvest-modal').classList.add('hidden')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-bold">Cancelar</button><button onclick="saveReinvest()" class="bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-xl font-black">Reinvertir</button></div>
+            </div>`;
+            mdl.classList.remove('hidden');
+            reinvestPreview();
+        }
+        function quickReinvest(amount) { openReinvest(); const a = document.getElementById('ri-amount'); if (a) { a.value = amount; onReinvestAmount(); } }
+        function quickWithdraw(p, amount) { openPartnerMove('out', p); const a = document.getElementById('pm-amount'); if (a) { a.value = amount; a.dispatchEvent(new Event('input', { bubbles: true })); } }
+        function setReinvestPctInput(pct) { const e = document.getElementById('ri-pct'); if (e) e.value = pct; onReinvestPct(); }
+        function onReinvestPct() { const pc = Math.max(0, Math.min(100, parseFloat(document.getElementById('ri-pct')?.value) || 0)); const a = document.getElementById('ri-amount'); if (a) a.value = k1000((window.__riTot || 0) * pc / 100); reinvestPreview(); }
+        function onReinvestAmount() { const a = parseFloat(document.getElementById('ri-amount')?.value) || 0, e = document.getElementById('ri-pct'); if (e) e.value = (window.__riTot || 0) > 0 ? Math.round(a / window.__riTot * 1000) / 10 : 0; reinvestPreview(); }
+        function readReinvestForm() {
+            const amount = Math.max(0, Math.round(parseFloat(document.getElementById('ri-amount')?.value) || 0));
+            const mode = document.querySelector('input[name="ri-mode"]:checked')?.value || 'half';
+            return { amount, mode, ...reinvestSplit(amount, mode), note: (document.getElementById('ri-note')?.value || '').trim() };
+        }
+        function reinvestPreview() {
+            const el = document.getElementById('ri-preview'); if (!el) return;
+            const v = readReinvestForm(), ps = partnerSummary();
+            const line = (p, a, c) => { const left = ps[p].available - a; return `<p>${sx(pName(p))} pone <b class="${c}">${moneySigned(a)}</b> → le queda <b class="${left < -0.5 ? 'text-rose-600' : 'text-slate-900'}">${moneySigned(left)}</b>${left < -0.5 ? ' ⚠️ no le alcanza' : ''}</p>`; };
+            el.innerHTML = `${line('socio1', v.s1, 'text-purple-700')}${line('socio2', v.s2, 'text-indigo-700')}<p class="mt-1 text-teal-700 font-bold">El depósito quedaría en ${moneySigned(Math.max(0, computeCapitalFlow().reinvest || 0) + v.amount)}</p>`;
+        }
+        function saveReinvest() {
+            if (!isAdmin) return;
+            const v = readReinvestForm();
+            if (v.amount <= 0) return showToast('Escribe cuánto van a reinvertir', 'error');
+            const ps = partnerSummary();
+            const short = ['socio1', 'socio2'].filter(p => v[p === 'socio1' ? 's1' : 's2'] - ps[p].available > 0.5);
+            if (short.length) return showToast(`${short.map(pName).join(' y ')} no tiene${short.length > 1 ? 'n' : ''} disponible suficiente`, 'error');
+            const now = new Date();
+            const mv = { id: 'RINV-' + Date.now(), at: now.toISOString(), s1: v.s1, s2: v.s2, mode: v.mode, note: v.note };
+            window.fragReinvestMoves.push(mv); saveReinvestMoves();
+            try { logAudit('Reinversión de socios', `${pName('socio1')} ${moneySigned(v.s1)} · ${pName('socio2')} ${moneySigned(v.s2)}`, moneySigned(v.amount), '🏦'); } catch (err) {}
+            document.getElementById('reinvest-modal')?.classList.add('hidden');
+            try { updateDashboard(); } catch (err) {}
+            showToast(`Reinvertidos ${moneySigned(v.amount)} al Depósito`);
+        }
+        function deleteReinvestMove(id) {
+            if (!isAdmin) return;
+            const mv = window.fragReinvestMoves.find(x => x.id === id); if (!mv) return;
+            if (!confirm(`¿Borrar esta reinversión de ${moneySigned((mv.s1 || 0) + (mv.s2 || 0))}? La plata vuelve a lo disponible de cada socio.`)) return;
+            window.fragReinvestMoves = window.fragReinvestMoves.filter(x => x.id !== id); saveReinvestMoves();
+            try { logAudit('Reinversión borrada', id, moneySigned((mv.s1 || 0) + (mv.s2 || 0)), '🗑️'); } catch (err) {}
+            try { updateDashboard(); } catch (err) {}
+            openDepositHistory();
+        }
+        function openDepositHistory() {
+            let mdl = document.getElementById('deposit-history-modal');
+            if (!mdl) {
+                mdl = document.createElement('div'); mdl.id = 'deposit-history-modal';
+                mdl.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-3';
+                mdl.onclick = e => { if (e.target === mdl) mdl.classList.add('hidden'); };
+                document.body.appendChild(mdl);
+            }
+            const cap = computeCapitalFlow();
+            const rows = [
+                ...window.fragReinvestMoves.map(r => ({ t: new Date(r.at).getTime(), html: `<tr class="border-b border-slate-100"><td class="py-1.5">${new Date(r.at).toLocaleDateString('es-CO')}</td><td>🏦 Reinversión${r.note ? ` · ${sx(r.note)}` : ''}<span class="block text-[10px] text-slate-500">${sx(pName('socio1'))} ${moneySigned(r.s1 || 0)} · ${sx(pName('socio2'))} ${moneySigned(r.s2 || 0)}</span></td><td class="text-right font-black text-teal-700">+${moneySigned((r.s1 || 0) + (r.s2 || 0))}</td><td class="text-right">${isAdmin ? `<button onclick="deleteReinvestMove('${sx(r.id)}')" class="text-rose-500 hover:text-rose-700" title="Borrar">🗑️</button>` : ''}</td></tr>` })),
+                ...expenses.filter(e => e.fromDeposit).map(e => ({ t: (parseEsDate(e.date) || new Date(0)).getTime(), html: `<tr class="border-b border-slate-100"><td class="py-1.5">${sx(String(e.date || '').split(' ')[0])}</td><td>💸 Gasto · ${sx(e.desc || '')}</td><td class="text-right font-black text-rose-600">−${moneySigned(parseFloat(e.amount) || 0)}</td><td></td></tr>` }))
+            ].sort((a, b) => b.t - a.t);
+            mdl.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-3 text-sm text-slate-700">
+                <div class="flex items-center justify-between"><h3 class="text-lg font-black text-slate-900">📜 Depósito de reinversión</h3><button onclick="document.getElementById('deposit-history-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-xl">✕</button></div>
+                <p class="text-[12px]">Saldo hoy: <b class="text-teal-700 text-base">${moneySigned(Math.max(0, cap.reinvest || 0))}</b></p>
+                ${rows.length ? `<table class="w-full text-[12px]"><thead><tr class="text-slate-500 border-b"><th class="text-left py-1">Fecha</th><th class="text-left">Movimiento</th><th class="text-right">Valor</th><th></th></tr></thead><tbody>${rows.map(r => r.html).join('')}</tbody></table>` : '<p class="text-slate-500 text-[12px]">Todavía no hay reinversiones registradas con el botón 🏦 Reinvertir.</p>'}
+                <p class="text-[11px] text-slate-500">El saldo también incluye la reinversión automática de antes (si la había) y baja cuando una factura de mercancía no alcanza a pagarse con lo recuperado de las ventas.</p>
+            </div>`;
+            mdl.classList.remove('hidden');
+        }
+        function payExpenseFromDeposit() {
+            openExpenseModal('Otro');
+            const c = document.getElementById('exp-from-deposit'); if (c) c.checked = true;
+        }
+        (function wireReinvest() {
+            const oem = window.openExpenseModal;
+            if (typeof oem === 'function' && !oem._rinv) {
+                const w = function () {
+                    const r = oem.apply(this, arguments);
+                    try {
+                        const c = document.getElementById('exp-from-deposit'); if (c) c.checked = false;
+                        const h = document.getElementById('exp-dep-hint'); if (h) h.textContent = `Saldo del depósito: ${moneySigned(Math.max(0, computeCapitalFlow().reinvest || 0))}. No se descuenta de lo disponible de los socios.`;
+                        document.getElementById('exp-dep-box')?.classList.toggle('hidden', !isAdmin);
+                    } catch (err) {}
+                    return r;
+                };
+                w._rinv = true; Object.keys(oem).forEach(k => { w[k] = oem[k]; }); window.openExpenseModal = w;
+            }
+            const sve = window.saveExpense;
+            if (typeof sve === 'function' && !sve._rinv) {
+                const w = function () {
+                    const dep = !!document.getElementById('exp-from-deposit')?.checked && isAdmin;
+                    const before = new Set(expenses.map(x => x.id));
+                    const r = sve.apply(this, arguments);
+                    if (dep) {
+                        expenses.filter(x => !before.has(x.id)).forEach(x => { x.fromDeposit = true; if (isFirebaseConnected && db) db.collection('expenses').doc(String(x.id)).set({ fromDeposit: true }, { merge: true }); });
+                        saveDataLocalOnly(); try { updateDashboard(); } catch (err) {}
+                    }
+                    return r;
+                };
+                w._rinv = true; Object.keys(sve).forEach(k => { w[k] = sve[k]; }); window.saveExpense = w;
             }
         })();
 
