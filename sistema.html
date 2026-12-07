@@ -433,6 +433,9 @@
                                 <button onclick="openWithdrawalModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl transition shadow-md flex items-center gap-1.5">
                                     <i class="fa-solid fa-hand-holding-dollar"></i> Registrar Retiro de Socio
                                 </button>
+                                <button onclick="openPartnerMove('in')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl transition shadow-md flex items-center gap-1.5">
+                                    <i class="fa-solid fa-sack-dollar"></i> Aporte de Socio
+                                </button>
                             </div>
                         </div>
 
@@ -519,18 +522,20 @@
                             </div>
                         </div>
 
+                        <div id="socios-v2" class="space-y-4"></div>
+
                         <!-- REPARTO DE LA GANANCIA (CONFIGURACIÓN ÚNICA) -->
                         <div id="profit-split-panel" class="bg-slate-800/70 p-4 sm:p-5 rounded-2xl border-2 border-emerald-500/50 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <h4 class="text-xs font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-chart-pie"></i> Reparto de la ganancia</h4>
                                 <span id="rp-sum" class="text-[11px] font-black text-emerald-300"></span>
                             </div>
-                            <p class="text-[11px] text-slate-300 leading-relaxed">Cada venta primero <strong class="text-white">repone lo que costó la mercancía</strong> y paga los <strong class="text-white">gastos e insumos</strong>. Lo que queda es la <strong class="text-white">ganancia</strong>, y se reparte así (siempre suma 100%). <strong class="text-white">Un cambio aplica desde hoy</strong>: lo ya ganado no cambia.</p>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">Cada venta primero <strong class="text-white">repone lo que costó la mercancía</strong> y paga los <strong class="text-white">gastos e insumos</strong>. Lo que queda es la <strong class="text-white">ganancia</strong>, y se reparte así (siempre suma 100%). <strong class="text-white">Al guardar escoges desde cuándo aplica</strong>: desde hoy, desde una fecha o desde el inicio.</p>
                             <div class="w-full h-7 bg-slate-900 rounded-xl overflow-hidden flex" id="rp-bar"></div>
                             <div class="grid grid-cols-3 gap-2">
                                 <label class="bg-slate-900/85 rounded-xl border border-emerald-500/50 p-2.5 text-center"><span class="block text-[10px] font-bold text-emerald-300 uppercase">Reinversión</span><span class="flex items-center justify-center gap-1 mt-1"><input id="rp-r" type="number" min="0" max="100" step="1" oninput="onSplitInput('r')" class="w-16 bg-slate-800 border border-emerald-500/60 rounded-lg px-1.5 py-1 text-base font-black text-emerald-300 text-center focus:outline-none"><span class="text-emerald-300 font-bold">%</span></span><span class="block text-[9px] text-slate-400 mt-1">Comprar más mercancía</span></label>
-                                <label class="bg-slate-900/85 rounded-xl border border-purple-500/50 p-2.5 text-center"><span class="block text-[10px] font-bold text-purple-300 uppercase">Socio 1</span><span class="flex items-center justify-center gap-1 mt-1"><input id="rp-s1" type="number" min="0" max="100" step="1" oninput="onSplitInput('s1')" class="w-16 bg-slate-800 border border-purple-500/60 rounded-lg px-1.5 py-1 text-base font-black text-purple-300 text-center focus:outline-none"><span class="text-purple-300 font-bold">%</span></span><span class="block text-[9px] text-slate-400 mt-1">Propietario A</span></label>
-                                <label class="bg-slate-900/85 rounded-xl border border-indigo-500/50 p-2.5 text-center"><span class="block text-[10px] font-bold text-indigo-300 uppercase">Socio 2</span><span class="flex items-center justify-center gap-1 mt-1"><input id="rp-s2" type="number" min="0" max="100" step="1" oninput="onSplitInput('s2')" class="w-16 bg-slate-800 border border-indigo-500/60 rounded-lg px-1.5 py-1 text-base font-black text-indigo-300 text-center focus:outline-none"><span class="text-indigo-300 font-bold">%</span></span><span class="block text-[9px] text-slate-400 mt-1">Propietario B</span></label>
+                                <label class="bg-slate-900/85 rounded-xl border border-purple-500/50 p-2.5 text-center"><span id="rp-s1-label" class="block text-[10px] font-bold text-purple-300 uppercase">Socio 1</span><span class="flex items-center justify-center gap-1 mt-1"><input id="rp-s1" type="number" min="0" max="100" step="1" oninput="onSplitInput('s1')" class="w-16 bg-slate-800 border border-purple-500/60 rounded-lg px-1.5 py-1 text-base font-black text-purple-300 text-center focus:outline-none"><span class="text-purple-300 font-bold">%</span></span><span class="block text-[9px] text-slate-400 mt-1">Propietario A</span></label>
+                                <label class="bg-slate-900/85 rounded-xl border border-indigo-500/50 p-2.5 text-center"><span id="rp-s2-label" class="block text-[10px] font-bold text-indigo-300 uppercase">Socio 2</span><span class="flex items-center justify-center gap-1 mt-1"><input id="rp-s2" type="number" min="0" max="100" step="1" oninput="onSplitInput('s2')" class="w-16 bg-slate-800 border border-indigo-500/60 rounded-lg px-1.5 py-1 text-base font-black text-indigo-300 text-center focus:outline-none"><span class="text-indigo-300 font-bold">%</span></span><span class="block text-[9px] text-slate-400 mt-1">Propietario B</span></label>
                             </div>
                             <p id="rp-example" class="text-[11px] text-slate-300"></p>
                             <div class="flex flex-wrap gap-2 justify-end">
@@ -544,6 +549,9 @@
                             </div>
                         </div>
 
+                        <details id="socios-detail" class="bg-slate-800/40 rounded-2xl border border-slate-700/70 p-3 sm:p-4">
+                        <summary class="cursor-pointer text-xs font-bold text-slate-300 select-none">📊 Ver detalle (fases, fondo de reposición, tablas y simulador anterior)</summary>
+                        <div class="space-y-4 pt-3">
                         <!-- FILA 2.5: PROTECCIÓN DE CAPITAL & CAPITALIZACIÓN POR FASES (SOLO ADMIN) -->
                         <div class="bg-slate-800/60 p-4 sm:p-5 rounded-2xl border border-emerald-500/40 space-y-4">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -657,7 +665,7 @@
                                     <div class="flex justify-between items-center gap-2">
                                         <div class="flex items-center gap-2">
                                             <span class="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center text-xs font-bold">S1</span>
-                                            <span class="font-bold text-sm text-white">Socio 1 (Propietario A)</span>
+                                            <span id="socio1-title" class="font-bold text-sm text-white">Socio 1</span>
                                         </div>
                                         <div class="flex items-center gap-1 bg-purple-500/15 px-2 py-1 rounded-lg border border-purple-500/40">
                                             <input type="number" id="socio1-pct-input" min="0" max="100" step="1" value="50" readonly title="Se cambia en el panel Reparto de la ganancia" onclick="document.getElementById('profit-split-panel').scrollIntoView({behavior:'smooth',block:'center'})" class="w-12 bg-slate-900 border border-purple-400/50 rounded px-1 py-0.5 text-xs font-black text-purple-300 text-center focus:outline-none">
@@ -685,7 +693,7 @@
                                     <div class="flex justify-between items-center gap-2">
                                         <div class="flex items-center gap-2">
                                             <span class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-xs font-bold">S2</span>
-                                            <span class="font-bold text-sm text-white">Socio 2 (Propietario B)</span>
+                                            <span id="socio2-title" class="font-bold text-sm text-white">Socio 2</span>
                                         </div>
                                         <div class="flex items-center gap-1 bg-indigo-500/15 px-2 py-1 rounded-lg border border-indigo-500/40">
                                             <input type="number" id="socio2-pct-input" min="0" max="100" step="1" value="50" readonly title="Se cambia en el panel Reparto de la ganancia" onclick="document.getElementById('profit-split-panel').scrollIntoView({behavior:'smooth',block:'center'})" class="w-12 bg-slate-900 border border-indigo-400/50 rounded px-1 py-0.5 text-xs font-black text-indigo-300 text-center focus:outline-none">
@@ -709,6 +717,8 @@
                                 </div>
                             </div>
                         </div>
+                        </div>
+                        </details>
                     </div>
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <div class="lg:col-span-2 bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
@@ -794,6 +804,22 @@
                                                 <option value="DETAL">Venta al Detal</option>
                                                 <option value="POR_MAYOR">Venta Por Mayor</option>
                                             </select>
+                                        </div>
+                                        <!-- ORIGEN DE LA VENTA, RECOMENDADO Y SOCIO -->
+                                        <div class="mt-1 bg-rose-50/60 border border-rose-100 rounded-xl p-2 space-y-1.5">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <label for="pos-source" class="text-xs text-slate-600 font-bold whitespace-nowrap">📣 Llegó por</label>
+                                                <select id="pos-source" class="bg-white border border-rose-200 text-slate-800 rounded-xl px-2 py-1 text-xs font-bold focus:outline-none max-w-[60%]"></select>
+                                            </div>
+                                            <div class="flex items-center justify-between gap-2">
+                                                <label for="pos-ref-code" class="text-xs text-slate-600 font-bold">🤝 Código</label>
+                                                <div class="flex gap-1 max-w-[60%]"><input id="pos-ref-code" placeholder="Opcional" onchange="applyPosRefCode()" class="min-w-0 w-full bg-white border border-rose-200 rounded-xl px-2 py-1 text-xs font-bold uppercase focus:outline-none"><button type="button" onclick="applyPosRefCode()" class="shrink-0 bg-slate-900 text-white rounded-lg px-2 text-[11px] font-bold">Aplicar</button></div>
+                                            </div>
+                                            <p id="pos-ref-status" class="text-[10px] font-bold"></p>
+                                            <div class="admin-only hidden flex items-center justify-between gap-2">
+                                                <label for="pos-partner" class="text-xs text-slate-600 font-bold whitespace-nowrap">👥 Atendió (socio)</label>
+                                                <select id="pos-partner" class="bg-white border border-rose-200 text-slate-800 rounded-xl px-2 py-1 text-xs font-bold focus:outline-none max-w-[60%]"></select>
+                                            </div>
                                         </div>
                                         <div class="flex items-center justify-between pt-1">
                                             <label class="text-xs text-slate-600 font-bold">Fecha Venta:</label>
@@ -1956,6 +1982,16 @@
                         <option value="Otro" selected>Otro</option>
                     </select>
                 </div>
+                <div id="exp-ad-box" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-2">
+                    <label for="exp-ad-platform" class="block font-bold text-rose-800 mb-1">¿En qué plataforma fue la publicidad?</label>
+                    <select id="exp-ad-platform" class="w-full bg-white border border-rose-200 rounded-xl px-3 py-2 text-slate-800 font-bold focus:outline-none">
+                        <option value="meta">📱 Instagram y Facebook (Meta)</option>
+                        <option value="tiktok">🎵 TikTok</option>
+                        <option value="google">🔎 Google</option>
+                        <option value="otro">Otra</option>
+                    </select>
+                    <p class="text-[10px] text-rose-700 mt-1">Así el reporte 📈 Crecer → Publicidad te dice si cada plataforma se paga sola.</p>
+                </div>
                 <div>
                     <label class="block font-bold text-slate-600 mb-1">Descripción del Gasto:</label>
                     <input type="text" id="exp-desc" required placeholder="Ej: Empaques o envíos" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none">
@@ -2179,9 +2215,24 @@
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div><label class="block mb-1">Cantidad</label><input type="number" id="loss-qty" min="1" value="1" required oninput="updateLossPreview()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"></div>
-                    <div><label class="block mb-1">Motivo</label><select id="loss-reason" onchange="updateLossPreview()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"><option>Daño / rotura</option><option>Vencido / dañado</option><option>Robo / faltante</option><option>🧪 Tester (frasco para probar)</option><option>🎁 Muestra / decant regalado</option><option>📣 Regalo / publicidad</option><option>Otro</option></select></div>
+                    <div><label class="block mb-1">Motivo</label><select id="loss-reason" onchange="updateLossPreview()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"><option>Daño / rotura</option><option>Vencido / dañado</option><option>Robo / faltante</option><option>🧪 Tester (frasco para probar)</option><option>🎁 Regalo de socio</option><option>🎁 Muestra / decant regalado</option><option>📣 Regalo / publicidad</option><option>Otro</option></select></div>
                 </div>
                 <div id="loss-unit-box" class="hidden"><label class="block mb-1">¿En qué?</label><select id="loss-unit" onchange="updateLossPreview()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"><option value="u">Frascos completos (unidades)</option><option value="ml">Mililitros (decant sacado de un frasco abierto)</option></select></div>
+                <div id="loss-gift-box" class="hidden bg-purple-50 border border-purple-200 rounded-xl p-2.5 space-y-2">
+                    <div id="loss-gift-pay" class="hidden">
+                        <p class="mb-1 text-purple-900">¿Quién lo paga? <span class="font-normal text-purple-700">(se descuenta de su ganancia)</span></p>
+                        <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                            <label class="flex items-center gap-1 bg-white border border-purple-200 rounded-lg px-2 py-1.5 cursor-pointer has-[:checked]:border-purple-600 has-[:checked]:ring-1 has-[:checked]:ring-purple-600"><input type="radio" name="loss-gift-by" value="half" checked onchange="updateLossPreview()">Mitades</label>
+                            <label class="flex items-center gap-1 bg-white border border-purple-200 rounded-lg px-2 py-1.5 cursor-pointer has-[:checked]:border-purple-600 has-[:checked]:ring-1 has-[:checked]:ring-purple-600"><input type="radio" name="loss-gift-by" value="socio1" onchange="updateLossPreview()"><span id="loss-gift-socio1-label" class="truncate">Solo socio 1</span></label>
+                            <label class="flex items-center gap-1 bg-white border border-purple-200 rounded-lg px-2 py-1.5 cursor-pointer has-[:checked]:border-purple-600 has-[:checked]:ring-1 has-[:checked]:ring-purple-600"><input type="radio" name="loss-gift-by" value="socio2" onchange="updateLossPreview()"><span id="loss-gift-socio2-label" class="truncate">Solo socio 2</span></label>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5">
+                        <div class="col-span-3"><label for="loss-client" class="block mb-1 text-purple-900">¿Para quién?</label><input id="loss-client" list="loss-client-list" placeholder="Clienta registrada o nueva" class="w-full bg-white border border-purple-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"><datalist id="loss-client-list"></datalist></div>
+                        <div class="col-span-2"><label for="loss-client-phone" class="block mb-1 text-purple-900">Celular</label><input id="loss-client-phone" inputmode="numeric" placeholder="Si es nueva" class="w-full bg-white border border-purple-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"></div>
+                    </div>
+                    <p class="text-[10px] font-normal text-purple-700">Si no está registrada, se registra sola. Queda en su historial y en 📈 Crecer → Publicidad ves si después compró.</p>
+                </div>
                 <div><label class="block mb-1">Observaciones (opcional)</label><input type="text" id="loss-notes" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"></div>
                 <p id="loss-preview" class="text-[11px] text-slate-600"></p>
                 <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-black text-xs">Registrar y descontar del stock</button>
@@ -2763,6 +2814,7 @@
                     socio1Percent = data.socio1Percent ?? socio1Percent;
                     socio2Percent = data.socio2Percent ?? socio2Percent;
                     stockReservePercent = data.stockReservePercent ?? stockReservePercent;
+                    try { applyFinancePartnerCfg(data); } catch (err) {}
                     if (Array.isArray(data.pctHistory)) { pctHistory = data.pctHistory; try { localStorage.setItem('fragatta_pct_history', JSON.stringify(pctHistory)); } catch (err) {} }
                     if(document.activeElement !== document.getElementById('admin-bank-savings')) {
                         const bs = document.getElementById('admin-bank-savings'); if(bs) bs.value = bankSavings;
@@ -2983,7 +3035,7 @@
             if (isFirebaseConnected && db) db.collection("admin_config").doc("finance").set({ socio1Percent, socio2Percent }, { merge: true });
             updateDashboard();
             const sh = partnerShares();
-            showToast(`Reinversión ${sh.r}% · Socio 1 ${sh.s1}% · Socio 2 ${sh.s2}% (suman 100%)`);
+            showToast(`Reinversión ${sh.r}% · ${pName('socio1')} ${sh.s1}% · ${pName('socio2')} ${sh.s2}% (suman 100%)`);
         }
 
         let recommendedReinvestPct = null;
@@ -3010,7 +3062,7 @@
             }
             updateDashboard();
             const sh = partnerShares();
-            showToast(`Reinversión ${sh.r}% · Socio 1 ${sh.s1}% · Socio 2 ${sh.s2}% (suman 100%)`);
+            showToast(`Reinversión ${sh.r}% · ${pName('socio1')} ${sh.s1}% · ${pName('socio2')} ${sh.s2}% (suman 100%)`);
         }
 
         function switchTab(tabId) {
@@ -3066,7 +3118,7 @@
             const num = (v) => parseFloat(v) || 0;
             const r0 = (v) => Math.round(v);
             const pctTxt = (part, whole) => whole !== 0 ? `${((part / whole) * 100).toFixed(1)}%` : '0.0%';
-            const partnerName = (id) => id === 'socio2' ? 'Socio 2 (Propietario B)' : 'Socio 1 (Propietario A)';
+            const partnerName = (id) => id === 'socio2' || id === 'socio1' ? pName(id) : 'Sin socio asignado';
 
             const pSales = sales.filter(s => inPeriod(saleDate(s))).sort((x, y) => saleDate(x) - saleDate(y));
             const pExpensesAll = expenses.filter(e => inPeriod(parseEsDate(e.date)));
@@ -3235,8 +3287,8 @@
                 { 'Concepto': 'Pagos (abonos) realizados a proveedores', 'Valor': r0(sumSupPay), 'Nota': 'Ver hoja Pagos_Proveedores' },
                 { 'Concepto': '', 'Valor': '', 'Nota': '' },
                 { 'Concepto': 'SOCIOS', 'Valor': '', 'Nota': '' },
-                { 'Concepto': 'Retiros Socio 1', 'Valor': r0(pWithdrawals.filter(w => w.partner !== 'socio2').reduce((a, w) => a + num(w.amount), 0)), 'Nota': '' },
-                { 'Concepto': 'Retiros Socio 2', 'Valor': r0(pWithdrawals.filter(w => w.partner === 'socio2').reduce((a, w) => a + num(w.amount), 0)), 'Nota': '' },
+                { 'Concepto': 'Retiros ' + pName('socio1'), 'Valor': r0(pWithdrawals.filter(w => w.partner !== 'socio2').reduce((a, w) => a + num(w.amount), 0)), 'Nota': '' },
+                { 'Concepto': 'Retiros ' + pName('socio2'), 'Valor': r0(pWithdrawals.filter(w => w.partner === 'socio2').reduce((a, w) => a + num(w.amount), 0)), 'Nota': '' },
                 { 'Concepto': '', 'Valor': '', 'Nota': '' },
                 { 'Concepto': 'VENTAS POR CANAL', 'Valor': '', 'Nota': '' }
             ];
@@ -5419,7 +5471,11 @@
             const pctOverride = opts && opts.pct !== undefined ? opts.pct : null;
             const pct = pctOverride !== null ? pctOverride : Math.max(0, Math.min(100, parseFloat(stockReservePercent) || 0)) / 100;
             const pctFor = (t) => pctOverride !== null ? pctOverride : Math.max(0, Math.min(100, pctAt(t).r)) / 100;
-            const s1For = (t) => Math.max(0, Math.min(100, pctAt(t).s1)) / 100;
+            const s1For = (t) => opts && opts.s1 !== undefined ? opts.s1 : Math.max(0, Math.min(100, pctAt(t).s1)) / 100;
+            // Aportes de socios (préstamo o capital) y fondo de emergencia
+            const loan = { socio1: 0, socio2: 0 }, loanRepaid = { socio1: 0, socio2: 0 }, contributed = { socio1: { loan: 0, capital: 0 }, socio2: { loan: 0, capital: 0 } };
+            const emTarget = opts && opts.noEmergency ? 0 : Math.max(0, parseFloat(window.fragEmergencyTarget) || 0);
+            let emergency = 0;
             let s1Acc = 0, s2Acc = 0;
             const byMonth = {};
             const bmOf = (t) => { const k = getMonthKey(new Date(t > 0 ? t : 0)); return byMonth[k] = byMonth[k] || { cash: 0, cost: 0, fund: 0, phase1: 0, expenses: 0, reinvest: 0, s1: 0, s2: 0 }; };
@@ -5449,6 +5505,22 @@
                 const d = new Date(s.rawDate || 0);
                 events.push({ t: isNaN(d) ? 0 : d.getTime(), order: 1, kind: 'sale', cash: paid, cost });
             });
+            let moves = []; try { moves = cashMoves || []; } catch (err) { moves = []; }
+            moves.forEach(mv => {
+                if (!mv || mv.type !== 'in' || (mv.partner !== 'socio1' && mv.partner !== 'socio2')) return;
+                const amount = parseFloat(mv.amount) || 0; if (amount <= 0) return;
+                const d = mv.at ? new Date(mv.at) : new Date(String(mv.date || '').slice(0, 10) + 'T12:00:00');
+                events.push({ t: isNaN(d) ? 0 : d.getTime(), order: 0, kind: 'contrib', amount, partner: mv.partner, loan: mv.kind !== 'capital' });
+            });
+            // Regalos de socios: el costo del perfume sale de la ganancia (mitades o un solo socio) y queda para volver a comprarlo
+            const giftCost = { socio1: 0, socio2: 0 };
+            let gl = []; try { gl = losses || []; } catch (err) { gl = []; }
+            gl.forEach(l => {
+                if (!l || !l.giftBy || l.giftBy === 'none') return;
+                const amount = parseFloat(l.total) || 0; if (amount <= 0) return;
+                const d = new Date(l.rawDate || 0);
+                events.push({ t: isNaN(d) ? 0 : d.getTime(), order: 2, kind: 'gift', amount, by: l.giftBy });
+            });
             // Ajuste manual de ventas: se aplica al inicio (positivo = dinero cobrado sin costo, negativo = monto por recuperar)
             const adj = parseFloat(salesAdjustment) || 0;
             if (adj > 0) events.push({ t: -1, order: 1, kind: 'sale', cash: adj, cost: 0 });
@@ -5457,7 +5529,7 @@
 
             let pending = 0, fund = 0, reinvest = 0, grossMargin = 0, distributable = 0, profitDebt = 0;
             // Flujos acumulados: a dónde fue cada peso cobrado
-            const flow = { cash: 0, cost: 0, phase1: 0, fund: 0, expenses: 0, reinvest: 0, partners: 0 };
+            const flow = { cash: 0, cost: 0, phase1: 0, fund: 0, expenses: 0, reinvest: 0, partners: 0, contrib: 0, loanRepay: 0, emergency: 0, gifts: 0 };
             const applyMargin = (m, t) => {
                 // La ganancia primero cubre insumos y gastos pendientes; lo que sobra se reinvierte (%) y se reparte
                 // con los % que estaban vigentes en la fecha de esa venta (un cambio de % no altera el pasado)
@@ -5467,6 +5539,18 @@
                 profitDebt -= cover;
                 flow.expenses += cover; bmx.expenses += cover;
                 m -= cover;
+                // Préstamos de socios: se devuelven de la ganancia antes de repartir
+                const owed = loan.socio1 + loan.socio2;
+                if (owed > 0.5 && m > 0) {
+                    const rep = Math.min(owed, m), r1 = rep * loan.socio1 / owed;
+                    loan.socio1 -= r1; loan.socio2 -= rep - r1; loanRepaid.socio1 += r1; loanRepaid.socio2 += rep - r1;
+                    m -= rep; flow.loanRepay += rep; bmx.loanRepay = (bmx.loanRepay || 0) + rep;
+                }
+                // Fondo de emergencia: se llena hasta la meta antes de repartir
+                if (emTarget > emergency && m > 0) {
+                    const e = Math.min(emTarget - emergency, m);
+                    emergency += e; m -= e; flow.emergency += e; bmx.emergency = (bmx.emergency || 0) + e;
+                }
                 const reinv = m * pctFor(t);
                 reinvest += reinv;
                 distributable += m - reinv;
@@ -5496,6 +5580,17 @@
                         const bmx = bmOf(ev.t); bmx.expenses += fromProfit; bmx.s1 -= fromProfit * share1; bmx.s2 -= fromProfit * (1 - share1);
                     }
                     profitDebt += ev.amount - fromProfit;
+                } else if (ev.kind === 'gift') {
+                    const a1 = ev.by === 'socio1' ? ev.amount : ev.by === 'socio2' ? 0 : ev.amount / 2, a2 = ev.amount - a1;
+                    s1Acc -= a1; s2Acc -= a2; giftCost.socio1 += a1; giftCost.socio2 += a2;
+                    fund += ev.amount; flow.gifts += ev.amount; flow.partners -= ev.amount;
+                    const bmg = bmOf(ev.t); bmg.s1 -= a1; bmg.s2 -= a2; bmg.gifts = (bmg.gifts || 0) + ev.amount;
+                } else if (ev.kind === 'contrib') {
+                    // Aporte de un socio: primero paga lo que falta por recuperar de facturas y lo demás queda para mercancía
+                    contributed[ev.partner][ev.loan ? 'loan' : 'capital'] += ev.amount;
+                    if (ev.loan) loan[ev.partner] += ev.amount;
+                    const toCover = Math.min(pending, ev.amount);
+                    pending -= toCover; fund += ev.amount - toCover; flow.contrib += ev.amount;
                 } else {
                     const toCover = Math.min(pending, ev.cash);
                     pending -= toCover;
@@ -5515,7 +5610,7 @@
                 }
             });
             const netProfit = grossMargin - invIns - opExpenses;
-            return { invMerc, invIns, opExpenses, pending, fund, reinvest, grossMargin, netProfit, distributable, recoverTotal, profitDebt, flow, pct, s1Earned: s1Acc, s2Earned: s2Acc, byMonth };
+            return { invMerc, invIns, opExpenses, pending, fund, reinvest, grossMargin, netProfit, distributable, recoverTotal, profitDebt, flow, pct, s1Earned: s1Acc, s2Earned: s2Acc, byMonth, loanOwed: loan, loanRepaid, contributed, emergency, emTarget, giftCost };
         }
 
         function renderReinvestRecommendation(cap) {
@@ -5581,8 +5676,7 @@
             const sim = computeCapitalFlow({ assumeAllCollected: true });
             const cashAfter = (parseFloat(cashNow) || 0) + cartera - debtMerc - debtIns;
             const simDist = Math.max(0, sim.distributable);
-            const s1 = simDist * (p1Pct / 100);
-            const s2 = simDist - s1;
+            const psNow = partnerSummary(cap), psSim = partnerSummary(sim);
             const tr = (label, now, after, color, bold) => `
                 <tr class="border-b border-slate-800 ${bold ? 'font-black' : ''}">
                     <td class="py-1.5 pr-2 ${color}">${label}</td>
@@ -5604,8 +5698,8 @@
                         ${tr('Reinversión', money(cap.reinvest), money(sim.reinvest), 'text-emerald-300')}
                         ${tr('Disponible para comprar mercancía', money(cap.fund + cap.reinvest), money(sim.fund + sim.reinvest), 'text-amber-300', true)}
                         ${tr('Utilidad repartible', money(Math.max(0, cap.distributable)), money(simDist), 'text-purple-300', true)}
-                        ${tr(`&nbsp;&nbsp;↳ Socio 1 (${Math.round(p1Pct * 10) / 10}%)`, money(Math.max(0, cap.distributable) * (p1Pct / 100)), money(s1), 'text-purple-300')}
-                        ${tr(`&nbsp;&nbsp;↳ Socio 2 (${Math.round(p2Pct * 10) / 10}%)`, money(Math.max(0, cap.distributable) * (p2Pct / 100)), money(s2), 'text-indigo-300')}
+                        ${tr(`&nbsp;&nbsp;↳ Disponible ${pName('socio1')}`, money(psNow.socio1.available), money(psSim.socio1.available), 'text-purple-300')}
+                        ${tr(`&nbsp;&nbsp;↳ Disponible ${pName('socio2')}`, money(psNow.socio2.available), money(psSim.socio2.available), 'text-indigo-300')}
                     </tbody>
                 </table>
                 <p class="text-[10px] ${cashAfter < 0 ? 'text-rose-300' : 'text-slate-400'} mt-2">${cashAfter < 0 ? 'Ni cobrando toda la cartera alcanza para pagar a todos los proveedores. Prioriza cobrar y evita retiros de socios.' : 'Mientras no cobres la cartera, la columna "Hoy" es la real. Prioriza cobrar a los clientes más atrasados.'}</p>`;
@@ -5642,8 +5736,8 @@
                             ${row('Costo de mercancía (reposición)', costPart, costRatio * 100, 'text-blue-300', '—')}
                             ${row('Ganancia', profitPart, (1 - costRatio) * 100, 'text-emerald-300', '100%', true)}
                             ${row('&nbsp;&nbsp;↳ Reinversión', reinvPart, (reinvPart / base) * 100, 'text-emerald-400', pc(cap.pct * 100))}
-                            ${row('&nbsp;&nbsp;↳ Socio 1', s1Part, (s1Part / base) * 100, 'text-purple-300', pc(profitPart > 0 ? (s1Part / profitPart) * 100 : 0))}
-                            ${row('&nbsp;&nbsp;↳ Socio 2', s2Part, (s2Part / base) * 100, 'text-indigo-300', pc(profitPart > 0 ? (s2Part / profitPart) * 100 : 0))}
+                            ${row('&nbsp;&nbsp;↳ ' + pName('socio1'), s1Part, (s1Part / base) * 100, 'text-purple-300', pc(profitPart > 0 ? (s1Part / profitPart) * 100 : 0))}
+                            ${row('&nbsp;&nbsp;↳ ' + pName('socio2'), s2Part, (s2Part / base) * 100, 'text-indigo-300', pc(profitPart > 0 ? (s2Part / profitPart) * 100 : 0))}
                         </tbody>
                     </table>
                     <p class="text-[10px] text-slate-500 mt-2">Para comprar mercancía guardas <strong class="text-amber-300">${pc((costRatio + (1 - costRatio) * cap.pct) * 100)}</strong> de cada venta (costo + reinversión). Antes de repartir, la ganancia paga los insumos y gastos, y en la Fase 1 todo va a pagar las facturas de mercancía.</p>`;
@@ -5654,8 +5748,8 @@
             if (t2) {
                 const total = f.cash;
                 const pctOf = (v) => total > 0 ? (v / total) * 100 : 0;
-                const s1 = f.partners * (p1Pct / 100);
-                const s2 = f.partners - s1;
+                const s1 = Math.max(0, cap.s1Earned || 0);
+                const s2 = Math.max(0, cap.s2Earned || 0);
                 t2.innerHTML = total <= 0 ? '<p class="text-[11px] text-slate-500 italic">Aún no hay ventas cobradas.</p>' : `
                     <table class="w-full text-[11px]">
                         ${head(['Destino', 'Valor', '%'])}
@@ -5664,8 +5758,11 @@
                             ${row('Fondo de Reposición (costo)', f.fund, pctOf(f.fund), 'text-blue-300', null)}
                             ${row('Insumos y gastos (de la ganancia)', f.expenses, pctOf(f.expenses), 'text-sky-300', null)}
                             ${row('Reinversión', f.reinvest, pctOf(f.reinvest), 'text-emerald-300', null)}
-                            ${row(`Socio 1 (${pc(p1Pct)})`, s1, pctOf(s1), 'text-purple-300', null)}
-                            ${row(`Socio 2 (${pc(p2Pct)})`, s2, pctOf(s2), 'text-indigo-300', null)}
+                            ${(f.loanRepay || 0) > 0.5 ? row('Préstamos devueltos a socios', f.loanRepay, pctOf(f.loanRepay), 'text-amber-300', null) : ''}
+                            ${(f.emergency || 0) > 0.5 ? row('Fondo de emergencia', f.emergency, pctOf(f.emergency), 'text-cyan-300', null) : ''}
+                            ${(f.gifts || 0) > 0.5 ? row('Regalos de socios (para recomprar)', f.gifts, pctOf(f.gifts), 'text-pink-300', null) : ''}
+                            ${row(pName('socio1'), s1, pctOf(s1), 'text-purple-300', null)}
+                            ${row(pName('socio2'), s2, pctOf(s2), 'text-indigo-300', null)}
                             ${row('TOTAL COBRADO', total, 100, 'text-amber-300', null, true)}
                         </tbody>
                     </table>
@@ -7829,7 +7926,7 @@
                 if (e.auto === 'fee') { const r = row(e.method); r.fees += amt; return; }
                 const r = row(e.payMethod); r.out += amt; r.detail.push(`− ${e.desc || 'Gasto'} ${moneySigned(amt)}`);
             });
-            withdrawals.forEach(w => { const amt = parseFloat(w.amount) || 0; if (amt <= 0 || !hit(exactTime(w))) return; const r = row(w.payMethod); r.out += amt; r.detail.push(`− Retiro ${w.partner === 'socio2' ? 'Socio 2' : 'Socio 1'} ${moneySigned(amt)}`); });
+            withdrawals.forEach(w => { const amt = parseFloat(w.amount) || 0; if (amt <= 0 || !hit(exactTime(w))) return; const r = row(w.payMethod); r.out += amt; r.detail.push(`− Retiro ${pName(w.partner === 'socio2' ? 'socio2' : 'socio1')} ${moneySigned(amt)}`); });
             cashMoves.filter(mv => typeof key === 'function' ? hit(moveTime(mv)) : mv.date === key).forEach(mv => {
                 const amt = parseFloat(mv.amount) || 0; if (amt <= 0) return;
                 const note = mv.note ? ` (${mv.note})` : '';
@@ -8038,7 +8135,7 @@
             const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
             set('socio1-pct-input', sh.s1); set('socio2-pct-input', sh.s2); set('stock-reserve-pct-input', sh.r);
             const sum = document.getElementById('partners-pct-summary');
-            if (sum) sum.innerText = `Reinversión ${sh.r}% + Socio 1 ${sh.s1}% + Socio 2 ${sh.s2}% = 100% de la ganancia`;
+            if (sum) sum.innerText = `Reinversión ${sh.r}% + ${pName('socio1')} ${sh.s1}% + ${pName('socio2')} ${sh.s2}% = 100% de la ganancia`;
         }
         function renderInvoicePaidSplit() {
             const el = document.getElementById('reinv-invoice-split'); if (!el) return;
@@ -8379,12 +8476,11 @@
                 </table>
                 <h2>Reparto de lo cobrado este mes</h2><table>
                     ${row('Cobrado (ventas + abonos)', m(bm.cash))}${row('Repone la mercancía vendida (Fondo)', m(bm.fund || 0))}${row('Cubre facturas pendientes de recuperar', m(bm.phase1 || 0))}${row('Cubre gastos e insumos', m(bm.expenses || 0))}
-                    ${row('Reinversión', m(bm.reinvest))}${row('Socio 1', m(bm.s1), true)}${row('Socio 2', m(bm.s2), true)}
-                </table><p class="muted">Porcentajes actuales: Reinversión ${sh.r}% · Socio 1 ${sh.s1}% · Socio 2 ${sh.s2}% de la ganancia. Cada cambio de % aplica desde el día en que se hizo.</p>
+                    ${(bm.loanRepay || 0) > 0.5 ? row('Préstamos devueltos a socios', m(bm.loanRepay)) : ''}${(bm.emergency || 0) > 0.5 ? row('Fondo de emergencia', m(bm.emergency)) : ''}${(bm.gifts || 0) > 0.5 ? row('Regalos de socios', m(bm.gifts)) : ''}${row('Reinversión', m(bm.reinvest))}${row(pName('socio1'), m(bm.s1), true)}${row(pName('socio2'), m(bm.s2), true)}
+                </table><p class="muted">Porcentajes actuales: Reinversión ${sh.r}% · ${pName('socio1')} ${sh.s1}% · ${pName('socio2')} ${sh.s2}% de la ganancia.</p>${monthCloseNote(mk, bm)}
                 <h2>Socios</h2><table>
-                    <tr><td></td><td style="text-align:right"><b>Ganado este mes</b></td><td style="text-align:right"><b>Retirado este mes</b></td><td style="text-align:right"><b>Disponible total</b></td></tr>
-                    <tr><td>Socio 1</td><td style="text-align:right">${m(bm.s1)}</td><td style="text-align:right">${m(w('socio1'))}</td><td style="text-align:right;font-weight:800">${m(Math.round(cap.s1Earned || 0) - wAll('socio1'))}</td></tr>
-                    <tr><td>Socio 2</td><td style="text-align:right">${m(bm.s2)}</td><td style="text-align:right">${m(w('socio2'))}</td><td style="text-align:right;font-weight:800">${m(Math.round(cap.s2Earned || 0) - wAll('socio2'))}</td></tr>
+                    <tr><td></td><td style="text-align:right"><b>Ganado este mes</b></td><td style="text-align:right"><b>Retirado este mes</b></td><td style="text-align:right"><b>Aportado</b></td><td style="text-align:right"><b>Le debe el negocio</b></td><td style="text-align:right"><b>Disponible total</b></td></tr>
+                    ${['socio1', 'socio2'].map(pid => { const x = partnerSummary(cap)[pid]; return `<tr><td>${x.name}</td><td style="text-align:right">${m(bm[pid === 'socio1' ? 's1' : 's2'])}</td><td style="text-align:right">${m(w(pid))}</td><td style="text-align:right">${m(x.contributed)}</td><td style="text-align:right">${m(x.owed)}</td><td style="text-align:right;font-weight:800">${m(x.available)}</td></tr>`; }).join('')}
                 </table>
                 <h2>Cómo queda el negocio</h2><table>
                     ${row('Mercancía en bodega (a costo)', m(stockCost))}${row('Disponible para comprar mercancía', m(cap.fund + cap.reinvest))}${row('Clientes nos deben', m(cartera))}${row('Debemos a proveedores', m(porPagar))}${row('Facturas de mercancía recibidas este mes', m(merc))}
@@ -8407,13 +8503,13 @@
         }
         function paintSplit(v) {
             const bar = document.getElementById('rp-bar');
-            if (bar) bar.innerHTML = [['bg-emerald-500', v.r, 'Reinversión'], ['bg-purple-500', v.s1, 'Socio 1'], ['bg-indigo-500', v.s2, 'Socio 2']]
+            if (bar) bar.innerHTML = [['bg-emerald-500', v.r, 'Reinversión'], ['bg-purple-500', v.s1, pName('socio1')], ['bg-indigo-500', v.s2, pName('socio2')]]
                 .map(([c, w, t]) => `<div class="${c} h-full flex items-center justify-center text-[10px] font-black text-white overflow-hidden whitespace-nowrap" style="width:${w}%" title="${t} ${w}%">${w >= 12 ? `${t} ${w}%` : ''}</div>`).join('');
             const sum = Math.round((v.r + v.s1 + v.s2) * 100) / 100;
             const sumEl = document.getElementById('rp-sum');
             if (sumEl) { sumEl.innerText = Math.abs(sum - 100) < 0.01 ? '✓ Suman 100%' : `Suman ${sum}% (deben sumar 100%)`; sumEl.className = `text-[11px] font-black ${Math.abs(sum - 100) < 0.01 ? 'text-emerald-300' : 'text-rose-300'}`; }
             const ex = document.getElementById('rp-example');
-            if (ex) ex.innerHTML = `De cada <strong class="text-white">$100.000 de ganancia</strong>: <strong class="text-emerald-300">${moneySigned(v.r * 1000)}</strong> para comprar más mercancía, <strong class="text-purple-300">${moneySigned(v.s1 * 1000)}</strong> para el Socio 1 y <strong class="text-indigo-300">${moneySigned(v.s2 * 1000)}</strong> para el Socio 2.`;
+            if (ex) ex.innerHTML = `De cada <strong class="text-white">$100.000 de ganancia</strong>: <strong class="text-emerald-300">${moneySigned(v.r * 1000)}</strong> para comprar más mercancía, <strong class="text-purple-300">${moneySigned(v.s1 * 1000)}</strong> para ${pName('socio1')} y <strong class="text-indigo-300">${moneySigned(v.s2 * 1000)}</strong> para ${pName('socio2')}.`;
             const btn = document.getElementById('rp-save');
             if (btn) { btn.disabled = !splitDirty || Math.abs(sum - 100) >= 0.01; btn.classList.toggle('opacity-40', btn.disabled); }
         }
@@ -9133,7 +9229,7 @@
                 ev.push({ t: t ? t.getTime() : 0, o: 1, label: `${gral ? 'Abono general' : 'Abono ' + d.saleId} · ${d.client || ''}`, amount: amt });
             });
             expenses.forEach(e => { const amt = parseFloat(e.amount) || 0; if (amt <= 0) return; const t = parseEsDateTime(e.date); ev.push({ t: t ? t.getTime() : 0, o: 0, label: `Gasto · ${e.desc || ''}`, amount: -amt }); });
-            withdrawals.forEach(w => { const amt = parseFloat(w.amount) || 0; if (amt <= 0) return; const t = parseEsDateTime(w.date); ev.push({ t: t ? t.getTime() : 0, o: 0, label: `Retiro · ${w.partner === 'socio2' ? 'Socio 2' : 'Socio 1'}${w.concept ? ' · ' + w.concept : ''}`, amount: -amt }); });
+            withdrawals.forEach(w => { const amt = parseFloat(w.amount) || 0; if (amt <= 0) return; const t = parseEsDateTime(w.date); ev.push({ t: t ? t.getTime() : 0, o: 0, label: `Retiro · ${pName(w.partner === 'socio2' ? 'socio2' : 'socio1')}${w.concept ? ' · ' + w.concept : ''}`, amount: -amt }); });
             ev.sort((a, b) => a.t - b.t || a.o - b.o);
             let flow = parseFloat(salesAdjustment) || 0;
             return ev.map(e => {
@@ -10224,7 +10320,7 @@
         // ===================== PÉRDIDAS DE STOCK =====================
         let losses = [];
         try { losses = JSON.parse(localStorage.getItem('fragatta_losses') || '[]') || []; } catch (err) { losses = []; }
-        const LOSS_REASONS = ['Daño / rotura', 'Vencido / dañado', 'Robo / faltante', '🧪 Tester (frasco para probar)', '🎁 Muestra / decant regalado', '📣 Regalo / publicidad', 'Otro'];
+        const LOSS_REASONS = ['Daño / rotura', 'Vencido / dañado', 'Robo / faltante', '🧪 Tester (frasco para probar)', '🎁 Regalo de socio', '🎁 Muestra / decant regalado', '📣 Regalo / publicidad', 'Otro'];
         // Testers, muestras y regalos no son "pérdidas": son inversión en publicidad (se ven aparte)
         function isMarketingLoss(l) { return l && (l.kind === 'marketing' || /tester|muestra|regalo|publicidad/i.test(String(l.reason || ''))); }
         function openSampleModal() { openLossModal(); const r = document.getElementById('loss-reason'); if (r) r.value = '🎁 Muestra / decant regalado'; updateLossPreview(); }
@@ -10649,15 +10745,16 @@
             const pctSummaryEl = document.getElementById('partners-pct-summary');
             if (pctSummaryEl) {
                 const shs = partnerShares();
-                pctSummaryEl.innerText = `Reinversión ${shs.r}% + Socio 1 ${shs.s1}% + Socio 2 ${shs.s2}% = 100% de la ganancia`;
+                pctSummaryEl.innerText = `Reinversión ${shs.r}% + ${pName('socio1')} ${shs.s1}% + ${pName('socio2')} ${shs.s2}% = 100% de la ganancia`;
                 pctSummaryEl.className = 'text-[11px] font-bold text-emerald-300 bg-slate-900/80 px-2.5 py-1 rounded-full border border-emerald-500/40';
             }
             const socio1Earned = Math.round(Math.max(0, cap.s1Earned || 0));
             const socio2Earned = Math.round(Math.max(0, cap.s2Earned || 0));
             const wSocio1 = withdrawals.filter(w => w.partner === 'socio1').reduce((sum, w) => sum + (parseFloat(w.amount) || 0), 0);
             const wSocio2 = withdrawals.filter(w => w.partner === 'socio2').reduce((sum, w) => sum + (parseFloat(w.amount) || 0), 0);
-            const s1Avail = socio1Earned - wSocio1;
-            const s2Avail = socio2Earned - wSocio2;
+            const psum = partnerSummary(cap);
+            const s1Avail = psum.socio1.available;
+            const s2Avail = psum.socio2.available;
             try { renderCapitalTables(cap, p1Pct, p2Pct); } catch (err) { console.error('Error en tablas de reparto', err); }
             try { renderReinvestRecommendation(cap); } catch (err) { console.error('Error en % recomendado', err); }
             try { renderCollectionSimulator(cap, p1Pct, p2Pct, totalExpected); } catch (err) { console.error('Error en simulador', err); }
@@ -11223,8 +11320,8 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                         <button onclick="setAccMove('bank2cash')" class="acc-mv bg-white border border-slate-200 rounded-xl p-2 font-bold" data-k="bank2cash">🏧 Saqué del banco</button>
                         <button onclick="setAccMove('cash2bank')" class="acc-mv bg-white border border-slate-200 rounded-xl p-2 font-bold" data-k="cash2bank">🏦 Consigné al banco</button>
-                        <button onclick="setAccMove('mine')" class="acc-mv bg-white border border-slate-200 rounded-xl p-2 font-bold" data-k="mine">👤 Me llevo para mí</button>
-                        <button onclick="setAccMove('put')" class="acc-mv bg-white border border-slate-200 rounded-xl p-2 font-bold" data-k="put">➕ Puse plata mía</button>
+                        <button onclick="openPartnerMove('out')" class="acc-mv bg-white border border-slate-200 rounded-xl p-2 font-bold" data-k="mine">👤 Me llevo para mí</button>
+                        <button onclick="openPartnerMove('in')" class="acc-mv bg-white border border-slate-200 rounded-xl p-2 font-bold" data-k="put">➕ Puse plata mía</button>
                     </div>
                     <div id="acc-mv-form" class="hidden flex flex-wrap items-end gap-1.5">
                         <label id="acc-from-box" class="text-[10px] font-bold text-slate-500">Sale de<select id="acc-from" class="block bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-xs">${opts('')}</select></label>
@@ -11236,7 +11333,7 @@
                     <p id="acc-mv-help" class="text-[10px] text-slate-500">Toca qué hiciste con la plata.</p>
                 </div>
                 <button onclick="exportForAccountant()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-black">📒 Informe para el contador (Excel del mes)</button>
-                <p class="text-[10px] text-slate-400">"Me llevo para mí" queda como retiro del dueño (no es gasto del negocio). Si un cliente te paga a tu cuenta personal, marca esa cuenta como personal: verás cuánta plata del negocio tienes ahí.</p>
+                <p class="text-[10px] text-slate-400">"Me llevo para mí" queda como retiro del socio que escojas y "Puse plata mía" como aporte (préstamo o capital). Si un cliente te paga a tu cuenta personal, marca esa cuenta como personal: verás cuánta plata del negocio tienes ahí.</p>
             </div>`;
         }
         let accMoveKind = '';
@@ -13883,6 +13980,1178 @@
                 w._ab = true; Object.keys(rp).forEach(k => w[k] = rp[k]); window.renderPayablesTable = w;
             }
         })();
+        // =====================================================================
+        // ===================== SOCIOS: nombres, aportes, retiros, reparto, simuladores y cierre de mes =====
+        // =====================================================================
+        var partnerNamesCfg = { socio1: 'Socio 1', socio2: 'Socio 2' };
+        try { const pn = JSON.parse(localStorage.getItem('fragatta_partner_names') || 'null'); if (pn && typeof pn === 'object') partnerNamesCfg = { ...partnerNamesCfg, ...pn }; } catch (err) {}
+        window.fragEmergencyTarget = 0;
+        try { window.fragEmergencyTarget = parseFloat(localStorage.getItem('fragatta_emergency_target')) || 0; } catch (err) {}
+        var monthClosesCfg = {};
+        try { monthClosesCfg = JSON.parse(localStorage.getItem('fragatta_month_closes') || '{}') || {}; } catch (err) { monthClosesCfg = {}; }
+        const sx = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        function pName(id) { const n = String((partnerNamesCfg || {})[id] || '').trim(); return n || (id === 'socio2' ? 'Socio 2' : 'Socio 1'); }
+        function applyFinancePartnerCfg(data) {
+            if (data.partnerNames && typeof data.partnerNames === 'object') { partnerNamesCfg = { ...partnerNamesCfg, ...data.partnerNames }; try { localStorage.setItem('fragatta_partner_names', JSON.stringify(partnerNamesCfg)); } catch (err) {} }
+            if (data.adBudget !== undefined) { window.fragAdBudget = parseFloat(data.adBudget) || 0; try { localStorage.setItem('fragatta_ad_budget', String(window.fragAdBudget)); } catch (err) {} }
+            if (data.emergencyTarget !== undefined) { window.fragEmergencyTarget = parseFloat(data.emergencyTarget) || 0; try { localStorage.setItem('fragatta_emergency_target', String(window.fragEmergencyTarget)); } catch (err) {} }
+            if (data.monthCloses && typeof data.monthCloses === 'object') { monthClosesCfg = data.monthCloses; try { localStorage.setItem('fragatta_month_closes', JSON.stringify(monthClosesCfg)); } catch (err) {} }
+        }
+        function saveFinanceCfg(obj) { try { if (isFirebaseConnected && db) db.collection('admin_config').doc('finance').set(obj, { merge: true }); } catch (err) {} }
+        function partnerWithdrawn(p) { return withdrawals.filter(w => w.partner === p).reduce((a, w) => a + (parseFloat(w.amount) || 0), 0); }
+        function partnerSummary(cap) {
+            cap = cap || computeCapitalFlow();
+            const out = {};
+            ['socio1', 'socio2'].forEach(p => {
+                const earned = Math.round(Math.max(0, (p === 'socio1' ? cap.s1Earned : cap.s2Earned) || 0));
+                const c = (cap.contributed || {})[p] || { loan: 0, capital: 0 };
+                const repaid = Math.round(((cap.loanRepaid || {})[p]) || 0);
+                const owed = Math.round(((cap.loanOwed || {})[p]) || 0);
+                const withdrawn = Math.round(partnerWithdrawn(p));
+                out[p] = { id: p, name: pName(p), earned, loan: Math.round(c.loan), capital: Math.round(c.capital), contributed: Math.round(c.loan + c.capital), repaid, owed, withdrawn, available: earned + repaid - withdrawn };
+            });
+            return out;
+        }
+        // "Ganó con 50% hasta el 3/12 y con 60% desde el 4/12"
+        function pctSegmentsText(p) {
+            const list = (pctHistory.length ? pctHistory.slice() : [{ from: '2000-01-01T00:00:00.000Z', r: parseFloat(stockReservePercent) || 0, s1: parseFloat(socio1Percent) || 0 }]).sort((a, b) => new Date(a.from) - new Date(b.from));
+            const share = h => { const rest = 100 - (parseFloat(h.r) || 0); const s1 = rest * (parseFloat(h.s1) || 0) / 100; return Math.round((p === 'socio1' ? s1 : rest - s1) * 10) / 10; };
+            const segs = [];
+            list.forEach(h => { const v = share(h); if (segs.length && segs[segs.length - 1].v === v) return; segs.push({ v, from: h.from }); });
+            if (segs.length === 1) return `Gana el ${segs[0].v}% de la ganancia desde el inicio`;
+            return 'Ganó ' + segs.map((x, i) => i === 0 ? `${x.v}% al principio` : `${x.v}% desde el ${new Date(x.from).toLocaleDateString('es-CO')}`).join(', ');
+        }
+        function bizCash() {
+            try { const biz = accountBalances().filter(b => !b.personal); return { amount: biz.reduce((a, b) => a + b.balance, 0), configured: biz.some(b => b.opening) }; }
+            catch (err) { return { amount: 0, configured: false }; }
+        }
+        function dueSoonDebt(days) {
+            return payables.reduce((a, pb) => { const pend = payPending(pb); if (pend <= 0.5) return a; const n = dueDays(pb); return n !== null && n <= days ? a + pend : a; }, 0);
+        }
+        // Cuánto pueden retirar sin dejar el negocio sin plata para proveedores ni para mercancía
+        function suggestedWithdrawal(cap, ps) {
+            const cash = bizCash(), due = dueSoonDebt(15);
+            const reserved = Math.max(0, cap.fund) + Math.max(0, cap.reinvest) + Math.max(0, cap.emergency || 0);
+            const free = Math.max(0, cash.amount - due - reserved);
+            const a1 = Math.max(0, ps.socio1.available), a2 = Math.max(0, ps.socio2.available), tot = a1 + a2;
+            const total = Math.min(free, tot);
+            const s1 = tot > 0 ? total * a1 / tot : 0;
+            const r = v => Math.floor(v / 1000) * 1000;
+            return { cash, due, reserved, free, total: r(s1) + r(total - s1), socio1: r(s1), socio2: r(total - s1) };
+        }
+
+        // ---------- Retiro y aporte de socio (una sola ventana) ----------
+        function openPartnerMove(kind, partner) {
+            if (!isAdmin) return showToast('Solo el administrador puede registrar retiros y aportes', 'error');
+            let m = document.getElementById('pmove-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'pmove-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            const ps = partnerSummary();
+            const p0 = partner || 'socio1';
+            const out = kind === 'out';
+            m.dataset.kind = kind;
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-md shadow-2xl p-5 space-y-3 text-xs max-h-[92vh] overflow-y-auto">
+                <div class="flex justify-between items-start gap-2"><div><h3 class="text-lg font-black text-slate-900">${out ? '💸 Retiro de socio' : '➕ Aporte de socio'}</h3>
+                <p class="text-[11px] text-slate-500">${out ? 'Plata del negocio que se lleva un socio. Se descuenta de lo que tiene disponible y de la cuenta de donde sale.' : 'Plata de un socio que entra al negocio. Primero paga las facturas pendientes de recuperar y lo demás queda para comprar mercancía.'}</p></div>
+                <button onclick="document.getElementById('pmove-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button></div>
+                <div class="grid grid-cols-2 gap-2">${['socio1', 'socio2'].map(p => `<label class="border border-slate-200 rounded-xl p-2 cursor-pointer has-[:checked]:border-slate-900 has-[:checked]:ring-1 has-[:checked]:ring-slate-900"><input type="radio" name="pm-partner" value="${p}" ${p === p0 ? 'checked' : ''} class="mr-1"><b>${sx(pName(p))}</b><span class="block text-[10px] text-slate-500">Disponible ${moneySigned(ps[p].available)}${ps[p].owed > 0 ? ` · le deben ${moneySigned(ps[p].owed)}` : ''}</span></label>`).join('')}</div>
+                <label class="block font-bold text-slate-600">Valor<input type="number" id="pm-amount" min="0" inputmode="numeric" class="block w-full border border-slate-200 rounded-xl px-3 py-2 text-base font-bold"></label>
+                <label class="block font-bold text-slate-600">${out ? 'Sale de' : 'Entra a'}<select id="pm-account" class="block w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold">${accountOptions('efectivo')}</select></label>
+                ${out ? '' : `<div class="grid grid-cols-2 gap-2">
+                    <label class="border border-slate-200 rounded-xl p-2 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:ring-1 has-[:checked]:ring-emerald-600"><input type="radio" name="pm-kind" value="loan" checked class="mr-1"><b>Préstamo</b><span class="block text-[10px] text-slate-500">Se le devuelve de la ganancia, antes de repartir</span></label>
+                    <label class="border border-slate-200 rounded-xl p-2 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:ring-1 has-[:checked]:ring-emerald-600"><input type="radio" name="pm-kind" value="capital" class="mr-1"><b>Capital</b><span class="block text-[10px] text-slate-500">Se queda en el negocio, no se devuelve</span></label>
+                </div>`}
+                <label class="block font-bold text-slate-600">Nota<input id="pm-note" class="block w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="${out ? 'Ej: retiro de diciembre' : 'Ej: para pagar la factura del proveedor'}"></label>
+                <div id="pm-preview" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[11px] space-y-0.5"></div>
+                <button onclick="savePartnerMove()" class="w-full ${out ? 'bg-amber-500 hover:bg-amber-600 text-slate-950' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} py-2.5 rounded-xl font-black text-sm">Guardar ${out ? 'retiro' : 'aporte'}</button>
+            </div>`;
+            m.querySelectorAll('input,select').forEach(x => { x.addEventListener('input', pmovePreview); x.addEventListener('change', pmovePreview); });
+            m.classList.remove('hidden');
+            pmovePreview();
+            setTimeout(() => document.getElementById('pm-amount')?.focus(), 50);
+        }
+        function pmoveVals() {
+            const m = document.getElementById('pmove-modal');
+            return {
+                kind: m.dataset.kind, partner: m.querySelector('input[name="pm-partner"]:checked')?.value || 'socio1',
+                amount: Math.max(0, parseFloat(document.getElementById('pm-amount')?.value) || 0), account: document.getElementById('pm-account')?.value || '',
+                loan: (m.querySelector('input[name="pm-kind"]:checked')?.value || 'loan') !== 'capital', note: (document.getElementById('pm-note')?.value || '').trim()
+            };
+        }
+        // Lo que pasaría con este retiro o aporte (también es el "simulador de retiro")
+        function partnerMoveImpact(v) {
+            const cap = computeCapitalFlow(), ps = partnerSummary(cap), me = ps[v.partner];
+            let bal = 0; try { bal = (accountBalances().find(b => b.id === v.account) || {}).balance || 0; } catch (err) {}
+            const cash = bizCash(), due = dueSoonDebt(15);
+            const lines = [];
+            if (v.kind === 'out') {
+                const after = me.available - v.amount, cashAfter = cash.amount - v.amount;
+                lines.push(`<p>Disponible de <b>${sx(me.name)}</b>: ${moneySigned(me.available)} → <b class="${after < -0.5 ? 'text-rose-600' : 'text-emerald-700'}">${moneySigned(after)}</b></p>`);
+                if (v.account) lines.push(`<p>Saldo de ${sx(payMethodName(v.account))}: ${moneySigned(bal)} → <b class="${bal - v.amount < -0.5 ? 'text-rose-600' : ''}">${moneySigned(bal - v.amount)}</b></p>`);
+                if (cash.configured) lines.push(`<p>Plata del negocio: ${moneySigned(cash.amount)} → <b>${moneySigned(cashAfter)}</b> · facturas que vencen en 15 días: <b>${moneySigned(due)}</b></p>`);
+                else lines.push('<p class="text-slate-400">Pon el saldo real en 🏦 Mis cuentas para ver cómo queda la caja.</p>');
+                if (v.amount > 0 && after < -0.5) lines.push(`<p class="text-rose-700 font-black">⚠️ Retira ${moneySigned(-after)} más de lo que tiene disponible.</p>`);
+                if (v.amount > 0 && cash.configured && cashAfter < due) lines.push('<p class="text-rose-700 font-black">⚠️ Con este retiro no alcanza para las facturas que vencen en los próximos 15 días.</p>');
+            } else {
+                const cover = Math.min(Math.max(0, cap.pending), v.amount);
+                lines.push(`<p>Paga facturas pendientes de recuperar: <b>${moneySigned(cover)}</b> · queda para comprar mercancía: <b>${moneySigned(v.amount - cover)}</b></p>`);
+                lines.push(v.loan ? `<p>El negocio le deberá a <b>${sx(me.name)}</b>: <b>${moneySigned(me.owed + v.amount)}</b>. Se le devuelve de la ganancia antes de repartir.</p>`
+                    : `<p>Queda como capital de <b>${sx(me.name)}</b> (no se devuelve). Capital aportado en total: <b>${moneySigned(me.capital + v.amount)}</b></p>`);
+            }
+            return lines.join('');
+        }
+        function pmovePreview() { const box = document.getElementById('pm-preview'); if (box) box.innerHTML = partnerMoveImpact(pmoveVals()); }
+        function savePartnerMove() {
+            const v = pmoveVals();
+            if (v.amount <= 0) return showToast('Escribe el valor', 'error');
+            if (!v.account) return showToast('Escoge la cuenta', 'error');
+            const now = new Date(); let receipt = '';
+            const ps = partnerSummary(), me = ps[v.partner];
+            if (v.kind === 'out') {
+                if (v.amount - me.available > 0.5 && !confirm(`${me.name} tiene disponible ${moneySigned(me.available)} y va a retirar ${moneySigned(v.amount)}.\n\nQuedaría debiéndole ${moneySigned(v.amount - me.available)} al negocio (se descuenta de lo que gane después). ¿Registrar igual?`)) return;
+                const w = { id: 'WIT-' + Date.now(), date: now.toLocaleDateString('es-CO') + ' ' + now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }), partner: v.partner, concept: v.note || 'Retiro de socio', amount: v.amount, payMethod: v.account };
+                withdrawals.push(w); saveDataLocalOnly();
+                if (isFirebaseConnected && db) db.collection('withdrawals').doc(String(w.id)).set(w, { merge: true });
+                try { logAudit('Retiro de socio', `${me.name} · ${payMethodName(v.account)}`, moneySigned(v.amount), '💸'); } catch (err) {}
+                receipt = `💸 Retiro de socio · Fragatta\n${me.name} retiró ${moneySigned(v.amount)} el ${now.toLocaleDateString('es-CO')} de ${payMethodName(v.account)}.${v.note ? '\nNota: ' + v.note : ''}\nLe queda disponible: ${moneySigned(me.available - v.amount)}.`;
+            } else {
+                const mv = { id: 'MOV-' + Date.now(), date: dayKey(now), at: now.toISOString(), type: 'in', from: '', to: v.account, amount: v.amount, note: v.note || (v.loan ? 'Préstamo de socio' : 'Aporte de capital de socio'), partner: v.partner, kind: v.loan ? 'loan' : 'capital' };
+                cashMoves.push(mv);
+                try { localStorage.setItem('fragatta_cash_moves', JSON.stringify(cashMoves)); } catch (err) {}
+                if (isFirebaseConnected && db) db.collection('cash_moves').doc(mv.id).set(mv);
+                try { logAudit('Aporte de socio', `${me.name} · ${v.loan ? 'préstamo' : 'capital'} · ${payMethodName(v.account)}`, moneySigned(v.amount), '➕'); } catch (err) {}
+                receipt = `➕ Aporte de socio · Fragatta\n${me.name} puso ${moneySigned(v.amount)} el ${now.toLocaleDateString('es-CO')} en ${payMethodName(v.account)} como ${v.loan ? 'PRÉSTAMO (se le devuelve de la ganancia antes de repartir)' : 'CAPITAL (se queda en el negocio)'}.${v.note ? '\nNota: ' + v.note : ''}${v.loan ? `\nEl negocio le debe: ${moneySigned(me.owed + v.amount)}.` : ''}`;
+            }
+            try { updateDashboard(); } catch (err) {}
+            try { const am = document.getElementById('accounts-modal'); if (am && !am.classList.contains('hidden')) renderAccountsPanel(); } catch (err) {}
+            showShareText('✅ Guardado', receipt, 'Envíale el comprobante al otro socio para que quede claro entre los dos.');
+        }
+        // Ventana para compartir un texto por WhatsApp o copiarlo
+        function showShareText(title, text, hint) {
+            let m = document.getElementById('pmove-modal');
+            if (!m) { m = document.createElement('div'); m.id = 'pmove-modal'; m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-3'; m.onclick = e => { if (e.target === m) m.classList.add('hidden'); }; document.body.appendChild(m); }
+            window.__shareText = text;
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-md shadow-2xl p-5 space-y-3 text-xs max-h-[92vh] overflow-y-auto">
+                <h3 class="text-lg font-black text-slate-900">${sx(title)}</h3>
+                <pre class="whitespace-pre-wrap bg-slate-50 border border-slate-200 rounded-xl p-3 text-[12px] font-sans text-slate-800">${sx(text)}</pre>
+                ${hint ? `<p class="text-[11px] text-slate-500">${sx(hint)}</p>` : ''}
+                <div class="grid grid-cols-2 gap-2">
+                    <a href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener" class="text-center bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-black">📲 WhatsApp</a>
+                    <button onclick="navigator.clipboard.writeText(window.__shareText || '').then(() => showToast('Copiado')).catch(() => showToast('No se pudo copiar', 'error'))" class="bg-slate-900 hover:bg-black text-white py-2.5 rounded-xl font-black">📋 Copiar</button>
+                </div>
+                <button onclick="document.getElementById('pmove-modal').classList.add('hidden')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl font-bold">Cerrar</button>
+            </div>`;
+            m.classList.remove('hidden');
+        }
+        function assignWithdrawal(id, p) {
+            const w = withdrawals.find(x => x.id === id); if (!w) return;
+            w.partner = p; saveDataLocalOnly();
+            if (isFirebaseConnected && db) db.collection('withdrawals').doc(String(id)).set({ partner: p }, { merge: true });
+            updateDashboard(); showToast(`Retiro asignado a ${pName(p)}`);
+        }
+        function renamePartner(p) {
+            if (!isAdmin) return;
+            const v = prompt(`Nombre de ${pName(p)} (así sale en el sistema y en los reportes):`, pName(p));
+            if (v === null) return;
+            partnerNamesCfg = { ...partnerNamesCfg, [p]: String(v).trim().slice(0, 30) || (p === 'socio2' ? 'Socio 2' : 'Socio 1') };
+            try { localStorage.setItem('fragatta_partner_names', JSON.stringify(partnerNamesCfg)); } catch (err) {}
+            saveFinanceCfg({ partnerNames: partnerNamesCfg });
+            updateDashboard();
+        }
+        function setEmergencyTarget() {
+            if (!isAdmin) return;
+            const v = prompt('🛟 Fondo de emergencia\n\n¿Cuánto quieren tener guardado como colchón? Se llena con la ganancia ANTES de repartir y de reinvertir, y cuando llega a la meta ya no se le suma más.\n\nRecomendado: un mes de gastos fijos. Escribe 0 para no usarlo.', String(Math.round(window.fragEmergencyTarget || 0)));
+            if (v === null) return;
+            window.fragEmergencyTarget = Math.max(0, Number(String(v).replace(/[^\d]/g, '')) || 0);
+            try { localStorage.setItem('fragatta_emergency_target', String(window.fragEmergencyTarget)); } catch (err) {}
+            saveFinanceCfg({ emergencyTarget: window.fragEmergencyTarget });
+            updateDashboard();
+        }
+
+        // ---------- Cierre de mes ----------
+        function closePartnerMonth(mk) {
+            if (!isAdmin) return;
+            const bm = (computeCapitalFlow().byMonth || {})[mk] || {};
+            const [yy, mm] = mk.split('-').map(Number);
+            const name = new Date(yy, mm - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+            if (!confirm(`Cerrar ${name}:\n\n• ${pName('socio1')}: ${moneySigned(bm.s1 || 0)}\n• ${pName('socio2')}: ${moneySigned(bm.s2 || 0)}\n• Reinversión: ${moneySigned(bm.reinvest || 0)}\n\nQueda guardado. Si después se edita una venta de ese mes, el sistema te avisa la diferencia.`)) return;
+            monthClosesCfg = { ...monthClosesCfg, [mk]: { s1: Math.round(bm.s1 || 0), s2: Math.round(bm.s2 || 0), reinvest: Math.round(bm.reinvest || 0), at: new Date().toISOString() } };
+            try { localStorage.setItem('fragatta_month_closes', JSON.stringify(monthClosesCfg)); } catch (err) {}
+            saveFinanceCfg({ monthCloses: monthClosesCfg });
+            try { logAudit('Cierre de mes de socios', name, `${moneySigned(bm.s1 || 0)} / ${moneySigned(bm.s2 || 0)}`, '🔒'); } catch (err) {}
+            updateDashboard(); showToast(`${name} cerrado`);
+        }
+        function monthCloseDiff(mk, bm) {
+            const c = monthClosesCfg[mk]; if (!c) return null;
+            const d1 = Math.round((bm.s1 || 0) - c.s1), d2 = Math.round((bm.s2 || 0) - c.s2);
+            return { c, d1, d2, changed: Math.abs(d1) > 1000 || Math.abs(d2) > 1000 };
+        }
+        function monthCloseNote(mk, bm) {
+            const d = monthCloseDiff(mk, bm || {}); if (!d) return '';
+            return `<p class="muted">🔒 Mes cerrado el ${new Date(d.c.at).toLocaleDateString('es-CO')}: ${sx(pName('socio1'))} ${moneySigned(d.c.s1)} · ${sx(pName('socio2'))} ${moneySigned(d.c.s2)}.${d.changed ? ` <b class="neg">Cambió después del cierre: ${sx(pName('socio1'))} ${d.d1 >= 0 ? '+' : ''}${moneySigned(d.d1)} · ${sx(pName('socio2'))} ${d.d2 >= 0 ? '+' : ''}${moneySigned(d.d2)} (se editó una venta o un gasto de ese mes).</b>` : ''}</p>`;
+        }
+        function partnersMonthText(mk) {
+            const cap = computeCapitalFlow(), ps = partnerSummary(cap), bm = (cap.byMonth || {})[mk] || {};
+            const [yy, mm] = mk.split('-').map(Number);
+            const name = new Date(yy, mm - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+            const st = monthSalesStats(mk);
+            const inM = w => { const d = parseEsDateTime(w.date) || parseEsDate(w.date); return d && getMonthKey(d) === mk; };
+            const wm = p => withdrawals.filter(w => w.partner === p && inM(w)).reduce((a, w) => a + (parseFloat(w.amount) || 0), 0);
+            return `📊 Fragatta · Socios · ${name}\n\nVentas: ${moneySigned(st.total)} (${st.n})\nCobrado: ${moneySigned(bm.cash || 0)}\nReinversión: ${moneySigned(bm.reinvest || 0)}${(bm.gifts || 0) > 0.5 ? `\nRegalos de socios: ${moneySigned(bm.gifts)}` : ''}${(bm.loanRepay || 0) > 0.5 ? `\nPréstamos devueltos: ${moneySigned(bm.loanRepay)}` : ''}\n\n` +
+                ['socio1', 'socio2'].map(p => `👤 ${ps[p].name}\n• Ganó en el mes: ${moneySigned((p === 'socio1' ? bm.s1 : bm.s2) || 0)}\n• Retiró en el mes: ${moneySigned(wm(p))}\n• Disponible hoy: ${moneySigned(ps[p].available)}${ps[p].owed > 0 ? `\n• El negocio le debe: ${moneySigned(ps[p].owed)}` : ''}`).join('\n\n');
+        }
+
+        // ---------- Cambio de % con "desde cuándo aplica" ----------
+        function applySplitState(v, scope, date) {
+            const oldR = parseFloat(stockReservePercent) || 0, oldS1 = parseFloat(socio1Percent) || 0;
+            const rest = 100 - v.r;
+            const s1 = rest > 0 ? Math.round(v.s1 / rest * 10000) / 100 : 50;
+            const base = { from: '2000-01-01T00:00:00.000Z', r: oldR, s1: oldS1 };
+            let hist = pctHistory.length ? pctHistory.slice() : [base];
+            if (scope === 'all') hist = [{ from: '2000-01-01T00:00:00.000Z', r: v.r, s1 }];
+            else {
+                const d = scope === 'date' && date ? new Date(date + 'T00:00:00') : new Date(new Date().toDateString());
+                const from = d.toISOString();
+                hist = hist.filter(h => new Date(h.from) < d);
+                if (!hist.length) hist.push(base);
+                hist.push({ from, r: v.r, s1 });
+            }
+            pctHistory = hist; stockReservePercent = v.r; socio1Percent = s1; socio2Percent = Math.round((100 - s1) * 100) / 100;
+        }
+        function splitScenario(v, scope, date) {
+            const keep = { h: pctHistory, r: stockReservePercent, s1: socio1Percent, s2: socio2Percent };
+            try { applySplitState(v, scope, date); return partnerSummary(computeCapitalFlow()); }
+            finally { pctHistory = keep.h; stockReservePercent = keep.r; socio1Percent = keep.s1; socio2Percent = keep.s2; }
+        }
+        function saveProfitSplitV2() {
+            if (!isAdmin) return showToast('Solo el administrador puede cambiar el reparto', 'error');
+            const v = readSplitInputs();
+            if (Math.abs(v.r + v.s1 + v.s2 - 100) >= 0.01) return showToast('Los tres porcentajes deben sumar 100%', 'error');
+            let m = document.getElementById('split-scope-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'split-scope-modal';
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            window.__splitV = v;
+            const today = dayKey(new Date());
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-md shadow-2xl p-5 space-y-3 text-xs max-h-[92vh] overflow-y-auto">
+                <h3 class="text-lg font-black text-slate-900">¿Desde cuándo aplica el nuevo reparto?</h3>
+                <p class="text-[11px] text-slate-600">Reinversión <b>${v.r}%</b> · ${sx(pName('socio1'))} <b>${v.s1}%</b> · ${sx(pName('socio2'))} <b>${v.s2}%</b></p>
+                <label class="flex gap-2 border border-slate-200 rounded-xl p-2 cursor-pointer has-[:checked]:border-slate-900"><input type="radio" name="sc-scope" value="today" checked><span><b>Desde hoy</b><span class="block text-slate-500">Lo ganado antes de hoy queda como estaba.</span></span></label>
+                <label class="flex gap-2 border border-slate-200 rounded-xl p-2 cursor-pointer has-[:checked]:border-slate-900"><input type="radio" name="sc-scope" value="all"><span><b>Desde el inicio</b><span class="block text-slate-500">Se recalcula todo el historial con estos %. Úsalo si se les olvidó ponerlos al empezar.</span></span></label>
+                <label class="flex gap-2 border border-slate-200 rounded-xl p-2 cursor-pointer has-[:checked]:border-slate-900"><input type="radio" name="sc-scope" value="date"><span class="flex-1"><b>Desde una fecha</b><input type="date" id="sc-date" value="${today}" max="${today}" class="block mt-1 border border-slate-200 rounded-lg px-2 py-1"></span></label>
+                <div id="sc-preview" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[11px]"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="document.getElementById('split-scope-modal').classList.add('hidden')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-bold">Cancelar</button>
+                    <button onclick="confirmSplitScope()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-black">Guardar reparto</button>
+                </div>
+            </div>`;
+            m.querySelectorAll('input').forEach(x => { x.addEventListener('change', splitScopePreview); x.addEventListener('input', splitScopePreview); });
+            m.classList.remove('hidden');
+            splitScopePreview();
+        }
+        function splitScopeVals() { return { scope: document.querySelector('input[name="sc-scope"]:checked')?.value || 'today', date: document.getElementById('sc-date')?.value || '' }; }
+        function splitScopePreview() {
+            const box = document.getElementById('sc-preview'); if (!box) return;
+            const { scope, date } = splitScopeVals();
+            const now = partnerSummary(), after = splitScenario(window.__splitV, scope, date);
+            box.innerHTML = `<p class="font-bold text-slate-700 mb-1">Así queda lo ganado por cada socio:</p>` + ['socio1', 'socio2'].map(p => `<p>${sx(pName(p))}: ${moneySigned(now[p].earned)} → <b>${moneySigned(after[p].earned)}</b> · disponible <b>${moneySigned(after[p].available)}</b></p>`).join('');
+        }
+        function confirmSplitScope() {
+            const v = window.__splitV; if (!v) return;
+            const { scope, date } = splitScopeVals();
+            if (scope === 'date' && !date) return showToast('Escoge la fecha', 'error');
+            applySplitState(v, scope, date);
+            savePctHistory(); saveDataLocalOnly();
+            saveFinanceCfg({ stockReservePercent, socio1Percent, socio2Percent, pctHistory });
+            splitDirty = false;
+            const txt = scope === 'all' ? 'desde el inicio' : scope === 'date' ? `desde el ${new Date(date + 'T12:00:00').toLocaleDateString('es-CO')}` : 'desde hoy';
+            try { logAudit('Cambió el reparto de la ganancia', txt, `Reinv ${v.r}% · ${pName('socio1')} ${v.s1}% · ${pName('socio2')} ${v.s2}%`, '📊'); } catch (err) {}
+            document.getElementById('split-scope-modal')?.classList.add('hidden');
+            updateDashboard();
+            showToast(`Reparto guardado ${txt}`);
+        }
+
+        // ---------- Panel principal de socios ----------
+        let sociosSimTab = 'cartera';
+        function renderSociosPanel() {
+            const box = document.getElementById('socios-v2'); if (!box) return;
+            if (!isAdmin) { box.innerHTML = ''; return; }
+            ['socio1', 'socio2'].forEach(p => { const t = document.getElementById(p + '-title'); if (t) t.textContent = pName(p); const l = document.getElementById('rp-' + (p === 'socio1' ? 's1' : 's2') + '-label'); if (l) l.textContent = pName(p); });
+            const cap = computeCapitalFlow(), ps = partnerSummary(cap), sh = partnerShares(), f = cap.flow;
+            // 1) A dónde fue lo cobrado
+            const segs = [['Mercancía', (f.phase1 || 0) + (f.fund || 0), 'bg-blue-500'], ['Gastos e insumos', f.expenses || 0, 'bg-sky-400'], ['Préstamos devueltos', f.loanRepay || 0, 'bg-amber-400'], ['Emergencia', f.emergency || 0, 'bg-cyan-400'], ['Reinversión', f.reinvest || 0, 'bg-emerald-500'], ['Regalos', f.gifts || 0, 'bg-pink-400'], [pName('socio1'), Math.max(0, cap.s1Earned || 0), 'bg-purple-500'], [pName('socio2'), Math.max(0, cap.s2Earned || 0), 'bg-indigo-500']].filter(x => x[1] > 0.5);
+            const segTot = segs.reduce((a, x) => a + x[1], 0) || 1;
+            const bar = `<div class="w-full h-6 bg-slate-900 rounded-xl overflow-hidden flex">${segs.map(x => `<div class="${x[2]} h-full" style="width:${x[1] / segTot * 100}%" title="${sx(x[0])} ${moneySigned(x[1])}"></div>`).join('')}</div>
+                <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-300 mt-1.5">${segs.map(x => `<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm ${x[2]}"></span>${sx(x[0])} <b class="text-white">${Math.round(x[1] / segTot * 100)}%</b> <span class="text-slate-400">${moneySigned(x[1])}</span></span>`).join('')}</div>`;
+            // 2) Retiros sin socio (de "Me llevo para mí" antes de este cambio)
+            const loose = withdrawals.filter(w => w.partner !== 'socio1' && w.partner !== 'socio2');
+            const looseHtml = loose.length ? `<div class="bg-amber-950/60 border border-amber-500/60 rounded-xl p-3 space-y-1.5 text-[11px] text-amber-100"><p class="font-black text-amber-300">⚠️ ${loose.length} retiro(s) sin socio asignado (${moneySigned(loose.reduce((a, w) => a + (parseFloat(w.amount) || 0), 0))}). ¿De quién son?</p>${loose.slice(0, 8).map(w => `<div class="flex flex-wrap items-center gap-2"><span>${sx(String(w.date).split(' ')[0])} · ${moneySigned(parseFloat(w.amount) || 0)} · ${sx(w.concept || '')}</span><button onclick="assignWithdrawal('${sx(w.id)}','socio1')" class="bg-purple-600 text-white px-2 py-0.5 rounded-lg font-bold">${sx(pName('socio1'))}</button><button onclick="assignWithdrawal('${sx(w.id)}','socio2')" class="bg-indigo-600 text-white px-2 py-0.5 rounded-lg font-bold">${sx(pName('socio2'))}</button></div>`).join('')}</div>` : '';
+            const og = (typeof oldGiftsPending === 'function') ? oldGiftsPending() : [];
+            const ogHtml = og.length ? `<div class="bg-pink-950/50 border border-pink-500/60 rounded-xl p-3 space-y-1.5 text-[11px] text-pink-100"><p class="font-black text-pink-300">🎁 ${og.length} regalo(s) registrados antes que no se han cobrado a nadie (${moneySigned(og.reduce((a, l) => a + (parseFloat(l.total) || 0), 0))}). ¿Quién los pagó?</p>${og.slice(0, 8).map(l => `<div class="flex flex-wrap items-center gap-1.5"><span>${sx(String(l.date || '').split(' ')[0])} · ${sx(l.name || '')} · ${moneySigned(parseFloat(l.total) || 0)}</span><button onclick="setGiftPayer('${sx(l.id)}','half')" class="bg-pink-600 text-white px-2 py-0.5 rounded-lg font-bold">Mitades</button><button onclick="setGiftPayer('${sx(l.id)}','socio1')" class="bg-purple-600 text-white px-2 py-0.5 rounded-lg font-bold">${sx(pName('socio1'))}</button><button onclick="setGiftPayer('${sx(l.id)}','socio2')" class="bg-indigo-600 text-white px-2 py-0.5 rounded-lg font-bold">${sx(pName('socio2'))}</button><button onclick="setGiftPayer('${sx(l.id)}','none')" class="bg-slate-700 text-white px-2 py-0.5 rounded-lg font-bold">Era publicidad</button></div>`).join('')}</div>` : '';
+            // 3) Tarjetas por socio
+            const card = (p, color, pct) => { const x = ps[p]; const stat = (l, v, c, big) => `<div class="bg-slate-800/90 rounded-lg p-2 ${big ? 'col-span-2 sm:col-span-1 border border-amber-500/40' : ''}"><p class="text-[10px] text-slate-400 font-semibold">${l}</p><p class="font-black ${big ? 'text-base' : 'text-sm'} ${c} truncate">${moneySigned(v)}</p></div>`;
+                return `<div class="bg-slate-900/85 rounded-2xl border border-${color}-500/50 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><span class="w-8 h-8 rounded-lg bg-${color}-500/20 text-${color}-300 flex items-center justify-center font-black text-xs">${sx(x.name.slice(0, 2).toUpperCase())}</span><div class="min-w-0"><p class="font-black text-white text-sm truncate">${sx(x.name)} <button onclick="renamePartner('${p}')" class="text-slate-400 hover:text-white text-[11px]" title="Cambiar nombre">✏️</button></p><p class="text-[10px] text-slate-400">${sx(pctSegmentsText(p))}</p></div></div><span class="shrink-0 text-xs font-black text-${color}-300 bg-${color}-500/15 border border-${color}-500/40 px-2 py-1 rounded-lg">${pct}%</span></div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-center">${stat('Aportó', x.contributed, 'text-sky-300')}${stat('Ganó', x.earned, 'text-emerald-400')}${stat('Retiró', x.withdrawn, 'text-rose-400')}${stat('Le debe el negocio', x.owed, 'text-amber-300')}${stat('Disponible', x.available, x.available < -0.5 ? 'text-rose-400' : 'text-amber-400', true)}</div>
+                    ${((cap.giftCost || {})[p] || 0) > 0.5 ? `<p class="text-[10px] text-pink-300">🎁 Regalos que ha pagado: ${moneySigned(cap.giftCost[p])} (ya descontado de lo que ganó).</p>` : ''}
+                    ${x.repaid > 0.5 ? `<p class="text-[10px] text-slate-400">Ya se le devolvieron ${moneySigned(x.repaid)} de sus préstamos (incluido en disponible).</p>` : ''}
+                    <div class="grid grid-cols-3 gap-2"><button onclick="openPartnerMove('out','${p}')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 py-2 rounded-xl font-black text-xs">💸 Retirar</button><button onclick="openPartnerMove('in','${p}')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2 rounded-xl font-black text-xs">➕ Aportar</button><button onclick="openPartnerGift('${p}')" class="bg-pink-500 hover:bg-pink-600 text-white py-2 rounded-xl font-black text-xs">🎁 Regalar</button></div>
+                </div>`; };
+            // 4) Retiro sugerido
+            const sg = suggestedWithdrawal(cap, ps);
+            const sugHtml = !sg.cash.configured
+                ? `<p class="text-[11px] text-slate-300">Para calcular cuánto pueden retirar sin descapitalizar el negocio, pon el saldo real de tus cuentas en <button onclick="openAccountsPanel()" class="underline font-bold text-emerald-300">🏦 Mis cuentas</button>.</p>`
+                : `<div class="flex flex-wrap items-end justify-between gap-2"><div><p class="text-[11px] text-slate-300">Pueden retirar este mes, entre los dos:</p><p class="text-2xl font-black text-emerald-300">${moneySigned(sg.total)}</p></div><div class="text-[11px] text-slate-200 space-y-0.5"><p>${sx(pName('socio1'))}: <b>${moneySigned(sg.socio1)}</b></p><p>${sx(pName('socio2'))}: <b>${moneySigned(sg.socio2)}</b></p></div></div>
+                   <p class="text-[10px] text-slate-400">Plata del negocio ${moneySigned(sg.cash.amount)} − facturas que vencen en 15 días ${moneySigned(sg.due)} − guardado para mercancía${cap.emTarget > 0 ? ' y emergencia' : ''} ${moneySigned(sg.reserved)} = libre ${moneySigned(sg.free)}. Nunca más de lo que cada uno tiene disponible.</p>`;
+            // 5) Fondo de emergencia
+            const emHtml = cap.emTarget > 0 ? `<div class="space-y-1"><div class="flex justify-between text-[11px] text-slate-300"><span>🛟 Fondo de emergencia</span><span><b class="text-white">${moneySigned(cap.emergency)}</b> de ${moneySigned(cap.emTarget)}</span></div><div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-cyan-400" style="width:${Math.min(100, cap.emergency / cap.emTarget * 100)}%"></div></div></div>` : '';
+            // 6) Cierre de mes (últimos 3 meses ya terminados)
+            const nowD = new Date();
+            const months = [1, 2, 3].map(i => getMonthKey(new Date(nowD.getFullYear(), nowD.getMonth() - i, 15)));
+            const closeHtml = months.map(mk => { const bm = (cap.byMonth || {})[mk] || {}; const [yy, mm] = mk.split('-').map(Number); const nm0 = new Date(yy, mm - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }); const nm = nm0.charAt(0).toUpperCase() + nm0.slice(1); const d = monthCloseDiff(mk, bm);
+                return `<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/70 rounded-lg px-2.5 py-1.5"><span class="font-bold text-white">${nm}</span><span class="text-slate-300">${sx(pName('socio1'))} ${moneySigned(bm.s1 || 0)} · ${sx(pName('socio2'))} ${moneySigned(bm.s2 || 0)}</span>${d ? `<span class="${d.changed ? 'text-amber-300 font-black' : 'text-emerald-300 font-bold'}">${d.changed ? `🔒 Cambió después del cierre (${moneySigned(d.d1)} / ${moneySigned(d.d2)})` : '🔒 Cerrado'}</span>` : `<button onclick="closePartnerMonth('${mk}')" class="bg-slate-700 hover:bg-slate-600 text-white px-2 py-0.5 rounded-lg font-bold">Cerrar mes</button>`}</div>`; }).join('');
+            const tabBtn = (k, t) => `<button onclick="sociosSimTab='${k}'; renderSociosPanel()" class="px-3 py-1.5 rounded-lg font-bold ${sociosSimTab === k ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${t}</button>`;
+            const curMk = getMonthKey(nowD);
+            box.innerHTML = `<div class="bg-slate-800/70 p-4 sm:p-5 rounded-2xl border-2 border-purple-500/50 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-sm font-black text-white flex items-center gap-2">👥 Socios</h4>
+                    <div class="flex flex-wrap gap-1.5 text-[11px]">
+                        <button onclick="openPartnerGift()" class="bg-pink-600 hover:bg-pink-700 text-white px-2.5 py-1.5 rounded-lg font-bold">🎁 Regalo</button>
+                        <button onclick="partnersReport()" class="bg-purple-600 hover:bg-purple-700 text-white px-2.5 py-1.5 rounded-lg font-bold">🧾 Reporte del mes</button>
+                        <button onclick="showShareText('📲 Resumen para socios', partnersMonthText('${curMk}'))" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg font-bold">📲 Resumen por WhatsApp</button>
+                        <button onclick="setEmergencyTarget()" class="bg-slate-700 hover:bg-slate-600 text-white px-2.5 py-1.5 rounded-lg font-bold">🛟 Fondo de emergencia</button>
+                    </div>
+                </div>
+                <div><p class="text-[11px] text-slate-300 mb-1.5">De todo lo cobrado hasta hoy (${moneySigned(f.cash)}${(f.contrib || 0) > 0.5 ? ` + aportes ${moneySigned(f.contrib)}` : ''}), así se ha repartido:</p>${bar}</div>
+                ${looseHtml}
+                ${ogHtml}
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">${card('socio1', 'purple', sh.s1)}${card('socio2', 'indigo', sh.s2)}</div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <div class="bg-emerald-950/40 border border-emerald-500/50 rounded-2xl p-4 space-y-2"><p class="text-[11px] font-black text-emerald-300 uppercase tracking-wider">💡 Retiro sugerido del mes</p>${sugHtml}${emHtml}</div>
+                    <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4 space-y-2 text-[11px]"><p class="font-black text-slate-200 uppercase tracking-wider">🔒 Cierre de mes</p><p class="text-[10px] text-slate-400">Guarda lo que le tocó a cada uno. Si después se edita una venta vieja, aquí se ve la diferencia.</p>${closeHtml}</div>
+                </div>
+                <div class="bg-slate-900/70 border border-sky-500/40 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-[11px] font-black text-sky-300 uppercase tracking-wider">🧮 Simuladores</p><div class="flex flex-wrap gap-1.5 text-[11px]">${tabBtn('cartera', 'Si cobro toda la cartera')}${tabBtn('retiro', 'Si retiro $')}${tabBtn('meta', 'Meta del mes')}</div></div>
+                    <div id="socios-sim" class="text-[11px] text-slate-200"></div>
+                    <p class="text-[10px] text-slate-500">Solo son proyecciones: no cambian ninguna cuenta.</p>
+                </div>
+            </div>`;
+            renderSociosSim(cap, ps, sh);
+        }
+        function renderSociosSim(cap, ps, sh) {
+            const el = document.getElementById('socios-sim'); if (!el) return;
+            cap = cap || computeCapitalFlow(); ps = ps || partnerSummary(cap); sh = sh || partnerShares();
+            const tr = (l, a, b, c) => `<tr class="border-b border-slate-800"><td class="py-1.5 pr-2 ${c || ''}">${l}</td><td class="py-1.5 px-2 text-right text-slate-300">${a}</td><td class="py-1.5 pl-2 text-right font-bold text-white">${b}</td></tr>`;
+            if (sociosSimTab === 'cartera') {
+                const cartera = sales.filter(sl => sl.status !== 'PAGADO').reduce((a, sl) => a + Math.max(0, (parseFloat(sl.total) || 0) - (parseFloat(sl.paid) || 0)), 0);
+                const sim = computeCapitalFlow({ assumeAllCollected: true }), psS = partnerSummary(sim);
+                el.innerHTML = cartera <= 0.5 ? '<p class="text-slate-400">No hay cartera por cobrar: todo está cobrado.</p>' : `<div class="overflow-x-auto"><table class="w-full"><thead><tr class="text-slate-400 border-b border-slate-700"><th class="py-1 text-left">Si cobro ${moneySigned(cartera)} de cartera</th><th class="py-1 text-right px-2">Hoy</th><th class="py-1 text-right">Después</th></tr></thead><tbody>
+                    ${tr('Falta por recuperar de facturas', moneySigned(cap.pending), moneySigned(sim.pending), 'text-rose-300')}
+                    ${tr('Para comprar mercancía', moneySigned(cap.fund + cap.reinvest), moneySigned(sim.fund + sim.reinvest), 'text-emerald-300')}
+                    ${['socio1', 'socio2'].map(p => tr(`Disponible ${sx(pName(p))}`, moneySigned(ps[p].available), moneySigned(psS[p].available), p === 'socio1' ? 'text-purple-300' : 'text-indigo-300')).join('')}
+                </tbody></table></div>`;
+            } else if (sociosSimTab === 'retiro') {
+                const w = window.__simW || { partner: 'socio1', amount: 0 };
+                el.innerHTML = `<div class="flex flex-wrap items-end gap-2 mb-2"><label class="font-bold text-slate-300">Socio<select id="simw-p" class="block bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-white">${['socio1', 'socio2'].map(p => `<option value="${p}" ${p === w.partner ? 'selected' : ''}>${sx(pName(p))}</option>`).join('')}</select></label><label class="font-bold text-slate-300">Valor<input id="simw-a" type="number" value="${w.amount || ''}" class="block w-32 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-white"></label></div><div id="simw-out" class="bg-white rounded-xl p-2.5 text-slate-800 space-y-0.5"></div>`;
+                const upd = () => { window.__simW = { partner: document.getElementById('simw-p').value, amount: Math.max(0, parseFloat(document.getElementById('simw-a').value) || 0) }; document.getElementById('simw-out').innerHTML = partnerMoveImpact({ kind: 'out', partner: window.__simW.partner, amount: window.__simW.amount, account: '' }); };
+                el.querySelectorAll('select,input').forEach(x => x.addEventListener('input', upd)); upd();
+            } else {
+                const goal = window.__simGoal || 1000000;
+                el.innerHTML = `<label class="font-bold text-slate-300">¿Cuánto quiere retirar cada socio este mes?<input id="simg-a" type="number" value="${goal}" class="block w-40 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-white mt-1"></label><div id="simg-out" class="bg-white rounded-xl p-2.5 text-slate-800 space-y-0.5 mt-2"></div>`;
+                const upd = () => {
+                    const X = window.__simGoal = Math.max(0, parseFloat(document.getElementById('simg-a').value) || 0);
+                    const f = cap.flow, margin = f.cash > 0 ? Math.max(0.05, 1 - f.cost / f.cash) : 0.4;
+                    const since = Date.now() - 30 * 86400000;
+                    const exp30 = expenses.filter(e => !isSupplierPaymentExpense(e) && e.asset !== 'frascos' && ((parseEsDateTime(e.date) || parseEsDate(e.date) || new Date(0)).getTime() >= since)).reduce((a, e) => a + (parseFloat(e.amount) || 0), 0)
+                        + payables.filter(pb => getPayableType(pb) === 'INSUMOS' && getPayableDate(pb).getTime() >= since).reduce((a, pb) => a + (parseFloat(pb.total) || 0), 0);
+                    const s1 = (sh.s1 || 0) / 100, s2 = (sh.s2 || 0) / 100;
+                    if (s1 <= 0 || s2 <= 0) { document.getElementById('simg-out').innerHTML = '<p>Los dos socios deben tener % mayor a 0.</p>'; return; }
+                    const owed = (ps.socio1.owed || 0) + (ps.socio2.owed || 0);
+                    const profitNeeded = Math.max(X / s1, X / s2) + exp30 + owed;
+                    const salesNeeded = Math.ceil(profitNeeded / margin / 1000) * 1000;
+                    const now = new Date(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), left = Math.max(1, dim - now.getDate() + 1);
+                    const sold = monthSalesStats(getMonthKey(now)).total, falta = Math.max(0, salesNeeded - sold);
+                    document.getElementById('simg-out').innerHTML = `<p>Para que cada uno retire <b>${moneySigned(X)}</b> necesitan vender unos <b>${moneySigned(salesNeeded)}</b> en el mes (≈ ${moneySigned(salesNeeded / dim)} por día).</p>
+                        <p>Este mes van <b>${moneySigned(sold)}</b> · faltan <b>${moneySigned(falta)}</b> en ${left} día(s) (≈ <b>${moneySigned(falta / left)}</b> por día).</p>
+                        <p class="text-slate-500">Cuenta con: ganancia promedio ${Math.round(margin * 100)}% de cada venta, gastos e insumos de los últimos 30 días ${moneySigned(exp30)}${owed > 0 ? `, préstamos por devolver ${moneySigned(owed)}` : ''}, reinversión ${sh.r}% y el socio con menor % (${Math.round(Math.min(s1, s2) * 1000) / 10}%).</p>`;
+                };
+                el.querySelector('#simg-a').addEventListener('input', upd); upd();
+            }
+        }
+        (function wireSocios() {
+            const ud = window.updateDashboard;
+            if (typeof ud === 'function' && !ud._socios) {
+                const w = function () { const r = ud.apply(this, arguments); try { renderSociosPanel(); } catch (err) { console.error('Panel de socios', err); } return r; };
+                w._socios = true; Object.keys(ud).forEach(k => { w[k] = ud[k]; }); window.updateDashboard = w;
+            }
+            window.openWithdrawalModal = () => openPartnerMove('out');
+            window.saveProfitSplit = saveProfitSplitV2;
+            // Simulador en vivo del reparto: mientras cambias los %, cuánto le habría tocado a cada uno
+            const ps0 = window.paintSplit;
+            if (typeof ps0 === 'function' && !ps0._socios) {
+                const w = function (v) {
+                    const r = ps0.apply(this, arguments);
+                    try {
+                        const ex = document.getElementById('rp-example'); const rest = (v.s1 || 0) + (v.s2 || 0);
+                        if (ex && splitDirty && rest > 0) {
+                            const sim = computeCapitalFlow({ pct: (v.r || 0) / 100, s1: v.s1 / rest }), mk = getMonthKey(new Date()), bm = (sim.byMonth || {})[mk] || {};
+                            ex.innerHTML += `<span class="block mt-1 text-sky-200">🧮 Con estos %: este mes ${sx(pName('socio1'))} <b>${moneySigned(bm.s1 || 0)}</b> · ${sx(pName('socio2'))} <b>${moneySigned(bm.s2 || 0)}</b> · reinversión <b>${moneySigned(bm.reinvest || 0)}</b>. Desde el inicio: <b>${moneySigned(Math.max(0, sim.s1Earned))}</b> / <b>${moneySigned(Math.max(0, sim.s2Earned))}</b>. Al guardar escoges desde cuándo aplica.</span>`;
+                        }
+                    } catch (err) {}
+                    return r;
+                };
+                w._socios = true; window.paintSplit = w;
+            }
+        })();
+
+        // =====================================================================
+        // ===== ORIGEN DE LAS VENTAS (PUBLICIDAD), VENTAS POR SOCIO, RECOMENDADOS, GANANCIA POR PERFUME Y MARCA, AVISOS =====
+        // =====================================================================
+        const SALE_SOURCES = [
+            ['instagram', '📸 Instagram', 'meta'], ['facebook', '📘 Facebook', 'meta'], ['meta', '📱 Anuncio de Instagram/Facebook', 'meta'],
+            ['tiktok', '🎵 TikTok', 'tiktok'], ['google', '🔎 Google', 'google'], ['whatsapp', '💬 WhatsApp (escribió directo)', ''],
+            ['recomendado', '🤝 Recomendado por un cliente', ''], ['cliente', '🔁 Ya era cliente', ''], ['web', '🌐 Tienda web', ''],
+            ['local', '🏬 En persona', ''], ['otro', '✳️ Otro', '']
+        ];
+        const AD_PLATFORMS = { meta: '📱 Instagram y Facebook (Meta)', tiktok: '🎵 TikTok', google: '🔎 Google' };
+        function srcLabel(k) { const x = SALE_SOURCES.find(s => s[0] === k); return x ? x[1] : (k ? '✳️ ' + k : '❔ Sin anotar'); }
+        function srcPlatform(k) { const x = SALE_SOURCES.find(s => s[0] === k); return x ? x[2] : ''; }
+        function normSource(v) {
+            const t = String(v || '').toLowerCase();
+            if (!t) return '';
+            if (SALE_SOURCES.some(s => s[0] === t)) return t;
+            if (/insta|\big\b/.test(t)) return 'instagram';
+            if (/face|\bfb\b/.test(t)) return 'facebook';
+            if (/meta/.test(t)) return 'meta';
+            if (/tiktok|\btt\b/.test(t)) return 'tiktok';
+            if (/google|gads|adwords/.test(t)) return 'google';
+            if (/whats|\bwa\b/.test(t)) return 'whatsapp';
+            if (/refer|recom|ref\b/.test(t)) return 'recomendado';
+            return 'otro';
+        }
+        function saleProfit(s) { return (parseFloat(s.total) || 0) - (parseFloat(s.cost) || 0) - (parseFloat(s.shipping) || 0); }
+        function saleTime(s) { const d = new Date(s.rawDate || 0); return isNaN(d) ? 0 : d.getTime(); }
+        function periodRange(k) {
+            const n = new Date();
+            if (k === 'mes') return [new Date(n.getFullYear(), n.getMonth(), 1).getTime(), Infinity];
+            if (k === 'pasado') return [new Date(n.getFullYear(), n.getMonth() - 1, 1).getTime(), new Date(n.getFullYear(), n.getMonth(), 1).getTime()];
+            if (k === '30') return [Date.now() - 30 * 86400000, Infinity];
+            if (k === '90') return [Date.now() - 90 * 86400000, Infinity];
+            return [0, Infinity];
+        }
+        const PERIOD_OPTS = [['mes', 'Este mes'], ['pasado', 'Mes pasado'], ['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'], ['todo', 'Desde el inicio']];
+        function periodSelect(id, val, onch) { return `<select id="${id}" onchange="${onch}" class="border border-slate-200 rounded-xl px-2 py-1.5 text-xs font-bold bg-white">${PERIOD_OPTS.map(o => `<option value="${o[0]}" ${o[0] === val ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>`; }
+        function salesIn(k) { const [a, b] = periodRange(k); return sales.filter(s => s.status !== 'ANULADA' && saleTime(s) >= a && saleTime(s) < b); }
+        function growthModal(id, html, wide) {
+            let m = document.getElementById(id);
+            if (!m) {
+                m = document.createElement('div'); m.id = id;
+                m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-3';
+                m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+                document.body.appendChild(m);
+            }
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full ${wide ? 'max-w-4xl' : 'max-w-xl'} shadow-2xl p-4 sm:p-5 space-y-3 text-xs max-h-[92vh] overflow-y-auto relative"><button onclick="document.getElementById('${id}').classList.add('hidden')" class="absolute top-3 right-4 text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>${html}</div>`;
+            m.classList.remove('hidden');
+            return m;
+        }
+
+        // ---------- POS: de dónde vino, código de recomendado y quién vendió ----------
+        function fillPosGrowthSelects() {
+            const s = document.getElementById('pos-source');
+            if (s && !s.options.length) s.innerHTML = '<option value="">— Escoge —</option>' + SALE_SOURCES.map(x => `<option value="${x[0]}">${x[1]}</option>`).join('');
+            const p = document.getElementById('pos-partner');
+            if (p) {
+                const cur = p.value || (() => { try { return localStorage.getItem('fragatta_last_partner') || ''; } catch (err) { return ''; } })();
+                p.innerHTML = `<option value="">— Nadie / no aplica —</option><option value="socio1">${sx(pName('socio1'))}</option><option value="socio2">${sx(pName('socio2'))}</option>`;
+                p.value = cur;
+            }
+        }
+        async function applyPosRefCode() {
+            const el = document.getElementById('pos-ref-code'), st = document.getElementById('pos-ref-status'); if (!el) return;
+            const code = String(el.value || '').trim().toUpperCase().replace(/\s+/g, '');
+            el.value = code;
+            if (!code) { if (st) st.textContent = ''; return; }
+            if (!(isFirebaseConnected && db)) { if (st) st.textContent = 'Sin conexión: el código se guarda en la venta, pon el descuento a mano.'; return; }
+            try {
+                const snap = await db.collection('coupons').doc(code).get();
+                const c = snap.exists ? snap.data() : null;
+                if (!c || c.active === false || (c.expiresAt && Date.now() > c.expiresAt)) { if (st) { st.textContent = '⚠️ Ese código no existe, no está activo o venció.'; st.className = 'text-[10px] font-bold text-rose-600'; } return; }
+                if (c.type === 'giftcard') { if (st) { st.textContent = `🎁 Tarjeta de regalo con saldo ${moneySigned(c.balance || 0)}: pon el descuento a mano.`; st.className = 'text-[10px] font-bold text-amber-700'; } return; }
+                const sub = cart.reduce((a, i) => a + (parseFloat(i.price) || 0) * (parseInt(i.qty) || 1), 0);
+                const disc = Math.round(sub * (parseFloat(c.percent) || 0) / 100);
+                const dEl = document.getElementById('pos-discount-amount'); if (dEl && disc > 0) { dEl.value = disc; try { renderCart(); } catch (err) {} }
+                const src = document.getElementById('pos-source'); if (src && c.referral) src.value = 'recomendado';
+                if (st) { st.textContent = `✅ ${c.percent}% de descuento (${moneySigned(disc)})${c.referral && c.ownerName ? ` · lo recomendó ${c.ownerName}` : ''}`; st.className = 'text-[10px] font-bold text-emerald-700'; }
+            } catch (err) { if (st) st.textContent = 'No se pudo revisar el código. Pon el descuento a mano.'; }
+        }
+        function resetPosGrowth() {
+            ['pos-source', 'pos-ref-code'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            const st = document.getElementById('pos-ref-status'); if (st) st.textContent = '';
+        }
+
+        // ---------- Recomendados (códigos por cliente) ----------
+        var referralCfg = { percent: 10, reward: 10000, paid: {} };
+        try { const rc = JSON.parse(localStorage.getItem('fragatta_referrals') || 'null'); if (rc) referralCfg = { ...referralCfg, ...rc }; } catch (err) {}
+        var referralCodes = [];
+        try { referralCodes = JSON.parse(localStorage.getItem('fragatta_referral_codes') || '[]') || []; } catch (err) { referralCodes = []; }
+        function saveReferralCfg() {
+            try { localStorage.setItem('fragatta_referrals', JSON.stringify(referralCfg)); localStorage.setItem('fragatta_referral_codes', JSON.stringify(referralCodes)); } catch (err) {}
+            try { if (isFirebaseConnected && db) db.collection('admin_config').doc('referrals').set({ ...referralCfg, codes: referralCodes }, { merge: true }); } catch (err) {}
+        }
+        function loadReferralCfg() {
+            try {
+                if (!(isFirebaseConnected && db)) return;
+                db.collection('admin_config').doc('referrals').get().then(d => {
+                    if (!d.exists) return; const x = d.data() || {};
+                    referralCfg = { percent: x.percent ?? referralCfg.percent, reward: x.reward ?? referralCfg.reward, paid: x.paid || {} };
+                    if (Array.isArray(x.codes)) referralCodes = x.codes;
+                    try { localStorage.setItem('fragatta_referrals', JSON.stringify(referralCfg)); localStorage.setItem('fragatta_referral_codes', JSON.stringify(referralCodes)); } catch (err) {}
+                }).catch(() => {});
+            } catch (err) {}
+        }
+        function referralStats(code) {
+            const list = sales.filter(s => s.status !== 'ANULADA' && String(s.coupon || '').toUpperCase() === code);
+            const earned = list.length * (parseFloat(referralCfg.reward) || 0), paid = parseFloat((referralCfg.paid || {})[code]) || 0;
+            return { n: list.length, total: list.reduce((a, s) => a + (parseFloat(s.total) || 0), 0), profit: list.reduce((a, s) => a + saleProfit(s), 0), earned, paid, owe: Math.max(0, earned - paid) };
+        }
+        function makeRefCode(name) {
+            const base = String(name || 'AMIGO').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8) || 'AMIGO';
+            return base + (parseFloat(referralCfg.percent) || 10) + Math.floor(Math.random() * 90 + 10);
+        }
+        function referralShareText(r) {
+            const url = storeUrl();
+            return `Hola ${r.ownerName || ''} 💜 Gracias por comprar en Fragatta Parfums.\n\nEste es tu código para recomendar: *${r.code}*\n\n🎁 Tus amigos tienen ${r.percent}% de descuento en su compra.\n💰 Y tú ganas ${moneySigned(referralCfg.reward)} para tu próxima compra por cada amigo que compre con tu código.\n\n${url ? `Compártelo con este enlace: ${url}?ref=${r.code}` : ''}`;
+        }
+        function openReferrals() {
+            if (!isAdmin) return showToast('Solo el administrador maneja los recomendados', 'error');
+            loadReferralCfg();
+            const rows = referralCodes.map(r => ({ r, st: referralStats(r.code) })).sort((a, b) => b.st.n - a.st.n);
+            const totOwe = rows.reduce((a, x) => a + x.st.owe, 0), totN = rows.reduce((a, x) => a + x.st.n, 0);
+            const opts = clients.slice(0, 600).map(c => `<option value="${sx(c.name || '')}${c.phone ? ' · ' + sx(c.phone) : ''}"></option>`).join('');
+            growthModal('ref-modal', `<h3 class="text-lg font-black text-slate-900">🤝 Códigos para recomendar</h3>
+                <p class="text-[11px] text-slate-500">Cada cliente tiene su código. Sus amigos reciben descuento y el cliente gana un premio por cada compra. Sirve en la tienda web y en el POS (campo "Código de recomendado"). En la tienda también funciona el enlace con <b>?ref=CÓDIGO</b>.</p>
+                <div class="grid grid-cols-3 gap-2 text-center"><div class="bg-slate-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">Códigos</p><p class="font-black text-base">${referralCodes.length}</p></div><div class="bg-emerald-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">Ventas traídas</p><p class="font-black text-base text-emerald-700">${totN}</p></div><div class="bg-amber-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">Premios por entregar</p><p class="font-black text-base text-amber-700">${moneySigned(totOwe)}</p></div></div>
+                <div class="border border-slate-200 rounded-2xl p-3 space-y-2 bg-slate-50">
+                    <p class="font-black text-slate-800">Crear código para un cliente</p>
+                    <input id="ref-client" list="ref-client-list" placeholder="Nombre o celular del cliente" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"><datalist id="ref-client-list">${opts}</datalist>
+                    <div class="grid grid-cols-2 gap-2"><label class="font-bold text-slate-600">% de descuento para el amigo<input id="ref-pct" type="number" min="1" max="50" value="${referralCfg.percent}" class="block w-full border border-slate-200 rounded-xl px-3 py-2"></label><label class="font-bold text-slate-600">Premio por cada compra ($)<input id="ref-reward" type="number" min="0" value="${referralCfg.reward}" class="block w-full border border-slate-200 rounded-xl px-3 py-2"></label></div>
+                    <button onclick="createReferral()" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2.5 rounded-xl font-black">Crear código</button>
+                    <p class="text-[10px] text-slate-500">El premio es el mismo para todos los códigos. Se lo puedes dar como descuento en su próxima compra o como tarjeta de regalo (se crea en la tienda → Cupones).</p>
+                </div>
+                <div class="overflow-x-auto"><table class="w-full text-left"><thead class="text-[10px] uppercase text-slate-400 border-b"><tr><th class="py-1.5">Código</th><th>Cliente</th><th class="text-right">Ventas</th><th class="text-right">Vendido</th><th class="text-right">Premio por entregar</th><th></th></tr></thead><tbody>
+                ${rows.length ? rows.map(({ r, st }) => `<tr class="border-b border-slate-100"><td class="py-1.5 font-black">${sx(r.code)}<span class="block text-[10px] font-normal text-slate-400">${r.percent}% · desde ${new Date(r.at).toLocaleDateString('es-CO')}</span></td><td>${sx(r.ownerName || '')}<span class="block text-[10px] text-slate-400">${sx(r.ownerPhone || '')}</span></td><td class="text-right font-bold">${st.n}</td><td class="text-right">${moneySigned(st.total)}</td><td class="text-right font-black ${st.owe > 0 ? 'text-amber-700' : 'text-slate-400'}">${moneySigned(st.owe)}</td>
+                    <td class="text-right whitespace-nowrap"><button onclick="shareReferral('${sx(r.code)}')" class="bg-emerald-500 text-white px-2 py-1 rounded-lg font-bold">📲</button> ${st.owe > 0 ? `<button onclick="payReferral('${sx(r.code)}')" class="bg-amber-500 text-slate-950 px-2 py-1 rounded-lg font-bold">Entregué premio</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="6" class="py-4 text-center text-slate-400">Todavía no hay códigos. Crea el primero para tus mejores clientes.</td></tr>'}
+                </tbody></table></div>`, true);
+        }
+        async function createReferral() {
+            const raw = (document.getElementById('ref-client')?.value || '').trim();
+            if (!raw) return showToast('Escribe el cliente', 'error');
+            const pct = Math.max(1, Math.min(50, parseFloat(document.getElementById('ref-pct')?.value) || 10));
+            const reward = Math.max(0, parseFloat(document.getElementById('ref-reward')?.value) || 0);
+            referralCfg.percent = pct; referralCfg.reward = reward;
+            const [nm, ph] = raw.split(' · ');
+            const digits = String(ph || raw).replace(/\D/g, '');
+            const c = clients.find(x => (x.name || '') === nm && (!ph || x.phone === ph)) || (digits.length >= 7 ? clients.find(x => String(x.phone || '').replace(/\D/g, '').endsWith(digits.slice(-10))) : null);
+            const ownerName = c ? c.name : nm, ownerPhone = c ? (c.phone || '') : (digits.length >= 7 ? digits : '');
+            const old = referralCodes.find(r => (c && r.clientId === c.id) || (ownerPhone && r.ownerPhone === ownerPhone));
+            if (old && !confirm(`${ownerName} ya tiene el código ${old.code}. ¿Crear otro?`)) return shareReferral(old.code);
+            let code = makeRefCode(ownerName);
+            if (!(isFirebaseConnected && db)) return showToast('Necesitas internet para crear el código', 'error');
+            try {
+                for (let i = 0; i < 5; i++) { const ex = await db.collection('coupons').doc(code).get(); if (!ex.exists) break; code = makeRefCode(ownerName); }
+                const now = Date.now();
+                await db.collection('coupons').doc(code).set({ code, type: 'percent', percent: pct, active: true, startsAt: now, expiresAt: now + 365 * 86400000, maxUses: 0, minPurchase: 0, uses: 0, createdAt: now, referral: true, ownerName, ownerPhone, ownerClientId: c ? c.id : '' });
+                referralCodes.push({ code, percent: pct, ownerName, ownerPhone, clientId: c ? c.id : '', at: new Date(now).toISOString() });
+                saveReferralCfg();
+                try { logAudit('Código de recomendado', ownerName, code, '🤝'); } catch (err) {}
+                shareReferral(code);
+            } catch (err) { console.error(err); showToast('No se pudo crear el código: ' + (err.message || err), 'error'); }
+        }
+        function shareReferral(code) {
+            const r = referralCodes.find(x => x.code === code); if (!r) return;
+            const text = referralShareText(r);
+            showShareText(`🤝 Código ${r.code}`, text, r.ownerPhone ? 'El botón de WhatsApp abre el chat; escoge el contacto del cliente.' : '');
+            const a = document.querySelector('#pmove-modal a[href^="https://wa.me/"]'); if (a && r.ownerPhone) a.href = waLink(r.ownerPhone, text);
+        }
+        function payReferral(code) {
+            const st = referralStats(code);
+            if (!confirm(`¿Ya le entregaste el premio de ${moneySigned(st.owe)} al dueño del código ${code}?`)) return;
+            referralCfg.paid = { ...(referralCfg.paid || {}), [code]: (parseFloat((referralCfg.paid || {})[code]) || 0) + st.owe };
+            saveReferralCfg();
+            try { logAudit('Premio de recomendado entregado', code, moneySigned(st.owe), '🎁'); } catch (err) {}
+            openReferrals();
+        }
+
+        // ---------- Reporte de publicidad: de dónde vienen las ventas ----------
+        function adPlatformOf(e) {
+            if (e.adPlatform) return e.adPlatform;
+            const t = String((e.desc || '') + ' ' + (e.notes || '')).toLowerCase();
+            if (/meta|insta|face|\bfb\b|\big\b/.test(t)) return 'meta';
+            if (/tiktok/.test(t)) return 'tiktok';
+            if (/google/.test(t)) return 'google';
+            return 'otro';
+        }
+        function adSpendIn(k) {
+            const [a, b] = periodRange(k), out = { meta: 0, tiktok: 0, google: 0, otro: 0 };
+            expenses.forEach(e => {
+                if (e.expType !== 'Publicidad' && !/publicidad|pauta|anuncio/i.test(e.desc || '')) return;
+                const t = (parseEsDateTime(e.date) || parseEsDate(e.date) || new Date(0)).getTime();
+                if (t < a || t >= b) return;
+                out[adPlatformOf(e)] += parseFloat(e.amount) || 0;
+            });
+            return out;
+        }
+        let adsPeriod = 'mes';
+        function openAdsReport() {
+            if (!isAdmin) return showToast('Solo el administrador ve este reporte', 'error');
+            const list = salesIn(adsPeriod), spend = adSpendIn(adsPeriod);
+            const by = {}; list.forEach(s => { const k = s.source || ''; (by[k] = by[k] || []).push(s); });
+            const agg = arr => ({ n: arr.length, total: arr.reduce((a, s) => a + (parseFloat(s.total) || 0), 0), profit: arr.reduce((a, s) => a + saleProfit(s), 0) });
+            const tot = agg(list);
+            const ckey = s => { const ph = String(s.clientPhone || '').replace(/\D/g, '').slice(-10); return ph.length >= 7 ? 'tel' + ph : (s.clientId || clientKey(s.clientName || '')); };
+            const firstSale = {}; sales.forEach(s => { if (s.status === 'ANULADA') return; const k = ckey(s); if (!k) return; const t = saleTime(s); if (!firstSale[k] || t < firstSale[k]) firstSale[k] = t; });
+            const isNew = s => { const k = ckey(s); return !k || firstSale[k] === saleTime(s); };
+            const platRows = Object.keys(AD_PLATFORMS).map(pk => {
+                const arr = list.filter(s => srcPlatform(s.source) === pk), a = agg(arr), sp = spend[pk];
+                if (!a.n && !sp) return '';
+                const res = a.profit - sp;
+                return `<tr class="border-b border-slate-100"><td class="py-2 font-bold">${AD_PLATFORMS[pk]}</td><td class="text-right">${moneySigned(sp)}</td><td class="text-right">${a.n}<span class="block text-[10px] text-slate-400">${arr.filter(isNew).length} nuevos</span></td><td class="text-right">${moneySigned(a.total)}</td><td class="text-right">${moneySigned(a.profit)}</td><td class="text-right">${a.n && sp ? moneySigned(sp / a.n) : '—'}</td><td class="text-right">${sp ? (a.total / sp).toFixed(1) + 'x' : '—'}</td><td class="text-right font-black ${res >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${moneySigned(res)}</td></tr>`;
+            }).join('');
+            const srcRows = Object.keys(by).sort((x, y) => agg(by[y]).total - agg(by[x]).total).map(k => { const a = agg(by[k]); return `<tr class="border-b border-slate-100"><td class="py-1.5 font-bold ${k ? '' : 'text-slate-400'}">${srcLabel(k)}</td><td class="text-right">${a.n}</td><td class="text-right">${by[k].filter(isNew).length}</td><td class="text-right">${moneySigned(a.total)}</td><td class="text-right">${tot.total ? Math.round(a.total / tot.total * 100) : 0}%</td><td class="text-right">${moneySigned(a.profit)}</td></tr>`; }).join('');
+            const camp = {}; list.filter(s => s.adCampaign).forEach(s => { (camp[s.adCampaign] = camp[s.adCampaign] || []).push(s); });
+            const campRows = Object.keys(camp).map(k => { const a = agg(camp[k]); return `<tr class="border-b border-slate-100"><td class="py-1.5 font-bold">${sx(k)}</td><td class="text-right">${a.n}</td><td class="text-right">${moneySigned(a.total)}</td><td class="text-right">${moneySigned(a.profit)}</td></tr>`; }).join('');
+            const none = (by[''] || []).length;
+            const url = storeUrl() || 'https://tu-tienda/';
+            growthModal('ads-modal', `<div class="flex flex-wrap items-center justify-between gap-2 pr-8"><h3 class="text-lg font-black text-slate-900">📣 Publicidad: de dónde vienen las ventas</h3>${periodSelect('ads-period', adsPeriod, "adsPeriod=this.value; openAdsReport()")}</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                    <div class="bg-slate-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">Ventas</p><p class="font-black text-base">${tot.n}</p></div>
+                    <div class="bg-slate-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">Vendido</p><p class="font-black text-base">${moneySigned(tot.total)}</p></div>
+                    <div class="bg-rose-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">Gastado en publicidad</p><p class="font-black text-base text-rose-700">${moneySigned(spend.meta + spend.tiktok + spend.google + spend.otro)}</p></div>
+                    <div class="bg-emerald-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">Clientes nuevos</p><p class="font-black text-base text-emerald-700">${list.filter(isNew).length}</p></div>
+                </div>
+                <div><p class="font-black text-slate-800 mb-1">¿Vale la pena cada plataforma?</p>
+                ${platRows ? `<div class="overflow-x-auto"><table class="w-full whitespace-nowrap"><thead class="text-[10px] uppercase text-slate-400 border-b"><tr><th class="py-1.5 text-left">Plataforma</th><th class="text-right">Gastado</th><th class="text-right">Ventas</th><th class="text-right">Vendido</th><th class="text-right">Ganancia</th><th class="text-right">Costo por venta</th><th class="text-right">Retorno</th><th class="text-right">Ganancia − publicidad</th></tr></thead><tbody>${platRows}</tbody></table></div>
+                <p class="text-[10px] text-slate-500 mt-1"><b>Retorno</b>: cuántos pesos vendiste por cada peso de publicidad. <b>Ganancia − publicidad</b> en verde = la publicidad se pagó sola.</p>` : '<p class="text-slate-400">Todavía no hay gastos de publicidad ni ventas de Instagram, Facebook, TikTok o Google en este periodo.</p>'}</div>
+                <div><p class="font-black text-slate-800 mb-1">Todas las ventas por origen</p><div class="overflow-x-auto"><table class="w-full whitespace-nowrap"><thead class="text-[10px] uppercase text-slate-400 border-b"><tr><th class="py-1.5 text-left">Origen</th><th class="text-right">Ventas</th><th class="text-right">Nuevos</th><th class="text-right">Vendido</th><th class="text-right">%</th><th class="text-right">Ganancia</th></tr></thead><tbody>${srcRows || '<tr><td colspan="6" class="py-3 text-center text-slate-400">Sin ventas en este periodo</td></tr>'}</tbody></table></div></div>
+                ${campRows ? `<div><p class="font-black text-slate-800 mb-1">Por campaña (enlaces con utm_campaign)</p><table class="w-full"><tbody>${campRows}</tbody></table></div>` : ''}
+                ${none ? `<p class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-amber-900"><b>${none} venta(s) sin anotar de dónde vino el cliente.</b> En el POS escoge "📣 Llegó por" en cada venta: así el reporte sale completo.</p>` : ''}
+                <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5 text-sky-900 space-y-1"><p class="font-black">Cómo llenarlo bien</p>
+                    <p>1. Cuando pagues publicidad, regístrala en <b>💸 Gasto → 📣 Publicidad</b> y escoge la plataforma.</p>
+                    <p>2. En los anuncios que llevan a la tienda usa enlaces así (el pedido web queda marcado solo):<br><code class="break-all">${sx(url)}?utm_source=instagram&utm_campaign=navidad</code><br><code class="break-all">${sx(url)}?utm_source=tiktok&utm_campaign=navidad</code></p>
+                    <p>3. Si el cliente escribe por WhatsApp, pregúntale "¿por dónde nos viste?" y escógelo en el POS.</p></div>`, true);
+        }
+
+        // ---------- Ventas por socio ----------
+        function partnerSalesStats(k) {
+            const list = salesIn(k || 'mes'), out = { socio1: { n: 0, total: 0, profit: 0 }, socio2: { n: 0, total: 0, profit: 0 }, none: [] };
+            list.forEach(s => { const p = s.soldBy; if (p === 'socio1' || p === 'socio2') { out[p].n++; out[p].total += parseFloat(s.total) || 0; out[p].profit += saleProfit(s); } else out.none.push(s); });
+            return out;
+        }
+        function assignSalePartner(id, p) {
+            const s = sales.find(x => String(x.id) === String(id)); if (!s) return;
+            s.soldBy = p; saveDataLocalOnly();
+            if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ soldBy: p }, { merge: true });
+            try { renderSociosPanel(); } catch (err) {}
+        }
+        let partnerSalesPeriod = 'mes';
+        function partnerSalesHtml() {
+            const st = partnerSalesStats(partnerSalesPeriod), tot = st.socio1.total + st.socio2.total;
+            const col = (p, c) => { const x = st[p]; return `<div class="bg-slate-800/90 rounded-xl p-3"><p class="font-black text-${c}-300">${sx(pName(p))}</p><p class="text-lg font-black text-white">${moneySigned(x.total)}</p><p class="text-[10px] text-slate-400">${x.n} venta(s) · ganancia ${moneySigned(x.profit)}${tot ? ` · ${Math.round(x.total / tot * 100)}% de lo vendido por socios` : ''}</p></div>`; };
+            const none = st.none.slice(-6).reverse();
+            return `<div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4 space-y-2 text-[11px]">
+                <div class="flex flex-wrap items-center justify-between gap-2"><p class="font-black text-slate-200 uppercase tracking-wider">🧾 Ventas por socio</p><select onchange="partnerSalesPeriod=this.value; renderSociosPanel()" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-white font-bold">${PERIOD_OPTS.map(o => `<option value="${o[0]}" ${o[0] === partnerSalesPeriod ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
+                <div class="grid grid-cols-2 gap-2">${col('socio1', 'purple')}${col('socio2', 'indigo')}</div>
+                <p class="text-[10px] text-slate-400">Es quién atendió la venta (se escoge en el POS en "👥 Atendió (socio)"). No cambia el reparto de la ganancia: eso va por los %.</p>
+                ${st.none.length ? `<details class="bg-slate-800/60 rounded-lg p-2"><summary class="cursor-pointer text-amber-300 font-bold">${st.none.length} venta(s) sin socio asignado</summary><div class="space-y-1 mt-1.5">${none.map(s => `<div class="flex flex-wrap items-center gap-2"><span class="text-slate-300">${sx(s.id)} · ${sx(s.clientName || '')} · ${moneySigned(parseFloat(s.total) || 0)}</span><button onclick="assignSalePartner('${sx(s.id)}','socio1')" class="bg-purple-600 text-white px-2 py-0.5 rounded-lg font-bold">${sx(pName('socio1'))}</button><button onclick="assignSalePartner('${sx(s.id)}','socio2')" class="bg-indigo-600 text-white px-2 py-0.5 rounded-lg font-bold">${sx(pName('socio2'))}</button></div>`).join('')}${st.none.length > 6 ? `<p class="text-slate-500">Se muestran las 6 más recientes.</p>` : ''}</div></details>` : ''}
+            </div>`;
+        }
+
+        // ---------- Ganancia por perfume y por marca ----------
+        function productBrand(p, it) {
+            let b = '';
+            if (p) { b = p.brand || ''; if (!b) { const w = webProducts.find(x => String(x.id) === String(p.webId || '') || String(x.id) === String(p.id)); if (w) b = w.brand || ''; } }
+            if (!b && it && it.brand) b = it.brand;
+            return String(b || '').trim().toUpperCase() || 'SIN MARCA';
+        }
+        function profitByItem(k) {
+            const prod = {}, brand = {};
+            salesIn(k).forEach(s => {
+                const items = s.items || []; if (!items.length) return;
+                const gross = items.reduce((a, i) => a + (parseFloat(i.price) || 0) * (parseInt(i.qty) || 1), 0);
+                const disc = parseFloat(s.discount) || 0;
+                const icost = items.reduce((a, i) => a + (parseFloat(i.cost) || 0) * (parseInt(i.qty) || 1), 0);
+                items.forEach(it => {
+                    const q = parseInt(it.qty) || 1, rev0 = (parseFloat(it.price) || 0) * q;
+                    const share = gross > 0 ? rev0 / gross : 1 / items.length;
+                    const rev = rev0 - disc * share;
+                    const cost = icost > 0 ? (parseFloat(it.cost) || 0) * q : (parseFloat(s.cost) || 0) * share;
+                    let base = null; try { base = resolveBaseProduct(it.id, it.name); } catch (err) {}
+                    const key = base ? String(base.id) : String(it.name || it.id);
+                    const name = base ? base.name : (it.name || String(it.id));
+                    const P = prod[key] = prod[key] || { name, brand: productBrand(base, it), qty: 0, rev: 0, cost: 0 };
+                    P.qty += q; P.rev += rev; P.cost += cost;
+                    const B = brand[P.brand] = brand[P.brand] || { name: P.brand, brand: P.brand, qty: 0, rev: 0, cost: 0, items: new Set() };
+                    B.qty += q; B.rev += rev; B.cost += cost; B.items.add(key);
+                });
+            });
+            const fin = o => Object.values(o).map(x => ({ ...x, profit: x.rev - x.cost, margin: x.rev > 0 ? (x.rev - x.cost) / x.rev * 100 : 0, nItems: x.items ? x.items.size : undefined })).sort((a, b) => b.profit - a.profit);
+            return { prod: fin(prod), brand: fin(brand) };
+        }
+        let pbPeriod = 'mes', pbTab = 'prod';
+        function openProfitByProduct() {
+            if (!isAdmin) return showToast('Solo el administrador ve las ganancias', 'error');
+            const d = profitByItem(pbPeriod), list = d[pbTab], totP = list.reduce((a, x) => a + x.profit, 0);
+            const best = d.prod.slice(0, 3).map(x => x.name).join(', ');
+            const lowM = d.prod.filter(x => x.rev > 0 && x.qty >= 2).sort((a, b) => a.margin - b.margin).slice(0, 3);
+            const tab = (k, t) => `<button onclick="pbTab='${k}'; openProfitByProduct()" class="px-3 py-1.5 rounded-lg font-bold ${pbTab === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}">${t}</button>`;
+            growthModal('pb-modal', `<div class="flex flex-wrap items-center justify-between gap-2 pr-8"><h3 class="text-lg font-black text-slate-900">💎 Ganancia por perfume y por marca</h3>${periodSelect('pb-period', pbPeriod, "pbPeriod=this.value; openProfitByProduct()")}</div>
+                <div class="flex flex-wrap items-center justify-between gap-2"><div class="flex gap-1.5">${tab('prod', 'Por perfume')}${tab('brand', 'Por marca')}</div><button onclick="exportProfitByProduct()" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold">⬇️ Excel</button></div>
+                ${d.prod.length ? `<div class="grid sm:grid-cols-2 gap-2"><p class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-emerald-900"><b>Los que más plata dejan:</b> ${sx(best)}. Que nunca te falten.</p>${lowM.length ? `<p class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-amber-900"><b>Menor ganancia por venta:</b> ${lowM.map(x => `${sx(x.name)} (${Math.round(x.margin)}%)`).join(', ')}. Revisa el precio o el costo.</p>` : ''}</div>` : ''}
+                <div class="overflow-x-auto"><table class="w-full whitespace-nowrap"><thead class="text-[10px] uppercase text-slate-400 border-b"><tr><th class="py-1.5 text-left">#</th><th class="text-left">${pbTab === 'prod' ? 'Perfume' : 'Marca'}</th><th class="text-right">Unidades</th><th class="text-right">Vendido</th><th class="text-right">Costo</th><th class="text-right">Ganancia</th><th class="text-right">Margen</th><th class="text-right">% de la ganancia</th></tr></thead><tbody>
+                ${list.length ? list.slice(0, 150).map((x, i) => `<tr class="border-b border-slate-100"><td class="py-1.5 text-slate-400">${i + 1}</td><td class="font-bold max-w-[220px] truncate">${sx(x.name)}${pbTab === 'prod' ? `<span class="block text-[10px] font-normal text-slate-400">${sx(x.brand)}</span>` : `<span class="block text-[10px] font-normal text-slate-400">${x.nItems} perfume(s)</span>`}</td><td class="text-right">${x.qty}</td><td class="text-right">${moneySigned(x.rev)}</td><td class="text-right text-slate-500">${moneySigned(x.cost)}</td><td class="text-right font-black ${x.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${moneySigned(x.profit)}</td><td class="text-right">${Math.round(x.margin)}%</td><td class="text-right">${totP ? Math.round(x.profit / totP * 100) : 0}%</td></tr>`).join('') : '<tr><td colspan="8" class="py-4 text-center text-slate-400">Sin ventas en este periodo</td></tr>'}
+                </tbody></table></div>
+                <p class="text-[10px] text-slate-500">Ganancia = lo que pagó el cliente por ese perfume (con el descuento repartido) menos lo que te costó. No incluye envíos ni gastos del negocio. La marca sale de la tienda web; si dice "SIN MARCA", ponle la marca al producto en la tienda.</p>`, true);
+        }
+        function exportProfitByProduct() {
+            const d = profitByItem(pbPeriod);
+            const row = x => ({ 'Vendido': Math.round(x.rev), 'Costo': Math.round(x.cost), 'Ganancia': Math.round(x.profit), 'Margen %': Math.round(x.margin), 'Unidades': x.qty });
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, makeSheet(d.prod.map(x => ({ 'Perfume': x.name, 'Marca': x.brand, ...row(x) }))), 'Por perfume');
+            XLSX.utils.book_append_sheet(wb, makeSheet(d.brand.map(x => ({ 'Marca': x.name, 'Perfumes': x.nItems, ...row(x) }))), 'Por marca');
+            XLSX.writeFile(wb, `Ganancia_por_perfume_${(PERIOD_OPTS.find(o => o[0] === pbPeriod) || ['', ''])[1].replace(/\s+/g, '_')}.xlsx`);
+        }
+
+        // ---------- Contra entregas por revisar ----------
+        function codStuck() {
+            const now = Date.now(), out = [];
+            sales.forEach(s => {
+                if (!s.codCarrier || s.status === 'ANULADA' || salePending(s) <= 0.5) return;
+                const age = Math.floor((now - saleTime(s)) / 86400000);
+                if (!s.shipGuide && age >= 2) out.push({ s, why: `Lleva ${age} días sin despachar`, tone: 'amber', days: age });
+                else if (s.shipGuide) { const sd = Math.floor((now - new Date(s.shippedAt || s.rawDate || 0).getTime()) / 86400000); if (sd >= 8) out.push({ s, why: `Despachado hace ${sd} días y la transportadora no ha pagado`, tone: 'rose', days: sd }); }
+            });
+            const wo = (typeof webOrders !== 'undefined' ? webOrders : []).filter(o => o.status === 'POR_CONFIRMAR' && o.paymentMethod === 'cod' && now - new Date(o.createdAt || 0).getTime() > 86400000);
+            return { sales: out.sort((a, b) => b.days - a.days), orders: wo };
+        }
+        function openCodStuck() {
+            const { sales: list, orders } = codStuck();
+            growthModal('cod-stuck-modal', `<h3 class="text-lg font-black text-slate-900 pr-8">🚚 Contra entregas por revisar</h3>
+                <p class="text-[11px] text-slate-500">Pedidos contra entrega que se quedaron quietos. Si el cliente ya no lo quiere, elimina la venta y escoge devolver el stock.</p>
+                ${orders.length ? `<div class="space-y-1.5"><p class="font-black text-slate-700">Pedidos web sin confirmar (más de 1 día)</p>${orders.map(o => `<div class="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-xl p-2"><span><b>#${sx(o.number || o.id)}</b> · ${sx((o.customer || {}).name || '')} · ${moneySigned(parseFloat(o.total) || 0)}</span><span class="flex gap-1.5">${(o.customer || {}).phone ? `<a href="${waLink(o.customer.phone, `Hola ${(o.customer.name || '').split(' ')[0]}, te escribimos de Fragatta Parfums por tu pedido #${o.number || ''} contra entrega. ¿Te lo confirmamos para despacharlo?`)}" target="_blank" rel="noopener" class="bg-emerald-500 text-white px-2 py-1 rounded-lg font-bold">📲 Preguntar</a>` : ''}<button onclick="document.getElementById('cod-stuck-modal').classList.add('hidden'); switchTab('web-orders')" class="bg-slate-900 text-white px-2 py-1 rounded-lg font-bold">Ver pedido</button></span></div>`).join('')}</div>` : ''}
+                ${list.length ? `<div class="space-y-1.5"><p class="font-black text-slate-700">Ventas contra entrega</p>${list.map(x => `<div class="border border-${x.tone}-200 bg-${x.tone}-50/50 rounded-xl p-2 space-y-1.5"><div class="flex flex-wrap justify-between gap-2"><span><b>${sx(x.s.id)}</b> · ${sx(x.s.clientName || '')} · ${moneySigned(salePending(x.s))}</span><span class="font-bold text-${x.tone}-700">${x.why}</span></div>
+                    <div class="flex flex-wrap gap-1.5">${x.s.clientPhone ? `<a href="${waLink(x.s.clientPhone, `Hola ${(x.s.clientName || '').split(' ')[0]}, te escribimos de Fragatta Parfums por tu pedido ${x.s.id}. ${x.s.shipGuide ? `¿Ya te llegó? La guía es ${x.s.shipGuide}.` : '¿Te lo despachamos?'}`)}" target="_blank" rel="noopener" class="bg-emerald-500 text-white px-2 py-1 rounded-lg font-bold">📲 Escribir</a>` : ''}
+                    ${x.s.shipGuide ? '' : `<button onclick="openShipModal('${sx(x.s.id)}')" class="bg-sky-600 text-white px-2 py-1 rounded-lg font-bold">📦 Poner guía</button>`}
+                    <button onclick="openSaleEditModal('${sx(x.s.id)}')" class="bg-slate-900 text-white px-2 py-1 rounded-lg font-bold">Ver venta</button>
+                    ${isAdmin ? `<button onclick="deleteSale('${sx(x.s.id)}'); setTimeout(openCodStuck, 600)" class="bg-rose-600 text-white px-2 py-1 rounded-lg font-bold">No lo quiso: eliminar y devolver stock</button>` : ''}</div></div>`).join('')}</div>` : ''}
+                ${!list.length && !orders.length ? '<p class="text-center text-emerald-600 font-bold py-6">Todo al día ✓</p>' : ''}`);
+        }
+
+        // ---------- Perfumes quietos (Inicio) ----------
+        function openStaleAlert() {
+            const list = computeStaleProducts(60), total = list.reduce((a, x) => a + x.capital, 0);
+            growthModal('stale-alert-modal', `<h3 class="text-lg font-black text-slate-900 pr-8">🐢 Perfumes quietos (más de 60 días sin venderse)</h3>
+                <p class="text-[11px] text-slate-600">Tienes <b>${moneySigned(total)}</b> quietos en ${list.length} perfume(s). Ideas: ponlos en <b>Promociones</b> en la tienda, úsalos para <b>decants</b>, haz un video o historia con ellos, o inclúyelos en un combo con uno que se venda bien.</p>
+                <div class="space-y-1.5">${list.slice(0, 25).map(x => `<div class="flex items-center justify-between gap-2 border border-slate-200 rounded-xl p-2"><div class="flex items-center gap-2 min-w-0">${productThumb(x.p, 'w-8 h-8')}<div class="min-w-0"><p class="font-bold truncate">${sx(x.p.name)}</p><p class="text-[10px] text-slate-500">${x.stock} en stock · ${x.days === null ? 'nunca se ha vendido' : `última venta hace ${x.days} días`}</p></div></div><b class="text-purple-700 shrink-0">${moneySigned(x.capital)}</b></div>`).join('') || '<p class="text-center text-emerald-600 font-bold py-6">Todo se está moviendo ✓</p>'}</div>
+                ${list.length > 25 ? `<p class="text-slate-500">Y ${list.length - 25} más.</p>` : ''}
+                <button onclick="document.getElementById('stale-alert-modal').classList.add('hidden'); switchTab('inventory'); setTimeout(() => { const sd = document.getElementById('stale-days'); if (sd) sd.value = '60'; const d = sd && sd.closest('details'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); } renderStaleProducts(); }, 150)" class="w-full bg-slate-900 text-white py-2.5 rounded-xl font-black">Ver el reporte completo (con Excel)</button>`);
+        }
+
+        // ---------- Panel "Crecer": todo lo de vender más en un solo lugar ----------
+        function openGrowthHub() {
+            if (!isAdmin) return showToast('Solo el administrador ve esta sección', 'error');
+            const m = salesIn('mes'), withSrc = m.filter(s => s.source).length;
+            const sp = adSpendIn('mes'), spT = sp.meta + sp.tiktok + sp.google + sp.otro;
+            const pb = profitByItem('mes').prod[0];
+            const refOwe = referralCodes.reduce((a, r) => a + referralStats(r.code).owe, 0);
+            const card = (icon, title, desc, stat, on, grad) => `<button onclick="document.getElementById('growth-hub').classList.add('hidden'); ${on}" class="text-left rounded-2xl p-4 text-white shadow-md hover:shadow-lg active:scale-[.98] transition ${grad}"><p class="text-2xl">${icon}</p><p class="font-black text-base mt-1">${title}</p><p class="text-[11px] text-white/85 leading-snug">${desc}</p><p class="mt-2 text-[11px] font-bold bg-white/20 rounded-lg px-2 py-1 inline-block">${stat}</p></button>`;
+            growthModal('growth-hub', `<h3 class="text-lg font-black text-slate-900 pr-8">📈 Crecer</h3><p class="text-[11px] text-slate-500 -mt-2">Lo que te ayuda a vender más y a gastar mejor. Todo es de este mes.</p>
+                <div class="grid sm:grid-cols-3 gap-3">
+                    ${card('📣', 'Publicidad', 'De dónde vienen las ventas y si los anuncios se pagan solos.', `${withSrc}/${m.length} ventas con origen · ${moneySigned(spT)} en anuncios${window.fragAdBudget > 0 ? ` (${Math.round(spT / window.fragAdBudget * 100)}% del presupuesto)` : ''}${(() => { try { const n = adNoResults().length; return n ? ` · ⚠️ ${n} sin ventas` : ''; } catch (err) { return ''; } })()}`, 'openAdsReport()', 'bg-gradient-to-br from-rose-500 to-pink-600')}
+                    ${card('💎', 'Ganancia por perfume', 'Qué perfumes y qué marcas dejan más plata de verdad.', pb ? `Top: ${sx(pb.name).slice(0, 28)}` : 'Sin ventas este mes', 'openProfitByProduct()', 'bg-gradient-to-br from-violet-500 to-fuchsia-600')}
+                    ${card('🤝', 'Recomendados', 'Códigos para que tus clientes traigan amigos.', `${referralCodes.length} código(s)${refOwe ? ` · ${moneySigned(refOwe)} en premios` : ''}`, 'openReferrals()', 'bg-gradient-to-br from-amber-500 to-orange-600')}
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <button onclick="document.getElementById('growth-hub').classList.add('hidden'); openCodStuck()" class="text-left border border-slate-200 rounded-2xl p-3 hover:border-rose-300"><p class="font-black text-slate-800">🚚 Contra entregas por revisar</p><p class="text-[11px] text-slate-500">${(() => { const c = codStuck(); const n = c.sales.length + c.orders.length; return n ? `${n} por revisar` : 'Todo al día ✓'; })()}</p></button>
+                    <button onclick="document.getElementById('growth-hub').classList.add('hidden'); openStaleAlert()" class="text-left border border-slate-200 rounded-2xl p-3 hover:border-amber-300"><p class="font-black text-slate-800">🐢 Perfumes quietos</p><p class="text-[11px] text-slate-500">${(() => { try { const st = computeStaleProducts(60); return st.length ? `${st.length} sin venderse en 60 días` : 'Todo se está moviendo ✓'; } catch (err) { return ''; } })()}</p></button>
+                </div>`, true);
+        }
+
+        // ---------- Conexión con lo que ya existe ----------
+        (function wireGrowth() {
+            // Venta: guardar origen, código y socio
+            const cpc = window.capturePosContext;
+            if (typeof cpc === 'function' && !cpc._g) {
+                const w = function () { const r = cpc.apply(this, arguments) || {}; r.source = document.getElementById('pos-source')?.value || ''; r.refCode = (document.getElementById('pos-ref-code')?.value || '').trim().toUpperCase(); r.soldBy = document.getElementById('pos-partner')?.value || ''; r.adCampaign = window.__posAdCampaign || ''; return r; };
+                w._g = true; window.capturePosContext = w;
+            }
+            const ans = window.augmentNewSale;
+            if (typeof ans === 'function' && !ans._g) {
+                const w = function (s, ctx) {
+                    try {
+                        ctx = ctx || {};
+                        let src = ctx.source;
+                        if (!src && ctx.refCode) src = 'recomendado';
+                        if (!src) { const prev = sales.some(x => x !== s && x.status !== 'ANULADA' && ((s.clientId && x.clientId === s.clientId) || (ctx.clientId && x.clientId === ctx.clientId) || (s.clientPhone && x.clientPhone && normPhone(x.clientPhone) === normPhone(s.clientPhone)))); if (prev) src = 'cliente'; }
+                        if (src) s.source = src;
+                        if (ctx.refCode) s.coupon = ctx.refCode;
+                        if (ctx.adCampaign) s.adCampaign = ctx.adCampaign;
+                        if (ctx.soldBy) { s.soldBy = ctx.soldBy; try { localStorage.setItem('fragatta_last_partner', ctx.soldBy); } catch (err) {} }
+                    } catch (err) {}
+                    const r = ans.apply(this, arguments);
+                    window.__posAdCampaign = ''; resetPosGrowth();
+                    return r;
+                };
+                w._g = true; window.augmentNewSale = w;
+            }
+            // Pedido web → POS: trae el origen del anuncio y el código
+            const wts = window.webOrderToSale;
+            if (typeof wts === 'function' && !wts._g) {
+                const w = function (id) {
+                    const r = wts.apply(this, arguments);
+                    try {
+                        const o = webOrders.find(x => x.id === id);
+                        if (o && pendingWebOrderId === id) {
+                            fillPosGrowthSelects();
+                            const ad = o.ad || {};
+                            const src = document.getElementById('pos-source'); if (src) src.value = normSource(ad.src) || (o.coupon && /\d{2}$/.test(o.coupon) ? 'recomendado' : 'web');
+                            const rc = document.getElementById('pos-ref-code'); if (rc) rc.value = o.coupon || '';
+                            window.__posAdCampaign = String(ad.campaign || '');
+                        }
+                    } catch (err) {}
+                    return r;
+                };
+                w._g = true; window.webOrderToSale = w;
+            }
+            // Gasto de publicidad: ¿en qué plataforma?
+            const oet = window.onExpTypeChange;
+            if (typeof oet === 'function' && !oet._g) {
+                const w = function () { const r = oet.apply(this, arguments); const b = document.getElementById('exp-ad-box'); if (b) b.classList.toggle('hidden', document.getElementById('exp-type')?.value !== 'Publicidad'); return r; };
+                w._g = true; window.onExpTypeChange = w;
+                const et = document.getElementById('exp-type'); if (et) et.onchange = () => window.onExpTypeChange();
+            }
+            const oem = window.openExpenseModal;
+            if (typeof oem === 'function' && !oem._g) {
+                const w = function () { const r = oem.apply(this, arguments); try { window.onExpTypeChange(); } catch (err) {} return r; };
+                w._g = true; window.openExpenseModal = w;
+            }
+            const sve = window.saveExpense;
+            if (typeof sve === 'function' && !sve._g) {
+                const w = function () {
+                    const plat = document.getElementById('exp-type')?.value === 'Publicidad' ? (document.getElementById('exp-ad-platform')?.value || 'meta') : '';
+                    const before = new Set(expenses.map(x => x.id));
+                    const r = sve.apply(this, arguments);
+                    if (plat) expenses.filter(x => !before.has(x.id)).forEach(x => { x.adPlatform = plat; if (isFirebaseConnected && db) db.collection('expenses').doc(String(x.id)).set({ adPlatform: plat }, { merge: true }); });
+                    if (plat) saveDataLocalOnly();
+                    return r;
+                };
+                w._g = true; window.saveExpense = w;
+            }
+            // Inicio: avisos nuevos y accesos
+            const rtc = window.renderTodayCard;
+            if (typeof rtc === 'function' && !rtc._g) {
+                const w = function () {
+                    const r = rtc.apply(this, arguments);
+                    try {
+                        const box = document.getElementById('today-card'); if (!box) return r;
+                        const appsGrid = box.querySelector('.grid.grid-cols-4'), tiles = box.querySelector('.grid.grid-cols-2');
+                        if (appsGrid && isAdmin) {
+                            const icon = (e, l, on, bg) => `<button onclick="${on}" class="group flex flex-col items-center gap-1.5 active:scale-95 transition"><span class="relative w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-[22px] ${bg} shadow-md flex items-center justify-center text-[30px] leading-none group-hover:shadow-lg">${e}</span><span class="text-[11px] font-bold text-slate-700 text-center leading-tight">${l}</span></button>`;
+                            appsGrid.insertAdjacentHTML('beforeend', icon('📈', 'Crecer', 'openGrowthHub()', 'bg-gradient-to-br from-rose-400 via-fuchsia-500 to-violet-600'));
+                        }
+                        if (tiles) {
+                            const tile = (icon, label, value, sub, onclick, tone) => `<button onclick="${onclick}" class="text-left bg-white border ${tone ? 'border-' + tone + '-200 hover:border-' + tone + '-400' : 'border-slate-200 hover:border-purple-400'} rounded-2xl p-3 shadow-sm transition"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${icon} ${label}</p><p class="text-lg font-black ${tone ? 'text-' + tone + '-700' : 'text-slate-900'}">${value}</p><p class="text-[10px] text-slate-500">${sub}</p></button>`;
+                            const cs = codStuck(), n = cs.sales.length + cs.orders.length;
+                            let html = tile('🚚', 'Contra entregas por revisar', n, n ? (cs.sales[0] ? cs.sales[0].why.toLowerCase() : 'pedido web sin confirmar') : 'todo al día ✓', 'openCodStuck()', n ? 'rose' : '');
+                            if (isAdmin) { let st = []; try { st = computeStaleProducts(60); } catch (err) {} const cap = st.reduce((a, x) => a + x.capital, 0); html += tile('🐢', 'Perfumes quietos', st.length, st.length ? `${moneySigned(cap)} sin venderse en 60 días` : 'todo se está moviendo ✓', 'openStaleAlert()', st.length ? 'amber' : ''); }
+                            const anchor = tiles.children[3] || null;
+                            const tmp = document.createElement('div'); tmp.innerHTML = html;
+                            [...tmp.children].forEach(ch => tiles.insertBefore(ch, anchor));
+                        }
+                    } catch (err) { console.error('Inicio: avisos', err); }
+                    return r;
+                };
+                w._g = true; window.renderTodayCard = w;
+            }
+            // Panel de socios: ventas por socio
+            const rsp = window.renderSociosPanel;
+            if (typeof rsp === 'function' && !rsp._g) {
+                const w = function () {
+                    const r = rsp.apply(this, arguments);
+                    try { const box = document.getElementById('socios-v2'); const inner = box && box.firstElementChild; const cards = inner && inner.querySelector(':scope > .grid.xl\\:grid-cols-2'); if (cards) cards.insertAdjacentHTML('afterend', partnerSalesHtml()); } catch (err) { console.error('Ventas por socio', err); }
+                    try { fillPosGrowthSelects(); } catch (err) {}
+                    return r;
+                };
+                w._g = true; window.renderSociosPanel = w;
+            }
+            try { fillPosGrowthSelects(); } catch (err) {}
+            setTimeout(() => { try { fillPosGrowthSelects(); loadReferralCfg(); } catch (err) {} }, 3000);
+        })();
+
+        // =====================================================================
+        // ===== REGALOS DE SOCIOS (salen del stock y se cobran de la ganancia), PRESUPUESTO DE PUBLICIDAD, MUESTRAS → VENTAS =====
+        // =====================================================================
+        const GIFT_REASON = '🎁 Regalo de socio';
+        const isPartnerGiftReason = r => String(r || '') === GIFT_REASON;
+        function giftPayerText(by) { return by === 'socio1' ? pName('socio1') : by === 'socio2' ? pName('socio2') : by === 'none' ? 'No se cobró a socios' : 'Mitades (50/50)'; }
+        function giftSplit(amount, by) { const a1 = by === 'socio1' ? amount : by === 'socio2' ? 0 : amount / 2; return { socio1: a1, socio2: amount - a1 }; }
+        function lossTime(l) { const d = new Date(l.rawDate || 0); return isNaN(d) ? ((parseEsDateTime(l.date) || parseEsDate(l.date) || new Date(0)).getTime()) : d.getTime(); }
+        function findClientLoose(name, phone) {
+            const ph = String(phone || '').replace(/\D/g, '').slice(-10);
+            if (ph.length >= 7) { const c = clients.find(x => String(x.phone || '').replace(/\D/g, '').endsWith(ph)); if (c) return c; }
+            return name ? (clients.find(x => clientKey(x.name || '') === clientKey(name)) || null) : null;
+        }
+        function giftClientFields() {
+            const raw = (document.getElementById('loss-client')?.value || '').trim();
+            const phone = (document.getElementById('loss-client-phone')?.value || '').trim();
+            const [nm, ph] = raw.split(' · ');
+            return { name: (nm || '').trim(), phone: phone || (ph || '').trim() };
+        }
+        function refreshGiftBox() {
+            const reason = document.getElementById('loss-reason')?.value || '';
+            const box = document.getElementById('loss-gift-box'); if (!box) return;
+            const gift = isPartnerGiftReason(reason), withClient = /muestra|regalo/i.test(reason);
+            box.classList.toggle('hidden', !withClient);
+            document.getElementById('loss-gift-pay')?.classList.toggle('hidden', !gift);
+            ['socio1', 'socio2'].forEach(p => { const l = document.getElementById('loss-gift-' + p + '-label'); if (l) l.textContent = 'Solo ' + pName(p); });
+            const dl = document.getElementById('loss-client-list');
+            if (dl && !dl.dataset.filled) { dl.innerHTML = clients.slice(0, 800).map(c => `<option value="${sx(c.name || '')}${c.phone ? ' · ' + sx(c.phone) : ''}"></option>`).join(''); dl.dataset.filled = '1'; }
+            const btn = document.querySelector('#loss-modal button[type="submit"]');
+            if (btn) btn.textContent = gift ? '🎁 Registrar regalo y descontar del stock' : 'Registrar y descontar del stock';
+            const t = document.querySelector('#loss-modal h3'); if (t) t.innerHTML = gift ? '🎁 Regalo de socio' : '<i class="fa-solid fa-heart-crack text-rose-500"></i> Registrar Pérdida';
+        }
+        function openPartnerGift(partner) {
+            if (!isAdmin) return showToast('Solo el administrador registra regalos', 'error');
+            openLossModal();
+            const r = document.getElementById('loss-reason'); if (r) r.value = GIFT_REASON;
+            const rb = document.querySelector(`input[name="loss-gift-by"][value="${partner || 'half'}"]`); if (rb) rb.checked = true;
+            updateLossPreview();
+        }
+        // Regalos viejos (antes de este cambio) que no se han cobrado a ningún socio
+        function oldGiftsPending() { return losses.filter(l => l && !l.giftBy && /regalo/i.test(String(l.reason || '')) && !isPartnerGiftReason(l.reason)); }
+        function setGiftPayer(id, by) {
+            const l = losses.find(x => x.id === id); if (!l) return;
+            l.giftBy = by; saveLossesLocal();
+            if (isFirebaseConnected && db) db.collection('losses').doc(String(id)).set({ giftBy: by }, { merge: true });
+            try { logAudit('Regalo asignado', l.name, giftPayerText(by), '🎁'); } catch (err) {}
+            updateDashboard();
+        }
+        function giftsForClient(c) {
+            if (!c) return [];
+            const ph = String(c.phone || '').replace(/\D/g, '').slice(-10);
+            return losses.filter(l => l && (l.clientId === c.id || (ph.length >= 7 && String(l.clientPhone || '').replace(/\D/g, '').endsWith(ph)) || (!l.clientId && l.clientName && clientKey(l.clientName) === clientKey(c.name || ''))));
+        }
+
+        // ---------- Muestras y regalos que se convierten en venta ----------
+        function giftConversions(k) {
+            const [a, b] = periodRange(k);
+            return losses.filter(l => l && (l.clientId || l.clientName) && /muestra|regalo/i.test(String(l.reason || '')) && lossTime(l) >= a && lossTime(l) < b).map(l => {
+                const t = lossTime(l), c = l.clientId ? clients.find(x => x.id === l.clientId) : findClientLoose(l.clientName, l.clientPhone);
+                const ph = String(l.clientPhone || (c && c.phone) || '').replace(/\D/g, '').slice(-10);
+                const after = sales.filter(s => s.status !== 'ANULADA' && saleTime(s) > t && saleTime(s) - t <= 60 * 86400000 && ((c && s.clientId === c.id) || (ph.length >= 7 && String(s.clientPhone || '').replace(/\D/g, '').endsWith(ph)) || (l.clientName && clientKey(s.clientName || '') === clientKey(l.clientName))));
+                return { l, bought: after.length > 0, n: after.length, total: after.reduce((x, s) => x + (parseFloat(s.total) || 0), 0), first: after.length ? Math.min(...after.map(saleTime)) : 0 };
+            }).sort((x, y) => lossTime(y.l) - lossTime(x.l));
+        }
+        function giftConversionHtml(k) {
+            const list = giftConversions(k); if (!list.length) return `<div><p class="font-black text-slate-800 mb-1">🎁 Muestras y regalos → ventas</p><p class="text-slate-400">Cuando registres una muestra o un regalo, escribe para quién fue. Así ves aquí si después compró.</p></div>`;
+            const yes = list.filter(x => x.bought), cost = list.reduce((a, x) => a + (parseFloat(x.l.total) || 0), 0), sold = yes.reduce((a, x) => a + x.total, 0);
+            return `<div><p class="font-black text-slate-800 mb-1">🎁 Muestras y regalos → ventas <span class="font-normal text-slate-500">(compras en los 60 días siguientes)</span></p>
+                <div class="grid grid-cols-3 gap-2 text-center mb-2"><div class="bg-slate-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">Entregados</p><p class="font-black">${list.length} · ${moneySigned(cost)}</p></div><div class="bg-emerald-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">Compraron después</p><p class="font-black text-emerald-700">${yes.length} (${Math.round(yes.length / list.length * 100)}%)</p></div><div class="bg-emerald-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">Vendido a ellos</p><p class="font-black text-emerald-700">${moneySigned(sold)}</p></div></div>
+                <div class="overflow-x-auto"><table class="w-full whitespace-nowrap"><tbody>${list.slice(0, 20).map(x => `<tr class="border-b border-slate-100"><td class="py-1.5 text-slate-500">${new Date(lossTime(x.l)).toLocaleDateString('es-CO')}</td><td class="font-bold">${sx(x.l.clientName || '')}</td><td class="text-slate-600 max-w-[180px] truncate">${sx(x.l.name || '')}${x.l.unit === 'ml' ? ` (${x.l.qty} ml)` : ''}</td><td class="text-right">${x.bought ? `<b class="text-emerald-700">✓ compró ${moneySigned(x.total)}</b>` : '<span class="text-slate-400">aún no</span>'}</td></tr>`).join('')}</tbody></table></div></div>`;
+        }
+
+        // ---------- Presupuesto mensual de publicidad ----------
+        window.fragAdBudget = 0;
+        try { window.fragAdBudget = parseFloat(localStorage.getItem('fragatta_ad_budget')) || 0; } catch (err) {}
+        function adBudgetState() {
+            const sp = adSpendIn('mes'), spent = sp.meta + sp.tiktok + sp.google + sp.otro, budget = parseFloat(window.fragAdBudget) || 0;
+            const pct = budget > 0 ? spent / budget * 100 : 0;
+            return { spent, budget, pct, tone: !budget ? '' : pct >= 100 ? 'rose' : pct >= 80 ? 'amber' : 'emerald' };
+        }
+        function setAdBudget() {
+            if (!isAdmin) return;
+            const v = prompt('📣 Presupuesto de publicidad del mes\n\n¿Cuánto quieren gastar como máximo en anuncios cada mes? Te aviso al llegar al 80% y al 100%.\n\nEscribe 0 para no usarlo.', String(Math.round(window.fragAdBudget || 0)));
+            if (v === null) return;
+            window.fragAdBudget = Math.max(0, Number(String(v).replace(/[^\d]/g, '')) || 0);
+            try { localStorage.setItem('fragatta_ad_budget', String(window.fragAdBudget)); } catch (err) {}
+            saveFinanceCfg({ adBudget: window.fragAdBudget });
+            try { logAudit('Presupuesto de publicidad', '', moneySigned(window.fragAdBudget), '📣'); } catch (err) {}
+            try { renderTodayCard(); } catch (err) {}
+            if (!document.getElementById('ads-modal')?.classList.contains('hidden')) openAdsReport();
+        }
+        function adBudgetHtml() {
+            const b = adBudgetState();
+            if (!b.budget) return `<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5"><span>📊 No tienes presupuesto mensual de publicidad. Ponerlo te ayuda a no gastar de más.</span><button onclick="setAdBudget()" class="bg-slate-900 text-white px-3 py-1.5 rounded-lg font-bold">Poner presupuesto</button></div>`;
+            const now = new Date(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), ideal = b.budget * now.getDate() / dim;
+            return `<div class="bg-${b.tone}-50 border border-${b.tone}-200 rounded-xl p-2.5 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-black text-${b.tone}-800">📊 Presupuesto del mes: ${moneySigned(b.spent)} de ${moneySigned(b.budget)} (${Math.round(b.pct)}%)</span><button onclick="setAdBudget()" class="bg-white border border-slate-200 px-2.5 py-1 rounded-lg font-bold">Cambiar</button></div>
+                <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-${b.tone}-200"><div class="h-full bg-${b.tone}-500" style="width:${Math.min(100, b.pct)}%"></div></div>
+                <p class="text-[10px] text-${b.tone}-800">${b.pct >= 100 ? `Ya te pasaste ${moneySigned(b.spent - b.budget)}. Revisa qué anuncios están dando ventas antes de seguir.` : b.pct >= 80 ? `Te quedan ${moneySigned(b.budget - b.spent)} para el resto del mes.` : `Vas bien: a esta altura del mes lo normal sería ${moneySigned(ideal)}. Te quedan ${moneySigned(b.budget - b.spent)}.`}</p></div>`;
+        }
+
+        (function wireGifts() {
+            const ulp = window.updateLossPreview;
+            if (typeof ulp === 'function' && !ulp._gift) {
+                const w = function () {
+                    const r = ulp.apply(this, arguments);
+                    try {
+                        refreshGiftBox();
+                        const reason = document.getElementById('loss-reason')?.value || '', el = document.getElementById('loss-preview');
+                        if (isPartnerGiftReason(reason) && el && el.innerHTML) {
+                            const m = el.innerHTML.match(/\$[\d.]+/); const amount = m ? Number(m[0].replace(/\D/g, '')) : 0;
+                            const by = document.querySelector('input[name="loss-gift-by"]:checked')?.value || 'half', sp = giftSplit(amount, by);
+                            el.innerHTML = `Costo del perfume: <strong class="text-purple-700">${moneySigned(amount)}</strong>. Sale del stock y se descuenta de la ganancia hoy: ${sx(pName('socio1'))} <b>${moneySigned(sp.socio1)}</b> · ${sx(pName('socio2'))} <b>${moneySigned(sp.socio2)}</b>. No sale plata de ninguna cuenta: queda guardada para volver a comprarlo.`;
+                        }
+                    } catch (err) {}
+                    return r;
+                };
+                w._gift = true; window.updateLossPreview = w;
+            }
+            const olm = window.openLossModal;
+            if (typeof olm === 'function' && !olm._gift) {
+                const w = function () {
+                    const r = olm.apply(this, arguments);
+                    try { ['loss-client', 'loss-client-phone'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; }); const h = document.querySelector('input[name="loss-gift-by"][value="half"]'); if (h) h.checked = true; const dl = document.getElementById('loss-client-list'); if (dl) delete dl.dataset.filled; refreshGiftBox(); } catch (err) {}
+                    return r;
+                };
+                w._gift = true; window.openLossModal = w;
+            }
+            const svl = window.saveLoss;
+            if (typeof svl === 'function' && !svl._gift) {
+                const w = function (e) {
+                    const reason = document.getElementById('loss-reason')?.value || '';
+                    const gift = isPartnerGiftReason(reason), withClient = /muestra|regalo/i.test(reason);
+                    const by = document.querySelector('input[name="loss-gift-by"]:checked')?.value || 'half';
+                    const cf = withClient ? giftClientFields() : { name: '', phone: '' };
+                    if (gift && !cf.name) { if (e && e.preventDefault) e.preventDefault(); return showToast('Escribe para quién es el regalo', 'error'); }
+                    const before = new Set(losses.map(x => x.id));
+                    const r = svl.apply(this, arguments);
+                    const nl = losses.filter(x => !before.has(x.id));
+                    if (!nl.length) return r;
+                    let c = null;
+                    if (cf.name || cf.phone) { c = findClientLoose(cf.name, cf.phone); if (!c && cf.name) { try { c = ensureClient({ name: cf.name, phone: cf.phone }); } catch (err) {} } }
+                    nl.forEach(l => {
+                        const patch = {};
+                        if (gift) { patch.giftBy = by === 'socio1' || by === 'socio2' ? by : 'half'; patch.kind = 'gift'; }
+                        if (cf.name || c) { patch.clientName = c ? c.name : cf.name; patch.clientId = c ? c.id : ''; patch.clientPhone = (c && c.phone) || cf.phone || ''; }
+                        Object.assign(l, patch);
+                        if (Object.keys(patch).length && isFirebaseConnected && db) db.collection('losses').doc(String(l.id)).set(patch, { merge: true });
+                        if (gift) { const sp = giftSplit(parseFloat(l.total) || 0, l.giftBy); try { logAudit('Regalo de socio', `${l.name} → ${patch.clientName || ''}`, `${giftPayerText(l.giftBy)} · ${moneySigned(parseFloat(l.total) || 0)}`, '🎁'); } catch (err) {} showToast(`🎁 Regalo registrado: ${pName('socio1')} ${moneySigned(sp.socio1)} · ${pName('socio2')} ${moneySigned(sp.socio2)}`); }
+                    });
+                    saveLossesLocal();
+                    try { updateDashboard(); } catch (err) {}
+                    return r;
+                };
+                w._gift = true; window.saveLoss = w;
+            }
+            // Historial de la clienta: regalos y muestras
+            const ocm = window.openClientModal;
+            if (typeof ocm === 'function' && !ocm._gift) {
+                const w = function (id) {
+                    const r = ocm.apply(this, arguments);
+                    try {
+                        const m = document.getElementById('client-modal'); const form = m && m.querySelector('form'); if (!form) return r;
+                        let box = document.getElementById('cli-gifts');
+                        if (!box) { box = document.createElement('div'); box.id = 'cli-gifts'; form.insertBefore(box, form.lastElementChild); }
+                        const c = id ? clients.find(x => x.id === id) : null, g = giftsForClient(c);
+                        box.innerHTML = g.length ? `<div class="bg-purple-50 border border-purple-200 rounded-xl p-2.5 text-[11px] space-y-1"><p class="font-black text-purple-800">🎁 Regalos y muestras (${g.length})</p>${g.slice(-6).reverse().map(l => `<p class="text-slate-700">${new Date(lossTime(l)).toLocaleDateString('es-CO')} · ${sx(l.name || '')}${l.unit === 'ml' ? ` (${l.qty} ml)` : ''}${l.giftBy && l.giftBy !== 'none' ? ` · lo pagó: ${sx(giftPayerText(l.giftBy))}` : ''}</p>`).join('')}</div>` : '';
+                    } catch (err) {}
+                    return r;
+                };
+                w._gift = true; window.openClientModal = w;
+            }
+            // Publicidad: presupuesto y muestras → ventas dentro del reporte
+            const oar = window.openAdsReport;
+            if (typeof oar === 'function' && !oar._gift) {
+                const w = function () {
+                    const r = oar.apply(this, arguments);
+                    try {
+                        const m = document.querySelector('#ads-modal > div'); if (!m) return r;
+                        const head = m.children[1]; if (head) head.insertAdjacentHTML('afterend', adBudgetHtml());
+                        const tip = [...m.children].find(x => /Cómo llenarlo bien/.test(x.textContent)); if (tip) tip.insertAdjacentHTML('beforebegin', giftConversionHtml(adsPeriod));
+                    } catch (err) { console.error('Publicidad extra', err); }
+                    return r;
+                };
+                w._gift = true; window.openAdsReport = w;
+            }
+            // Inicio: aviso solo cuando el presupuesto va en 80% o más
+            const rtc = window.renderTodayCard;
+            if (typeof rtc === 'function' && !rtc._gift) {
+                const w = function () {
+                    const r = rtc.apply(this, arguments);
+                    try {
+                        if (!isAdmin) return r;
+                        const b = adBudgetState(), tiles = document.querySelector('#today-card .grid.grid-cols-2');
+                        if (tiles && b.budget && b.pct >= 80) {
+                            const html = `<button onclick="openAdsReport()" class="text-left bg-white border border-${b.tone}-200 hover:border-${b.tone}-400 rounded-2xl p-3 shadow-sm transition"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">📣 Presupuesto de publicidad</p><p class="text-lg font-black text-${b.tone}-700">${Math.round(b.pct)}%</p><p class="text-[10px] text-slate-500">${moneySigned(b.spent)} de ${moneySigned(b.budget)} este mes</p></button>`;
+                            const tmp = document.createElement('div'); tmp.innerHTML = html; tiles.insertBefore(tmp.firstElementChild, tiles.children[4] || null);
+                        }
+                    } catch (err) {}
+                    return r;
+                };
+                w._gift = true; window.renderTodayCard = w;
+            }
+        })();
+
+        // =====================================================================
+        // ===== AVISO: PUBLICIDAD SIN RESULTADO (7 días gastando en una plataforma sin ventas de ella) =====
+        // =====================================================================
+        function adNoResults() {
+            const now = Date.now(), d7 = now - 7 * 86400000, out = [];
+            Object.keys(AD_PLATFORMS).forEach(pk => {
+                const pays = expenses.filter(e => (e.expType === 'Publicidad' || /publicidad|pauta|anuncio/i.test(e.desc || '')) && adPlatformOf(e) === pk)
+                    .map(e => ({ t: (parseEsDateTime(e.date) || parseEsDate(e.date) || new Date(0)).getTime(), amount: parseFloat(e.amount) || 0 }))
+                    .filter(x => x.t >= d7 && x.amount > 0);
+                if (!pays.length) return;
+                const first = Math.min(...pays.map(x => x.t));
+                if (now - first < 3 * 86400000) return; // se le dan al menos 3 días al anuncio antes de avisar
+                const n = sales.filter(s => s.status !== 'ANULADA' && srcPlatform(s.source) === pk && saleTime(s) >= first).length;
+                if (n > 0) return;
+                out.push({ pk, name: AD_PLATFORMS[pk], spent: pays.reduce((a, x) => a + x.amount, 0), days: Math.floor((now - first) / 86400000) });
+            });
+            return out;
+        }
+        function adNoResultsHtml() {
+            const list = adNoResults(); if (!list.length) return '';
+            const none = salesIn('30').filter(s => !s.source).length;
+            return `<div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 space-y-1 text-rose-900">${list.map(x => `<p>⚠️ <b>${x.name}:</b> llevas ${x.days} días y ${moneySigned(x.spent)} en anuncios sin ninguna venta que haya llegado por ahí.</p>`).join('')}
+                <p class="text-[10px] text-rose-800">Qué revisar: ¿el anuncio está aprobado y activo? ¿Te escriben pero no compran (precio, envío, confianza)? Prueba otro video o pausa y pasa la plata a la plataforma que sí vende.${none ? ` Ojo: ${none} venta(s) de los últimos 30 días no tienen anotado de dónde llegó el cliente; puede que alguna sí venga de ahí.` : ''}</p></div>`;
+        }
+        (function wireAdAlert() {
+            const oar = window.openAdsReport;
+            if (typeof oar === 'function' && !oar._adal) {
+                const w = function () {
+                    const r = oar.apply(this, arguments);
+                    try { const m = document.querySelector('#ads-modal > div'); const head = m && m.children[1]; const h = adNoResultsHtml(); if (head && h) head.insertAdjacentHTML('afterend', h); } catch (err) {}
+                    return r;
+                };
+                w._adal = true; window.openAdsReport = w;
+            }
+            const rtc = window.renderTodayCard;
+            if (typeof rtc === 'function' && !rtc._adal) {
+                const w = function () {
+                    const r = rtc.apply(this, arguments);
+                    try {
+                        if (!isAdmin) return r;
+                        const list = adNoResults(), tiles = document.querySelector('#today-card .grid.grid-cols-2');
+                        if (tiles && list.length) {
+                            const tmp = document.createElement('div');
+                            tmp.innerHTML = `<button onclick="openAdsReport()" class="text-left bg-white border border-rose-200 hover:border-rose-400 rounded-2xl p-3 shadow-sm transition"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">📣 Publicidad sin ventas</p><p class="text-lg font-black text-rose-700">${moneySigned(list.reduce((a, x) => a + x.spent, 0))}</p><p class="text-[10px] text-slate-500">${list.map(x => x.name.replace(/^\S+\s/, '')).join(', ')} · ${Math.max(...list.map(x => x.days))} días sin ventas</p></button>`;
+                            tiles.insertBefore(tmp.firstElementChild, tiles.children[4] || null);
+                        }
+                    } catch (err) {}
+                    return r;
+                };
+                w._adal = true; window.renderTodayCard = w;
+            }
+        })();
+
         function printLabelForSale(id) {
             const s = saleById(id); if (!s) return;
             showPrintPreview('label', { client: s.clientName, phone: s.clientPhone, addr: s.clientAddr, items: s.items, total: s.total, paid: s.paid, cod: salePending(s) > 0.5 });
