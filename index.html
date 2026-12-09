@@ -5080,11 +5080,15 @@
             renderCouponStatus('cod-coupon-status');
         }
 
-        // Los cupones de % NO aplican a productos de la categoría Promociones (las tarjetas de regalo sí, son dinero)
+        // Los cupones de % NO aplican a productos de la categoría Promociones ni a los que tienen etiqueta OFERTA
+        // (precio antes tachado). Las tarjetas de regalo sí aplican a todo: son dinero, no descuento.
         function isPromoItem(i) {
             const p = products.find(x => x.id === String(i.productId || i.id || '').split('::')[0]);
             const cat = String((p && p.category) || i.category || '').toLowerCase().trim();
-            return cat === 'promociones';
+            if (cat === 'promociones') return true;
+            if (Number(i.oldPrice) > Number(i.price)) return true;
+            if (p && !String(i.id || '').includes('::') && Number(p.oldPrice) > Number(p.price)) return true;
+            return false;
         }
         function couponItems() { return (typeof codItems !== 'undefined' && codItems && codItems.length && !document.getElementById('cod-modal')?.classList.contains('hidden')) ? codItems : cart; }
         function couponEligibleSubtotal(items) { return (items || couponItems()).filter(i => !isPromoItem(i)).reduce((a, i) => a + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0); }
@@ -5103,7 +5107,7 @@
             if (appliedCoupon) {
                 const c = appliedCoupon;
                 const minNote = c.type !== 'giftcard' && c.minPurchase ? ` · compra mínima ${formatPrice(c.minPurchase)}` : '';
-                const promoNote = c.type !== 'giftcard' && couponItems().some(isPromoItem) ? `<span class="block text-amber-700">No aplica a los productos de Promociones.</span>` : '';
+                const promoNote = c.type !== 'giftcard' && couponItems().some(isPromoItem) ? `<span class="block text-amber-700">No aplica a los productos en oferta o de Promociones.</span>` : '';
                 el.innerHTML = `<div class="flex items-center justify-between gap-2 text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2.5 py-1.5">
                     <span><i class="fas fa-check-circle mr-1"></i><strong>${esc(c.code)}</strong>: ${c.type === 'giftcard' ? `tarjeta de regalo con saldo ${formatPrice(c.balance)}` : `${c.percent}% de descuento${minNote}`}${promoNote}</span>
                     <button type="button" onclick="removeCoupon()" class="text-emerald-900 font-bold underline">Quitar</button></div>`;
