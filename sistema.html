@@ -14502,7 +14502,7 @@
         // ===== ORIGEN DE LAS VENTAS (PUBLICIDAD), VENTAS POR SOCIO, RECOMENDADOS, GANANCIA POR PERFUME Y MARCA, AVISOS =====
         // =====================================================================
         const SALE_SOURCES = [
-            ['instagram', '📸 Instagram', 'meta'], ['facebook', '📘 Facebook', 'meta'], ['meta', '📱 Anuncio de Instagram/Facebook', 'meta'],
+            ['instagram', '📸 Instagram', 'meta'], ['facebook', '📘 Facebook', 'meta'], ['marketplace', '🛒 Facebook Marketplace', 'meta'], ['meta', '📱 Anuncio de Instagram/Facebook', 'meta'],
             ['tiktok', '🎵 TikTok', 'tiktok'], ['google', '🔎 Google', 'google'], ['whatsapp', '💬 WhatsApp (escribió directo)', ''],
             ['recomendado', '🤝 Recomendado por un cliente', ''], ['cliente', '🔁 Ya era cliente', ''], ['web', '🌐 Tienda web', ''],
             ['local', '🏬 En persona', ''], ['otro', '✳️ Otro', '']
@@ -14515,6 +14515,7 @@
             if (!t) return '';
             if (SALE_SOURCES.some(s => s[0] === t)) return t;
             if (/insta|\big\b/.test(t)) return 'instagram';
+            if (/market|mkt/.test(t)) return 'marketplace';
             if (/face|\bfb\b/.test(t)) return 'facebook';
             if (/meta/.test(t)) return 'meta';
             if (/tiktok|\btt\b/.test(t)) return 'tiktok';
@@ -14560,6 +14561,22 @@
                 p.value = cur;
             }
         }
+        // ¿Este producto del carrito tiene etiqueta de oferta/promoción? (en ese caso los códigos de % no aplican)
+        function posItemIsPromo(i) {
+            if (!i || i.giftCard) return true;
+            if (String(i.category || '').toLowerCase().trim() === 'promociones') return true;
+            const base = products.find(p => String(p.id) === String(i.baseId || i.id)) || products.find(p => String(p.id) === String(i.id || '').split('::')[0]);
+            if (base && String(base.category || '').toLowerCase().trim() === 'promociones') return true;
+            const w = linkedWebProduct(base || i);
+            if (!w) return false;
+            if (String(w.category || '').toLowerCase().trim() === 'promociones') return true;
+            if (i.decant) {
+                const v = (w.variants || []).find(v => v && v.decant && Number(v.ml) === Number(i.decantMl));
+                return !!(v && Number(v.oldPrice) > Number(v.price));
+            }
+            const old = Number(w.originalPrice || w.oldPrice) || 0;
+            return old > (Number(w.price) || 0);
+        }
         async function applyPosRefCode() {
             const el = document.getElementById('pos-ref-code'), st = document.getElementById('pos-ref-status'); if (!el) return;
             const code = String(el.value || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -14572,11 +14589,18 @@
                 const c = snap.exists ? snap.data() : null;
                 if (!c || c.active === false || (c.expiresAt && Date.now() > c.expiresAt)) { if (st) { st.textContent = '⚠️ Ese código no existe, no está activo o venció.'; st.className = 'text-[10px] font-bold text-rose-600'; } return; }
                 if (c.type === 'giftcard') { gcApplyInPos(code, c, st); return; }
-                const sub = cart.reduce((a, i) => a + (parseFloat(i.price) || 0) * (parseInt(i.qty) || 1), 0);
+                // El % no aplica a lo que está en oferta/Promociones ni a tarjetas de regalo vendidas
+                const elig = cart.filter(i => !posItemIsPromo(i));
+                const skipped = cart.length - elig.length;
+                const sub = elig.reduce((a, i) => a + (parseFloat(i.price) || 0) * (parseInt(i.qty) || 1), 0);
                 const disc = Math.round(sub * (parseFloat(c.percent) || 0) / 100);
                 const dEl = document.getElementById('pos-discount-amount'); if (dEl && disc > 0) { dEl.value = disc; try { renderCart(); } catch (err) {} }
                 const src = document.getElementById('pos-source'); if (src && c.referral) src.value = 'recomendado';
-                if (st) { st.textContent = `✅ ${c.percent}% de descuento (${moneySigned(disc)})${c.referral && c.ownerName ? ` · lo recomendó ${c.ownerName}` : ''}`; st.className = 'text-[10px] font-bold text-emerald-700'; }
+                const note = skipped ? ` · no aplica a ${skipped} producto(s) en oferta o promoción` : '';
+                if (st) {
+                    if (cart.length && !elig.length) { st.textContent = `⚠️ El código ${code} no aplica: todo lo del carrito está en oferta o promoción.${c.referral && c.ownerName ? ` (Lo recomendó ${c.ownerName})` : ''}`; st.className = 'text-[10px] font-bold text-amber-700'; }
+                    else { st.textContent = `✅ ${c.percent}% de descuento (${moneySigned(disc)})${note}${c.referral && c.ownerName ? ` · lo recomendó ${c.ownerName}` : ''}`; st.className = 'text-[10px] font-bold text-emerald-700'; }
+                }
             } catch (err) { if (st) st.textContent = 'No se pudo revisar el código. Pon el descuento a mano.'; }
         }
         function resetPosGrowth() {
