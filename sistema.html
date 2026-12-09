@@ -9924,7 +9924,18 @@
         }
 
         function orderCostNote(r) {
-            if (!r.exists || Math.abs(r.cost - r.curCost) < 0.5) return '';
+            if (!r.exists) return '';
+            // Factura ya cargada en edición: el cambio de costo es para las MISMAS unidades de esta factura (no se suman al stock)
+            try {
+                const o = getActiveOrder();
+                const was = o && o.status === 'EDITANDO' && !o.repairing ? (o.receivedItems || []).find(x => String(x.id) === String(r.id)) : null;
+                if (was) {
+                    const bc = parseFloat(was.cost) || 0, bq = parseInt(was.qty) || 0;
+                    if (Math.abs(r.cost - bc) < 0.5) return '';
+                    return `<span class="text-[10px] font-bold text-sky-700"><i class="fa-solid fa-pen"></i> Al guardar, ${bq === 1 ? 'la unidad' : `las ${bq} unidades`} de esta factura pasa${bq === 1 ? '' : 'n'} de ${moneySigned(bc)} a ${moneySigned(r.cost)}. No se suman al stock.</span>`;
+                }
+            } catch (e) {}
+            if (Math.abs(r.cost - r.curCost) < 0.5) return '';
             const up = r.cost > r.curCost;
             return `<span class="text-[10px] font-bold ${up ? 'text-rose-600' : 'text-emerald-600'}"><i class="fa-solid fa-arrow-${up ? 'up' : 'down'}"></i> Costo actual ${moneySigned(r.curCost)}${r.stock > 0 ? ` · primero se venden las ${r.stock} u. que ya tienes` : ''}</span>`;
         }
@@ -13213,6 +13224,33 @@
             showToast(`Precio cambiado: ${moved} en stock${soldFix.units ? ` y ${soldFix.units} ya vendida(s) (${soldFix.ids.join(', ')}): la ganancia se corrigió` : ''}`);
         }
         // Corrige el costo de las unidades de esta factura que ya se vendieron (primero las vendidas antes de cargarla)
+        // Cambia el costo de un producto de una factura ya cargada (unidades que quedan + ya vendidas), también en edición
+        function repriceInvoiceLine(o, pid, to) {
+            const base = o.status === 'EDITANDO' && Array.isArray(o.receivedItems) ? { ...o, items: o.receivedItems } : o;
+            const it = (base.items || []).find(x => String(x.id) === String(pid)); if (!it) return null;
+            const from = parseFloat(it.cost) || 0; to = Math.max(0, parseFloat(to) || 0);
+            if (Math.abs(from - to) < 0.5) return null;
+            const bc = parseFloat(it.bottleCost) || 0;
+            const l = invLines(base).find(x => x.id === String(pid));
+            const p = products.find(x => String(x.id) === String(pid));
+            let moved = 0;
+            if (p && l) {
+                const owner = stockOwner(p); const layers = costLayers(owner); let left = l.canReturn;
+                for (let i = layers.length - 1; i >= 0 && left > 0; i--) {
+                    const ly = layers[i]; if (Math.abs(ly.cost - (from + bc)) >= 0.5 || ly.qty <= 0) continue;
+                    const n = Math.min(left, ly.qty);
+                    if (n === ly.qty) ly.cost = to + bc; else { ly.qty -= n; layers.splice(i + 1, 0, { qty: n, cost: to + bc }); }
+                    left -= n; moved += n;
+                }
+                applyCostLayers(owner, layers, to + bc); pushProductStock(owner);
+            }
+            const soldFix = fixSoldCost(o, pid, from + bc, to + bc, l ? l.sold : 0);
+            [o.items || [], o.receivedItems || []].forEach(arr => arr.forEach(r => { if (String(r.id) === String(pid)) r.cost = to; }));
+            (o.priceLog = o.priceLog || []).push({ date: new Date().toISOString(), id: String(pid), name: l ? l.name : pid, from, to, units: moved, soldUnits: soldFix.units, sales: soldFix.ids });
+            try { logAudit('Costo cambiado en factura de proveedor', l ? l.name : pid, `${moneySigned(from)} → ${moneySigned(to)} · ${moved} en stock · ${soldFix.units} vendida(s)${soldFix.ids.length ? ' (' + soldFix.ids.join(', ') + ')' : ''}`, '🧾'); } catch (e) {}
+            persistOrder(o); saveDataLocalOnly();
+            return { moved, sold: soldFix.units };
+        }
         function fixSoldCost(o, pid, from, to, soldUnits) {
             const res = { units: 0, ids: [] };
             let left = Math.max(0, parseInt(soldUnits) || 0); if (left <= 0 || Math.abs(to - from) < 0.5) return res;
@@ -13320,16 +13358,24 @@
                 if (o && o.status === 'EDITANDO' && Array.isArray(o.receivedItems)) {
                     const lines = invLines({ ...o, items: o.receivedItems });
                     const after = {}; (o.items || []).forEach(it => { if ((parseInt(it.qty) || 0) > 0) after[String(it.id)] = { qty: parseInt(it.qty) || 0, cost: parseFloat(it.cost) || 0 }; });
-                    const bad = [];
+                    const bad = [], fix = [];
                     o.receivedItems.forEach(it => {
                         const pid = String(it.id), bq = parseInt(it.qty) || 0, bc = parseFloat(it.cost) || 0, a = after[pid];
                         const l = lines.find(x => x.id === pid); const can = l ? l.canReturn : 0, sold = l ? l.sold : 0, name = l ? l.name : (it.name || pid);
-                        if (a && Math.abs(a.cost - bc) >= 0.5 && sold > 0) bad.push(`• ${name}: para cambiar el precio usa la columna "Costo unit." de la factura (así se corrigen también las ${sold} vendida(s)).`);
+                        if (a && Math.abs(a.cost - bc) >= 0.5 && sold > 0) { if (a.qty >= bq) fix.push({ pid, name, from: bc, to: a.cost, sold }); else bad.push(`• ${name}: primero guarda solo el precio nuevo (sin bajar la cantidad); después quita las unidades.`); }
                         else if (bq - (a ? a.qty : 0) > can) bad.push(`• ${name}: quieres quitar ${bq - (a ? a.qty : 0)}, pero ya se vendieron ${sold} de esta factura y solo quedan ${can} en stock.`);
                     });
                     if (bad.length) {
                         alert(`No se puede guardar así:\n\n${bad.join('\n')}\n\nSolo se puede quitar o devolver lo que está en stock. Si un cliente te devolvió el perfume, regístralo primero como devolución de esa venta (vuelve al stock) y después lo quitas o lo devuelves al proveedor.`);
                         return;
+                    }
+                    // Cambio de precio con unidades ya vendidas: se corrige el costo de las que quedan y de las vendidas (no se suman al stock)
+                    if (fix.length) {
+                        if (!confirm(`Cambiar el costo en la factura:\n\n${fix.map(f => `• ${f.name}: ${moneySigned(f.from)} → ${moneySigned(f.to)} (incluye ${f.sold} ya vendida(s): se corrige su ganancia)`).join('\n')}\n\nNo se suman unidades al stock. ¿Seguir?`)) return;
+                        fix.forEach(f => repriceInvoiceLine(o, f.pid, f.to));
+                        const r = o0.apply(this, arguments);
+                        if (o.status === 'RECIBIDO') { try { syncInvoicePayable(o); persistOrder(o); renderPayablesTable(); renderInventoryTable(); updateDashboard(); } catch (e) {} }
+                        return r;
                     }
                 }
                 return o0.apply(this, arguments);
