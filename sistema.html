@@ -1557,7 +1557,7 @@
                             <select id="team-month" onchange="renderTeam()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold"></select>
                         </div>
                         <div class="overflow-x-auto"><table class="w-full text-left text-xs whitespace-nowrap">
-                            <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase"><tr><th class="p-2.5">Vendedor</th><th class="p-2.5">Ventas</th><th class="p-2.5">Ganancia</th><th class="p-2.5">Comisión ganada</th><th class="p-2.5">Pagado</th><th class="p-2.5">Por pagar</th><th class="p-2.5"></th></tr></thead>
+                            <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase"><tr><th class="p-2.5">Vendedor</th><th class="p-2.5">Ventas</th><th class="p-2.5">Ganancia</th><th class="p-2.5">Comisión total</th><th class="p-2.5">Ya le pagaste</th><th class="p-2.5">Por pagar hoy</th><th class="p-2.5"></th></tr></thead>
                             <tbody id="team-commissions"></tbody>
                         </table></div>
                     </div>
@@ -2289,6 +2289,11 @@
                         <input type="number" id="pay-abono" min="0" value="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none font-bold">
                     </div>
                 </div>
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">Si abonas ahora, ¿con qué pagaste?</label>
+                    <select id="pay-abono-method" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none"></select>
+                    <p class="text-[10px] text-slate-400 mt-1">Lo que subas en "Total Abonado" sale de esa cuenta (queda como abono a proveedor).</p>
+                </div>
                 <div class="pt-2 flex justify-end gap-2">
                     <button type="button" onclick="closePayableModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl font-bold">Cancelar</button>
                     <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold">Guardar Factura</button>
@@ -2548,8 +2553,13 @@
             }
         }
 
+        // Entradas y salidas sueltas (aportes de socios, "entró/salió dinero"). Los traslados entre cuentas no cambian el total.
+        function netCashMovesTotal() {
+            let t = 0; try { (cashMoves || []).forEach(mv => { const a = parseFloat(mv && mv.amount) || 0; if (a <= 0) return; if (mv.type === 'in') t += a; else if (mv.type === 'out') t -= a; }); } catch (err) {}
+            return t;
+        }
         function openArqueoModal() {
-            const historicalPaidSales = sales.reduce((sum, s) => sum + saleCashPaid(s), 0) + generalAbonosTotal() + salesAdjustment;
+            const historicalPaidSales = sales.reduce((sum, s) => sum + saleCashPaid(s), 0) + generalAbonosTotal() + salesAdjustment + netCashMovesTotal();
             const totalWithdrawals = withdrawals.reduce((sum, w) => sum + (parseFloat(w.amount) || 0), 0);
             const totalExpenses = expenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
             const totalExpected = bankSavings + historicalPaidSales - totalExpenses - totalWithdrawals;
@@ -3132,8 +3142,8 @@
 
             const pSales = sales.filter(s => inPeriod(saleDate(s))).sort((x, y) => saleDate(x) - saleDate(y));
             const pExpensesAll = expenses.filter(e => inPeriod(parseEsDate(e.date)));
-            const pOpExpenses = pExpensesAll.filter(e => !isSupplierPaymentExpense(e));
-            const pSupplierPayments = pExpensesAll.filter(e => isSupplierPaymentExpense(e));
+            const pOpExpenses = pExpensesAll.filter(e => !isSupplierPaymentExpense(e) && e.asset !== 'frascos');
+            const pSupplierPayments = pExpensesAll.filter(e => isSupplierPaymentExpense(e) || e.asset === 'frascos');
             const pPayables = payables.filter(pb => inPeriod(getPayableDate(pb)));
             const pDebts = debts.filter(d => inPeriod(parseEsDate(d.date)));
             const pWithdrawals = withdrawals.filter(w => inPeriod(parseEsDate(w.date)));
@@ -3318,7 +3328,7 @@
                     const gross = items.length ? items.reduce((a, i) => a + num(i.price) * (parseInt(i.qty) || 1), 0) : (num(s.total) - num(s.shipping) + num(s.discount));
                     m.ventas += gross; m.desc += num(s.discount); m.env += num(s.shipping); m.total += num(s.total); m.costo += num(s.cost); m.cobrado += num(s.paid); m.n++;
                 });
-                expenses.forEach(e => { const d = parseEsDate(e.date); if (!d) return; const m = ensure(getMonthKey(d)); if (isSupplierPaymentExpense(e)) m.pagosProv += num(e.amount); else { m.gastos += num(e.amount); if (e.auto === 'commission') m.comVend += num(e.amount); } });
+                expenses.forEach(e => { const d = parseEsDate(e.date); if (!d) return; const m = ensure(getMonthKey(d)); if (isSupplierPaymentExpense(e) || e.asset === 'frascos') m.pagosProv += num(e.amount); else { m.gastos += num(e.amount); if (e.auto === 'commission') m.comVend += num(e.amount); } });
                 payables.forEach(pb => { const d = getPayableDate(pb); if (!d || d.getTime() <= 0) return; const m = ensure(getMonthKey(d)); if (getPayableType(pb) === 'INSUMOS') m.comprasIns += num(pb.total); else m.comprasMerc += num(pb.total); });
                 withdrawals.forEach(w => { const d = parseEsDate(w.date); if (!d) return; ensure(getMonthKey(d)).retiros += num(w.amount); });
                 monthlyRows = Object.keys(months).sort().map(k => {
@@ -5283,6 +5293,15 @@
             const notes = document.getElementById('pay-notes')?.value.trim() || '';
             const now = new Date();
             const dateStr = now.toLocaleDateString('es-CO');
+            const prevP = id ? payables.find(item => item.id === id) : null;
+            const paidDelta = abono - (prevP ? (parseFloat(prevP.paid) || 0) : 0);
+            const abMethod = document.getElementById('pay-abono-method')?.value || 'efectivo';
+            let moveCash = false;
+            if (paidDelta > 0.5) {
+                moveCash = confirm(`Subiste lo abonado en ${moneySigned(paidDelta)}.\n\n• ACEPTAR = le pagaste esa plata ahora: sale de ${payMethodName(abMethod)} (queda como abono a proveedor).\n• CANCELAR = ya estaba pagada desde antes de usar el sistema: no se mueve la caja.`);
+            } else if (paidDelta < -0.5 && prevP && abonosOfPayable(prevP).length) {
+                if (!confirm(`Bajaste lo abonado en ${moneySigned(-paidDelta)}, pero los abonos registrados no cambian y la caja no se mueve.\n\nSi un abono fue un error, mejor bórralo en Gastos: así la plata vuelve a la caja y la deuda sube sola.\n\n¿Guardar igual?`)) return;
+            }
             let finalP;
             if (id) {
                 const p = payables.find(item => item.id === id);
@@ -5293,6 +5312,12 @@
             } else {
                 finalP = { id: 'PAY-' + Date.now(), date: dateStr, rawDate: now.toISOString(), supplier, invoiceNum, total, paid: abono, type, notes };
                 payables.push(finalP);
+            }
+            if (moveCash && finalP) {
+                const ex = { id: 'EXP-PROV-' + Date.now(), date: dateStr + ' ' + now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }), desc: `Abono a Proveedor: ${finalP.supplier} (${finalP.invoiceNum})`, amount: Math.round(paidDelta), payMethod: abMethod, payableId: finalP.id };
+                expenses.push(ex);
+                if (isFirebaseConnected && db) db.collection("expenses").doc(String(ex.id)).set(ex, { merge: true });
+                try { renderExpensesTable(); } catch (er) {}
             }
             saveDataLocalOnly();
             if(isFirebaseConnected && db && finalP) db.collection("payables").doc(String(finalP.id)).set(finalP, { merge: true });
@@ -5440,7 +5465,10 @@
 
         function deleteExpense(id) {
             if (!isAdmin) return alert("Solo el Administrador puede eliminar gastos.");
-            if (!confirm("¿Deseas eliminar este gasto?")) return;
+            const delE = expenses.find(exp => exp.id === id);
+            const abPay = delE && isSupplierPaymentExpense(delE) ? payables.find(p => delE.payableId ? String(p.id) === String(delE.payableId) : String(delE.desc || '') === `Abono a Proveedor: ${p.supplier} (${p.invoiceNum})`) : null;
+            if (!confirm(abPay ? `¿Eliminar este abono de ${moneySigned(parseFloat(delE.amount) || 0)}?\n\nLa plata vuelve a la caja y la factura ${abPay.invoiceNum || ''} de ${abPay.supplier || ''} vuelve a deber ese valor.` : "¿Deseas eliminar este gasto?")) return;
+            if (abPay) { abPay.paid = Math.max(0, Math.round((parseFloat(abPay.paid) || 0) - (parseFloat(delE.amount) || 0))); if (isFirebaseConnected && db) db.collection('payables').doc(String(abPay.id)).set({ paid: abPay.paid }, { merge: true }); try { renderPayablesTable(); } catch (er) {} }
             expenses = expenses.filter(exp => exp.id !== id);
             saveDataLocalOnly();
             if(isFirebaseConnected && db) db.collection("expenses").doc(String(id)).delete();
@@ -5985,7 +6013,7 @@
         }
 
         function fillPayMethodSelects() {
-            ['pos-pay-method', 'debt-pay-method', 'ret-refund-method', 'exp-pay-method', 'wit-pay-method', 'payab-pay-method'].forEach(id => {
+            ['pos-pay-method', 'debt-pay-method', 'ret-refund-method', 'exp-pay-method', 'wit-pay-method', 'payab-pay-method', 'pay-abono-method'].forEach(id => {
                 const el = document.getElementById(id); if (!el) return;
                 const cur = el.value || 'efectivo';
                 el.innerHTML = payMethodOptions(cur);
@@ -7369,15 +7397,15 @@
                 const t = new Date(s.rawDate || 0);
                 if (monthKey !== 'ALL' && getMonthKey(t) !== monthKey) return;
                 const k = s.sellerUid;
-                if (!map[k]) map[k] = { uid: k, name: s.sellerName || k, n: 0, sold: 0, profit: 0, earned: 0, pending: 0, paid: 0 };
+                if (!map[k]) map[k] = { uid: k, name: s.sellerName || k, n: 0, sold: 0, profit: 0, full: 0, earned: 0, pending: 0, paid: 0 };
                 const c = saleCommission(s);
-                map[k].n++; map[k].sold += parseFloat(s.total) || 0; map[k].profit += c.profit; map[k].earned += c.earned; map[k].pending += c.pending;
+                map[k].n++; map[k].sold += parseFloat(s.total) || 0; map[k].profit += c.profit; map[k].full += c.full; map[k].earned += c.earned; map[k].pending += c.pending;
             });
             expenses.filter(e => e.auto === 'commission').forEach(e => {
                 const t = parseEsDateTime(e.date);
                 const em = e.forMonth && e.forMonth !== 'ALL' ? e.forMonth : (t ? getMonthKey(t) : '');
                 if (monthKey !== 'ALL' && em !== monthKey) return;
-                const k = e.sellerUid; if (!map[k]) map[k] = { uid: k, name: e.sellerName || k, n: 0, sold: 0, profit: 0, earned: 0, pending: 0, paid: 0 };
+                const k = e.sellerUid; if (!map[k]) map[k] = { uid: k, name: e.sellerName || k, n: 0, sold: 0, profit: 0, full: 0, earned: 0, pending: 0, paid: 0 };
                 map[k].paid += parseFloat(e.amount) || 0;
             });
             return Object.values(map);
@@ -7415,9 +7443,9 @@
                 return `<tr class="border-t border-slate-100">
                     <td class="p-2.5 font-bold text-slate-800">${r.name}</td><td class="p-2.5">${r.n} · ${moneySigned(r.sold)}</td>
                     <td class="p-2.5 font-bold text-purple-700">${moneySigned(r.profit)}</td>
-                    <td class="p-2.5 font-black text-emerald-600">${moneySigned(r.earned)}${r.pending > 0.5 ? `<span class="block text-[10px] text-amber-600 font-bold">+${moneySigned(r.pending)} cuando los clientes paguen</span>` : ''}</td>
+                    <td class="p-2.5 font-black text-emerald-600">${moneySigned(Math.round(r.full || 0))}<span class="block text-[10px] text-slate-500 font-bold whitespace-normal">${r.pending > 0.5 ? `Ya cobrado a clientes: ${moneySigned(Math.round(r.earned))} · falta que paguen: ${moneySigned(Math.round(r.pending))}` : 'Los clientes ya pagaron todo'}</span></td>
                     <td class="p-2.5 font-bold">${moneySigned(r.paid)}</td>
-                    <td class="p-2.5 font-black ${owed > 0.5 ? 'text-rose-600' : 'text-slate-400'}">${moneySigned(owed)}${r.paid - r.earned > 0.5 ? `<span class="block text-[10px] text-amber-700 font-black whitespace-normal">⚠️ Por devoluciones, ${escB(r.name)} te debe devolver ${moneySigned(Math.round(r.paid - r.earned))}</span>` : ''}</td>
+                    <td class="p-2.5 font-black ${owed > 0.5 ? 'text-rose-600' : 'text-slate-400'}">${moneySigned(owed)}${r.pending > 0.5 ? `<span class="block text-[10px] text-slate-500 font-bold whitespace-normal">En total le vas a deber ${moneySigned(Math.max(0, Math.round((r.full || 0) - r.paid)))} cuando los clientes terminen de pagar</span>` : ''}${r.paid - r.earned > 0.5 ? `<span class="block text-[10px] text-amber-700 font-black whitespace-normal">⚠️ Por devoluciones, ${escB(r.name)} te debe devolver ${moneySigned(Math.round(r.paid - r.earned))}</span>` : ''}</td>
                     <td class="p-2.5">${isAdm && owed > 0.5 ? `<button onclick="payCommission('${r.uid}', ${Math.round(owed)})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Pagar</button>` : ''}${isAdm && r.paid - r.earned > 0.5 ? `<button onclick="commissionGiveBack('${r.uid}', ${Math.round(r.paid - r.earned)})" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Ya me devolvió</button>` : ''}</td>
                 </tr>`;
             }).join('') : '<tr><td colspan="7" class="p-4 text-center text-slate-400 font-bold">Sin ventas de vendedores en este periodo</td></tr>';
@@ -8413,9 +8441,10 @@
             const list = sales.filter(s => !s.legacy && getMonthKey(new Date(s.rawDate || 0)) === mk);
             const total = list.reduce((a, s) => a + (parseFloat(s.total) || 0), 0);
             const profit = list.reduce((a, s) => a + (parseFloat(s.total) || 0) - (parseFloat(s.shipping) || 0) - (parseFloat(s.cost) || 0), 0);
+            const cost = list.reduce((a, s) => a + (parseFloat(s.cost) || 0), 0);
             const today = dayKey(new Date());
             const todayTotal = list.filter(s => dayKey(new Date(s.rawDate || 0)) === today).reduce((a, s) => a + (parseFloat(s.total) || 0), 0);
-            return { n: list.length, total, profit, todayTotal };
+            return { n: list.length, total, profit, cost, todayTotal };
         }
         function renderSalesGoal() {
             const box = document.getElementById('goal-card'); if (!box) return;
@@ -8479,7 +8508,7 @@
             const cap = computeCapitalFlow();
             const bm = (cap.byMonth || {})[mk] || { cash: 0, cost: 0, reinvest: 0, s1: 0, s2: 0, margin: 0, expenses: 0 };
             const st = monthSalesStats(mk), stPrev = monthSalesStats(prevMk);
-            const exp = expenses.filter(e => !isSupplierPaymentExpense(e) && inM(parseEsDateTime(e.date) || parseEsDate(e.date)));
+            const exp = expenses.filter(e => !isSupplierPaymentExpense(e) && e.asset !== 'frascos' && inM(parseEsDateTime(e.date) || parseEsDate(e.date)));
             const expBy = { fee: 0, commission: 0, op: 0 };
             exp.forEach(e => { const a = parseFloat(e.amount) || 0; if (e.auto === 'fee') expBy.fee += a; else if (e.auto === 'commission') expBy.commission += a; else expBy.op += a; });
             const ins = payables.filter(p => getPayableType(p) === 'INSUMOS' && inM(getPayableDate(p))).reduce((a, p) => a + (parseFloat(p.total) || 0), 0);
@@ -8507,10 +8536,10 @@
                     <div class="box"><p class="muted">Reinversión del mes</p><p class="big">${m(bm.reinvest)}</p><p class="muted">para comprar más mercancía</p></div>
                 </div>
                 <h2>Resultado del mes</h2><table>
-                    ${row('Ventas facturadas', m(st.total))}${row('Costo de la mercancía vendida', '− ' + m(st.total - st.profit - 0 > 0 ? (st.total - st.profit) : 0))}
-                    ${row('Ganancia bruta (sin envíos)', m(st.profit), true)}
+                    ${row('Ventas facturadas (con envíos cobrados)', m(st.total))}${row('Costo de la mercancía vendida', '− ' + m(st.cost))}
+                    ${row('Ganancia bruta', m(st.total - st.cost), true)}
                     ${row('Gastos operativos', '− ' + m(expBy.op))}${row('Insumos', '− ' + m(ins))}${row('Comisiones de plataformas de pago', '− ' + m(expBy.fee))}${row('Comisiones de vendedores', '− ' + m(expBy.commission))}${row('Pérdidas de stock (a costo)', '− ' + m(lossM))}
-                    ${row('Ganancia neta estimada', m(st.profit - expBy.op - ins - expBy.fee - expBy.commission - lossM), true)}
+                    ${row('Ganancia neta estimada', m(st.total - st.cost - expBy.op - ins - expBy.fee - expBy.commission - lossM), true)}
                 </table>
                 <h2>Reparto de lo cobrado este mes</h2><table>
                     ${row('Cobrado (ventas + abonos)', m(bm.cash))}${row('Repone la mercancía vendida (Fondo)', m(bm.fund || 0))}${row('Cubre facturas pendientes de recuperar', m(bm.phase1 || 0))}${row('Cubre gastos e insumos', m(bm.expenses || 0))}
@@ -9237,7 +9266,7 @@
 
         // ===================== MOVIMIENTOS DEL BANCO =====================
         function cashFlowNow() {
-            const paid = sales.reduce((sum, s) => sum + saleCashPaid(s), 0) + generalAbonosTotal() + (parseFloat(salesAdjustment) || 0);
+            const paid = sales.reduce((sum, s) => sum + saleCashPaid(s), 0) + generalAbonosTotal() + (parseFloat(salesAdjustment) || 0) + netCashMovesTotal();
             const exp = expenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
             const wit = withdrawals.reduce((sum, w) => sum + (parseFloat(w.amount) || 0), 0);
             return paid - exp - wit;
@@ -9310,6 +9339,7 @@
             });
             expenses.forEach(e => { const amt = parseFloat(e.amount) || 0; if (amt <= 0) return; const t = parseEsDateTime(e.date); ev.push({ t: t ? t.getTime() : 0, o: 0, label: `Gasto · ${e.desc || ''}`, amount: -amt }); });
             withdrawals.forEach(w => { const amt = parseFloat(w.amount) || 0; if (amt <= 0) return; const t = parseEsDateTime(w.date); ev.push({ t: t ? t.getTime() : 0, o: 0, label: `Retiro · ${pName(w.partner === 'socio2' ? 'socio2' : 'socio1')}${w.concept ? ' · ' + w.concept : ''}`, amount: -amt }); });
+            try { (cashMoves || []).forEach(mv => { const amt = parseFloat(mv && mv.amount) || 0; if (amt <= 0 || (mv.type !== 'in' && mv.type !== 'out')) return; ev.push({ t: moveTime(mv).getTime() || 0, o: mv.type === 'in' ? 1 : 0, label: mv.type === 'in' ? (mv.partner ? `Aporte de ${pName(mv.partner)}` : 'Entró dinero') + (mv.note ? ' · ' + mv.note : '') : 'Salió dinero' + (mv.note ? ' · ' + mv.note : ''), amount: mv.type === 'in' ? amt : -amt }); }); } catch (err) {}
             ev.sort((a, b) => a.t - b.t || a.o - b.o);
             let flow = parseFloat(salesAdjustment) || 0;
             return ev.map(e => {
@@ -10757,7 +10787,15 @@
             }
             const totalSalesVal = filteredSales.reduce((sum, s) => sum + (parseFloat(s.total) || 0), 0);
             const totalCostVal = filteredSales.reduce((sum, s) => sum + (parseFloat(s.cost) || 0), 0);
-            const netProfitVal = totalSalesVal - totalCostVal;
+            // Gastos del mismo periodo (gastos operativos, comisiones, insumos y pérdidas de stock). No cuentan abonos a proveedores
+            // (la factura ya está en el costo de lo vendido) ni compras de frascos (son inventario).
+            const inPeriod = d => { if (!d || isNaN(d)) return false; if (filter === 'ALL') return true; return getMonthKey(d) === (filter === 'CURRENT' ? currentMonthKey : filter); };
+            const periodExpVal = expenses.reduce((sum, e) => {
+                if (e.asset === 'frascos' || isSupplierPaymentExpense(e)) return sum;
+                return inPeriod(parseEsDate(e.date)) ? sum + (parseFloat(e.amount) || 0) : sum;
+            }, 0) + payables.reduce((sum, p) => getPayableType(p) === 'INSUMOS' && inPeriod(getPayableDate(p)) ? sum + (parseFloat(p.total) || 0) : sum, 0)
+              + (losses || []).reduce((sum, l) => inPeriod(new Date(l.rawDate || 0)) ? sum + (parseFloat(l.total) || 0) : sum, 0);
+            const netProfitVal = totalSalesVal - totalCostVal - periodExpVal;
             const customerDebtsVal = sales.reduce((sum, s) => {
                 if (s.status === 'PAGADO') return sum;
                 const pend = (parseFloat(s.total) || 0) - (parseFloat(s.paid) || 0);
@@ -10775,12 +10813,16 @@
                 return sum + payPending(p);
             }, 0);
             if (document.getElementById('dash-total-sales')) document.getElementById('dash-total-sales').innerText = `$${totalSalesVal.toLocaleString('es-CO')}`;
-            if (document.getElementById('dash-net-profit')) document.getElementById('dash-net-profit').innerText = `$${netProfitVal.toLocaleString('es-CO')}`;
+            const npEl = document.getElementById('dash-net-profit');
+            if (npEl) { npEl.innerText = moneySigned(netProfitVal); npEl.title = `Ventas ${moneySigned(totalSalesVal)} − costo de lo vendido ${moneySigned(totalCostVal)} − gastos ${moneySigned(periodExpVal)}`; }
+            let npSub = document.getElementById('dash-net-profit-sub');
+            if (!npSub && npEl) { npSub = document.createElement('p'); npSub.id = 'dash-net-profit-sub'; npSub.className = 'text-[10px] text-slate-400 font-semibold mt-0.5'; npEl.after(npSub); }
+            if (npSub) npSub.innerText = periodExpVal > 0 ? `Ya restados gastos: ${moneySigned(periodExpVal)}` : 'Ventas − costo − gastos';
             if (document.getElementById('dash-total-customer-debts')) document.getElementById('dash-total-customer-debts').innerText = `$${customerDebtsVal.toLocaleString('es-CO')}`;
             if (document.getElementById('dash-stock-cost')) document.getElementById('dash-stock-cost').innerText = `$${stockCostVal.toLocaleString('es-CO')}`;
             if (document.getElementById('dash-total-payables')) document.getElementById('dash-total-payables').innerText = `$${payablesVal.toLocaleString('es-CO')}`;
             // CONTROL FINANCIERO ADMIN
-            const historicalPaidSales = sales.reduce((sum, s) => sum + saleCashPaid(s), 0) + generalAbonosTotal() + salesAdjustment;
+            const historicalPaidSales = sales.reduce((sum, s) => sum + saleCashPaid(s), 0) + generalAbonosTotal() + salesAdjustment + netCashMovesTotal();
             const totalWithdrawals = withdrawals.reduce((sum, w) => sum + (parseFloat(w.amount) || 0), 0);
             const totalExpenses = expenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
             const totalExpected = bankSavings + historicalPaidSales - totalExpenses - totalWithdrawals;
@@ -14607,8 +14649,10 @@
                 p.value = cur;
             }
         }
-        // ¿Este producto del carrito tiene etiqueta de oferta/promoción? (en ese caso los códigos de % no aplican)
-        function posItemIsPromo(i) {
+        // ¿El código de % NO aplica a este producto? Nunca a Promociones (2x1) ni a tarjetas de regalo;
+        // a lo que está en oferta solo si el código lo dice, y a los perfumes que el código deja por fuera.
+        function posItemIsPromo(i, c) {
+            c = c || {};
             if (!i || i.giftCard) return true;
             if (String(i.category || '').toLowerCase().trim() === 'promociones') return true;
             const base = products.find(p => String(p.id) === String(i.baseId || i.id)) || products.find(p => String(p.id) === String(i.id || '').split('::')[0]);
@@ -14616,6 +14660,8 @@
             const w = linkedWebProduct(base || i);
             if (!w) return false;
             if (String(w.category || '').toLowerCase().trim() === 'promociones') return true;
+            if (Array.isArray(c.excludeIds) && c.excludeIds.map(String).includes(String(w.id))) return true;
+            if (!c.excludeOffers) return false;
             if (i.decant) {
                 const v = (w.variants || []).find(v => v && v.decant && Number(v.ml) === Number(i.decantMl));
                 return !!(v && Number(v.oldPrice) > Number(v.price));
@@ -14636,15 +14682,15 @@
                 if (!c || c.active === false || (c.expiresAt && Date.now() > c.expiresAt)) { if (st) { st.textContent = '⚠️ Ese código no existe, no está activo o venció.'; st.className = 'text-[10px] font-bold text-rose-600'; } return; }
                 if (c.type === 'giftcard') { gcApplyInPos(code, c, st); return; }
                 // El % no aplica a lo que está en oferta/Promociones ni a tarjetas de regalo vendidas
-                const elig = cart.filter(i => !posItemIsPromo(i));
+                const elig = cart.filter(i => !posItemIsPromo(i, c));
                 const skipped = cart.length - elig.length;
                 const sub = elig.reduce((a, i) => a + (parseFloat(i.price) || 0) * (parseInt(i.qty) || 1), 0);
                 const disc = Math.round(sub * (parseFloat(c.percent) || 0) / 100);
                 const dEl = document.getElementById('pos-discount-amount'); if (dEl && disc > 0) { dEl.value = disc; try { renderCart(); } catch (err) {} }
                 const src = document.getElementById('pos-source'); if (src && c.referral) src.value = 'recomendado';
-                const note = skipped ? ` · no aplica a ${skipped} producto(s) en oferta o promoción` : '';
+                const note = skipped ? ` · no aplica a: ${cart.filter(i => posItemIsPromo(i, c)).map(i => i.name || i.title || '').filter(Boolean).join(', ')}` : '';
                 if (st) {
-                    if (cart.length && !elig.length) { st.textContent = `⚠️ El código ${code} no aplica: todo lo del carrito está en oferta o promoción.${c.referral && c.ownerName ? ` (Lo recomendó ${c.ownerName})` : ''}`; st.className = 'text-[10px] font-bold text-amber-700'; }
+                    if (cart.length && !elig.length) { st.textContent = `⚠️ El código ${code} no aplica: ninguno de los productos del carrito tiene descuento con este código.${c.referral && c.ownerName ? ` (Lo recomendó ${c.ownerName})` : ''}`; st.className = 'text-[10px] font-bold text-amber-700'; }
                     else { st.textContent = `✅ ${c.percent}% de descuento (${moneySigned(disc)})${note}${c.referral && c.ownerName ? ` · lo recomendó ${c.ownerName}` : ''}`; st.className = 'text-[10px] font-bold text-emerald-700'; }
                 }
             } catch (err) { if (st) st.textContent = 'No se pudo revisar el código. Pon el descuento a mano.'; }
