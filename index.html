@@ -1081,6 +1081,14 @@
                         <div><label class="block font-semibold mb-0.5">Compra mínima ($)</label><input id="cp-min" type="number" min="0" placeholder="0" class="w-full p-2 border rounded-lg"></div>
                     </div>
                     <label class="flex items-center gap-2"><input type="checkbox" id="cp-single" class="w-4 h-4"> Para una sola persona (1 solo uso)</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" id="cp-no-offer" class="w-4 h-4"> No aplica a perfumes en oferta (precio tachado)</label>
+                    <div>
+                        <label class="block font-semibold mb-0.5">Perfumes que NO aplican <span class="font-normal text-gray-500">(opcional)</span></label>
+                        <input id="cp-ex-q" placeholder="Buscar perfume..." oninput="renderCouponExcludePicker()" class="w-full p-2 border rounded-lg">
+                        <div id="cp-ex-list" class="max-h-36 overflow-y-auto border rounded-lg bg-white mt-1 divide-y divide-gray-100"></div>
+                        <p id="cp-ex-count" class="text-[10px] text-gray-600 mt-0.5"></p>
+                    </div>
+                    <p class="text-[10px] text-gray-600">Los de la categoría <b>Promociones</b> (2x1) nunca aplican.</p>
                     <button type="submit" class="w-full bg-luxury-dark text-white font-bold py-2 rounded-lg">Crear código</button>
                 </form>
                 <form onsubmit="createGiftCard(event)" class="p-3 border border-luxury-gold/60 rounded-xl space-y-2 bg-luxury-gold-light">
@@ -5080,18 +5088,24 @@
             renderCouponStatus('cod-coupon-status');
         }
 
-        // Los cupones de % NO aplican a productos de la categoría Promociones ni a los que tienen etiqueta OFERTA
-        // (precio antes tachado). Las tarjetas de regalo sí aplican a todo: son dinero, no descuento.
-        function isPromoItem(i) {
-            const p = products.find(x => x.id === String(i.productId || i.id || '').split('::')[0]);
+        // Los cupones de % NUNCA aplican a la categoría Promociones (2x1, combos). Lo que está en oferta (precio tachado)
+        // solo queda por fuera si el código lo dice, y cada código puede dejar por fuera perfumes puntuales.
+        // Las tarjetas de regalo sí aplican a todo: son dinero, no descuento.
+        function isPromoItem(i, c) {
+            c = c || appliedCoupon || {};
+            const pid = String(i.productId || i.id || '').split('::')[0];
+            const p = products.find(x => x.id === pid);
             const cat = String((p && p.category) || i.category || '').toLowerCase().trim();
             if (cat === 'promociones') return true;
-            if (Number(i.oldPrice) > Number(i.price)) return true;
-            if (p && !String(i.id || '').includes('::') && Number(p.oldPrice) > Number(p.price)) return true;
+            if (Array.isArray(c.excludeIds) && c.excludeIds.map(String).includes(pid)) return true;
+            if (c.excludeOffers) {
+                if (Number(i.oldPrice) > Number(i.price)) return true;
+                if (p && !String(i.id || '').includes('::') && Number(p.oldPrice) > Number(p.price)) return true;
+            }
             return false;
         }
         function couponItems() { return (typeof codItems !== 'undefined' && codItems && codItems.length && !document.getElementById('cod-modal')?.classList.contains('hidden')) ? codItems : cart; }
-        function couponEligibleSubtotal(items) { return (items || couponItems()).filter(i => !isPromoItem(i)).reduce((a, i) => a + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0); }
+        function couponEligibleSubtotal(items) { return (items || couponItems()).filter(i => !isPromoItem(i, appliedCoupon)).reduce((a, i) => a + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0); }
         function couponDiscount(subtotal, preTotal) {
             const c = appliedCoupon;
             if (!c) return 0;
@@ -5107,7 +5121,8 @@
             if (appliedCoupon) {
                 const c = appliedCoupon;
                 const minNote = c.type !== 'giftcard' && c.minPurchase ? ` · compra mínima ${formatPrice(c.minPurchase)}` : '';
-                const promoNote = c.type !== 'giftcard' && couponItems().some(isPromoItem) ? `<span class="block text-amber-700">No aplica a los productos en oferta o de Promociones.</span>` : '';
+                const skip = c.type !== 'giftcard' ? couponItems().filter(i => isPromoItem(i, c)) : [];
+                const promoNote = skip.length ? `<span class="block text-amber-700">No aplica a: ${esc(skip.map(i => i.title || i.name || '').filter(Boolean).join(', '))}.</span>` : '';
                 el.innerHTML = `<div class="flex items-center justify-between gap-2 text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2.5 py-1.5">
                     <span><i class="fas fa-check-circle mr-1"></i><strong>${esc(c.code)}</strong>: ${c.type === 'giftcard' ? `tarjeta de regalo con saldo ${formatPrice(c.balance)}` : `${c.percent}% de descuento${minNote}`}${promoNote}</span>
                     <button type="button" onclick="removeCoupon()" class="text-emerald-900 font-bold underline">Quitar</button></div>`;
@@ -5144,8 +5159,22 @@
             document.getElementById('cp-to').value = dateInputValue(Date.now() + 30 * 86400000);
             document.getElementById('gc-to').value = dateInputValue(Date.now() + 365 * 86400000);
             document.getElementById('coupons-modal').classList.remove('hidden');
+            renderCouponExcludePicker();
             loadCouponsAdmin();
         }
+        // Perfumes que el código deja por fuera (los de Promociones ya están por fuera siempre)
+        const cpExclude = new Set();
+        function renderCouponExcludePicker() {
+            const box = document.getElementById('cp-ex-list'); if (!box) return;
+            const q = normalizeTxt(document.getElementById('cp-ex-q')?.value || '');
+            const list = products.filter(p => String(p.category || '').toLowerCase().trim() !== 'promociones')
+                .filter(p => cpExclude.has(String(p.id)) || !q || normalizeTxt(`${p.title || ''} ${p.brand || ''}`).includes(q))
+                .sort((a, b) => (cpExclude.has(String(b.id)) - cpExclude.has(String(a.id))) || String(a.title || '').localeCompare(String(b.title || '')))
+                .slice(0, 60);
+            box.innerHTML = list.map(p => `<label class="flex items-center gap-2 px-2 py-1.5 cursor-pointer hover:bg-gray-50"><input type="checkbox" class="w-4 h-4" ${cpExclude.has(String(p.id)) ? 'checked' : ''} onchange="toggleCouponExclude('${esc(String(p.id))}', this.checked)"><span class="truncate">${esc(p.title || '')}</span>${Number(p.oldPrice) > Number(p.price) ? '<span class="ml-auto text-[9px] font-bold text-rose-600">OFERTA</span>' : ''}</label>`).join('') || '<p class="p-2 text-gray-400">Sin resultados</p>';
+            const n = cpExclude.size; const c = document.getElementById('cp-ex-count'); if (c) c.textContent = n ? `${n} perfume(s) no aplican con este código.` : 'Marca los perfumes a los que NO les quieres dar el descuento.';
+        }
+        function toggleCouponExclude(id, on) { if (on) cpExclude.add(String(id)); else cpExclude.delete(String(id)); renderCouponExcludePicker(); }
         function closeCouponsAdmin() { document.getElementById('coupons-modal').classList.add('hidden'); }
 
         let adminCoupons = [];
@@ -5166,7 +5195,7 @@
                 return `<tr>
                     <td class="p-2 font-mono font-bold">${esc(c.code)}${c.recipient ? `<span class="block font-sans font-normal text-[10px] text-gray-500">Para: ${esc(c.recipient)}</span>` : ''}</td>
                     <td class="p-2">${isGift ? '🎁 Tarjeta' : '% Descuento'}</td>
-                    <td class="p-2 font-bold">${isGift ? `${formatPrice(c.balance)} <span class="font-normal text-gray-400">de ${formatPrice(c.amount)}</span>` : `${c.percent}%${c.minPurchase ? ` <span class="font-normal text-gray-400">desde ${formatPrice(c.minPurchase)}</span>` : ''}`}</td>
+                    <td class="p-2 font-bold">${isGift ? `${formatPrice(c.balance)} <span class="font-normal text-gray-400">de ${formatPrice(c.amount)}</span>` : `${c.percent}%${c.excludeOffers ? ' <span class="font-normal text-gray-400">· sin ofertas</span>' : ''}${(c.excludeIds || []).length ? ` <span class="font-normal text-gray-400">· excepto ${(c.excludeIds || []).length}</span>` : ''}${c.minPurchase ? ` <span class="font-normal text-gray-400">desde ${formatPrice(c.minPurchase)}</span>` : ''}`}</td>
                     <td class="p-2">${fmtDate(c.startsAt)} → ${fmtDate(c.expiresAt)}</td>
                     <td class="p-2">${c.uses || 0}${c.maxUses ? ` / ${c.maxUses}` : ''}</td>
                     <td class="p-2">${problem ? `<span class="text-rose-600 font-bold">${c.active === false ? 'Desactivado' : 'No válido'}</span>` : '<span class="text-emerald-600 font-bold">Activo</span>'}</td>
@@ -5190,13 +5219,15 @@
                 expiresAt: dayEnd(document.getElementById('cp-to').value),
                 maxUses: single ? 1 : (Number(document.getElementById('cp-max').value) || null),
                 minPurchase: Number(document.getElementById('cp-min').value) || 0,
+                excludeOffers: document.getElementById('cp-no-offer').checked,
+                excludeIds: [...cpExclude],
                 uses: 0, active: true, createdAt: Date.now()
             };
             try {
                 const exists = await window.getDoc(window.doc(window.db, "coupons", code));
                 if (exists.exists() && !confirm(`El código ${code} ya existe. ¿Reemplazarlo?`)) return;
                 await window.setDoc(window.doc(window.db, "coupons", code), data);
-                e.target.reset();
+                e.target.reset(); cpExclude.clear(); renderCouponExcludePicker();
                 document.getElementById('cp-from').value = dateInputValue(Date.now());
                 document.getElementById('cp-to').value = dateInputValue(Date.now() + 30 * 86400000);
                 showToast(`Código ${code} creado`);
