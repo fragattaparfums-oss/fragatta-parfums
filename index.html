@@ -195,6 +195,14 @@
         .promo-active .promo-main { animation: promoKenBurns 9s ease-in-out infinite alternate; }
         @keyframes promoKenBurns { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.07) translate(-1.5%, -1%); } }
         @media (prefers-reduced-motion: reduce) { .promo-active .promo-main { animation: none; } }
+        /* Carrusel más alto + ojito + vista grande (clases que no están en estilos-tienda.css) */
+        .top-14 { top: 3.5rem; } .px-12 { padding-left: 3rem; padding-right: 3rem; } .max-w-full { max-width: 100%; }
+        .z-\[70\] { z-index: 70; } .bg-slate-950\/95 { background-color: rgba(2, 6, 23, .95); }
+        .border-white\/25 { border-color: rgba(255, 255, 255, .25); } .bg-white\/15 { background-color: rgba(255, 255, 255, .15); }
+        .hover\:bg-black\/85:hover { background-color: rgba(0, 0, 0, .85); } .hover\:bg-white\/25:hover { background-color: rgba(255, 255, 255, .25); }
+        .max-h-\[calc\(100vh-8rem\)\] { max-height: calc(100vh - 8rem); }
+        @media (min-width: 640px) { .sm\:h-80 { height: 20rem; } .sm\:top-3 { top: .75rem; } .sm\:right-3 { right: .75rem; } .sm\:left-5 { left: 1.25rem; } .sm\:right-5 { right: 1.25rem; } }
+        @media (min-width: 768px) { .md\:h-\[440px\] { height: 440px; } }
         #brand-marquee:hover .brand-track { animation-play-state: paused; }
         @keyframes brandScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
         @media (prefers-reduced-motion: reduce) { .brand-track { animation: none; } }
@@ -406,7 +414,7 @@
 
         <!-- CARRUSEL DE PROMOCIONES -->
         <section id="promo-carousel-section" class="relative rounded-2xl overflow-hidden shadow-md border border-gray-100 mb-3 sm:mb-4 bg-slate-900">
-            <div id="promo-track" class="w-full aspect-[2/1] sm:aspect-auto sm:h-52 md:h-56 relative group">
+            <div id="promo-track" class="w-full aspect-square sm:aspect-auto sm:h-80 md:h-[440px] relative group">
                 <!-- Promociones -->
             </div>
         </section>
@@ -617,6 +625,10 @@
                 <!-- Aviso del buscador -->
                 <div id="search-notice" class="hidden mb-3"></div>
                 <div id="brand-banner" class="hidden mb-3"></div>
+                <div id="promo-ship-note" class="hidden mb-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-gray-800 leading-relaxed">
+                    <p>🚚 <strong class="text-amber-900">Envío gratis con las promos:</strong> cada promo cuenta como <b>1 producto</b>, aunque traiga dos perfumes.</p>
+                    <p class="mt-1">Si llevas solo una promo, el envío se paga. Súmale otro perfume u otra promo y el envío sale <b>gratis</b>.</p>
+                </div>
 
                 <!-- Rejilla de Productos -->
                 <div id="product-grid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
@@ -740,6 +752,7 @@
                     </h3>
                     <p>Llevando <strong>2 o más frascos completos</strong> el envío es <strong>gratis hasta $25.000</strong> (lo que cuesta un envío normal a cualquier ciudad principal).</p>
                     <p>Si la transportadora cobra <strong>más de $25.000</strong> (zonas lejanas, rurales o de difícil acceso), <strong>Fragatta Parfums asume los primeros $25.000 y tú pagas solo la diferencia</strong> como <em>sobretasa de transporte</em>. La verás clara en tu carrito antes de pagar.</p>
+                    <p>Cada <strong>promoción</strong> cuenta como <strong>un solo producto</strong> para el envío gratis, aunque incluya dos perfumes. Si compras solo una promo, el envío se paga; con otra promo o con otro frasco completo, el envío sale gratis.</p>
                     <p class="text-[11px] text-gray-500">Los decants no suman para el envío gratis. Medellín y su área metropolitana tienen tarifa fija de mensajería.</p>
                 </div>
 
@@ -1245,6 +1258,19 @@
     </div>
 
     <!-- MODAL EDITAR IMAGEN PROMOCIONAL (ADMIN CARRUSEL) -->
+    <!-- Vista grande de una promo (ojito) -->
+    <div id="promo-view" class="fixed inset-0 z-[70] bg-slate-950/95 hidden flex-col items-center justify-center p-3 sm:p-6" onclick="if (event.target === this) closePromoView()" role="dialog" aria-modal="true" aria-label="Promoción en grande">
+        <span id="promo-view-count" class="absolute top-4 left-4 text-slate-300 text-xs font-semibold"></span>
+        <button onclick="closePromoView()" aria-label="Cerrar" class="absolute top-3 right-3 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-lg flex items-center justify-center"><i class="fas fa-times"></i></button>
+        <button onclick="promoViewStep(-1)" aria-label="Anterior" class="promo-view-nav absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center z-10"><i class="fas fa-chevron-left"></i></button>
+        <button onclick="promoViewStep(1)" aria-label="Siguiente" class="promo-view-nav absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center z-10"><i class="fas fa-chevron-right"></i></button>
+        <img id="promo-view-img" src="" alt="" class="max-w-full max-h-[calc(100vh-8rem)] object-contain rounded-lg shadow-2xl">
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-3 px-12">
+            <span id="promo-view-title" class="text-white font-cinzel font-bold uppercase text-sm sm:text-base text-center"></span>
+            <button onclick="promoViewGo()" id="promo-view-go" class="bg-amber-500 hover:bg-amber-400 text-black rounded-full px-4 py-2 text-xs font-bold"></button>
+        </div>
+    </div>
+
     <div id="promo-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 relative text-gray-800 shadow-2xl">
             <button onclick="closePromoModal()" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600"><i class="fas fa-times text-lg"></i></button>
@@ -1268,7 +1294,16 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">Vincular a Categoría (Al hacer clic)</label>
+                    <label class="block font-semibold mb-1">Al tocar la promo, llevar a:</label>
+                    <div class="flex gap-4 mb-2">
+                        <label class="flex items-center gap-1.5"><input type="radio" name="promo-link" id="promo-link-cat" value="category" checked onchange="togglePromoLink()"> Una categoría</label>
+                        <label class="flex items-center gap-1.5"><input type="radio" name="promo-link" id="promo-link-prod" value="product" onchange="togglePromoLink()"> Un producto</label>
+                    </div>
+                    <div id="promo-prod-box" class="hidden space-y-1">
+                        <input type="text" id="promo-product" list="promo-product-list" placeholder="Escribe el nombre del producto…" class="w-full p-2 border rounded-lg" autocomplete="off">
+                        <datalist id="promo-product-list"></datalist>
+                        <p class="text-[10px] text-gray-500">Se abre directo la ficha de ese producto. Si se agota o lo ocultas, la promo lleva a Promociones.</p>
+                    </div>
                     <select id="promo-category" class="w-full p-2 border rounded-lg bg-white">
                         <option value="Promociones">Promociones 🏷️</option>
                         <option value="Árabe">Árabe</option>
@@ -1911,6 +1946,65 @@
             });
         }
 
+        // A dónde lleva una promo: a un producto (si está ligado y visible) o a una categoría
+        function promoTargetProduct(slide) {
+            if (!slide || slide.linkType !== 'product' || !slide.productId) return null;
+            const p = products.find(x => String(x.id) === String(slide.productId));
+            return p && p.isActive && !isSoldOut(p) ? p : null;
+        }
+        function promoGo(i) {
+            const slide = promoSlides[i]; if (!slide) return;
+            if (slide.linkType === 'product') {
+                const p = promoTargetProduct(slide);
+                return p ? openDetailModal(p.id) : navigateFromPromo('Promociones');
+            }
+            navigateFromPromo(slide.category || 'Promociones');
+        }
+
+        // Vista grande de la promo (ojito)
+        let promoViewIndex = 0;
+        function openPromoView(i) {
+            promoViewIndex = i; clearInterval(carouselInterval);
+            renderPromoView();
+            const m = document.getElementById('promo-view'); m.classList.remove('hidden'); m.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+        function renderPromoView() {
+            const slide = promoSlides[promoViewIndex]; if (!slide) return;
+            document.getElementById('promo-view-img').src = slide.image;
+            document.getElementById('promo-view-img').alt = slide.title || '';
+            document.getElementById('promo-view-title').textContent = slide.title || '';
+            document.getElementById('promo-view-count').textContent = promoSlides.length > 1 ? `${promoViewIndex + 1} / ${promoSlides.length}` : '';
+            document.getElementById('promo-view-go').innerHTML = promoTargetProduct(slide) ? 'Ver producto <i class="fas fa-arrow-right ml-1"></i>' : 'Ver categoría <i class="fas fa-arrow-right ml-1"></i>';
+            document.querySelectorAll('.promo-view-nav').forEach(b => b.classList.toggle('hidden', promoSlides.length < 2));
+        }
+        function promoViewStep(d) {
+            if (promoSlides.length < 2) return;
+            promoViewIndex = (promoViewIndex + d + promoSlides.length) % promoSlides.length;
+            renderPromoView(); showPromo(promoViewIndex);
+        }
+        function closePromoView() {
+            const m = document.getElementById('promo-view'); if (!m || m.classList.contains('hidden')) return;
+            m.classList.add('hidden'); m.classList.remove('flex');
+            document.body.style.overflow = '';
+            resetCarouselInterval();
+        }
+        function promoViewGo() { const i = promoViewIndex; closePromoView(); promoGo(i); }
+        (function promoViewKeys() {
+            document.addEventListener('keydown', e => {
+                const m = document.getElementById('promo-view'); if (!m || m.classList.contains('hidden')) return;
+                if (e.key === 'Escape') closePromoView();
+                else if (e.key === 'ArrowRight') promoViewStep(1);
+                else if (e.key === 'ArrowLeft') promoViewStep(-1);
+            });
+            let x0 = null;
+            document.addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#promo-view')) x0 = e.touches[0].clientX; }, { passive: true });
+            document.addEventListener('touchend', e => {
+                if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+                if (Math.abs(dx) > 40) promoViewStep(dx < 0 ? 1 : -1);
+            }, { passive: true });
+        })();
+
         function navigateFromPromo(category) {
             if (category === 'Kids') category = 'Kits';
             let targetBtn = null;
@@ -1940,9 +2034,10 @@
             const slidesHTML = promoSlides.map((slide, index) => {
                 const isActive = index === currentPromoIndex;
                 return `
-                <div data-slide="${index}" class="promo-slide absolute inset-0 w-full h-full transition-opacity duration-1000 ${isActive ? 'opacity-100 z-10 promo-active' : 'opacity-0 z-0'} cursor-pointer overflow-hidden" onclick="navigateFromPromo('${slide.category}')">
+                <div data-slide="${index}" class="promo-slide absolute inset-0 w-full h-full transition-opacity duration-1000 ${isActive ? 'opacity-100 z-10 promo-active' : 'opacity-0 z-0'} cursor-pointer overflow-hidden" onclick="promoGo(${index})">
                     <img src="${slide.image}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-70">
                     <img src="${slide.image}" alt="${slide.title}" class="promo-main relative w-full h-full object-contain object-center">
+                    <button onclick="event.stopPropagation(); openPromoView(${index})" aria-label="Ver imagen en grande" class="absolute ${isAdmin ? 'top-14' : 'top-2 sm:top-3'} right-2 sm:right-3 z-30 bg-black/60 hover:bg-black/85 text-white border border-white/25 rounded-full h-9 w-9 sm:w-auto sm:px-3.5 flex items-center justify-center gap-1.5 backdrop-blur text-xs font-semibold shadow-lg transition"><i class="fas fa-eye"></i><span class="hidden sm:inline">Ver grande</span></button>
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent sm:from-black/90 sm:via-black/30 flex flex-col justify-end p-2.5 sm:p-6 pointer-events-none">
                         <div class="flex flex-row items-end justify-between gap-2 sm:gap-3 pointer-events-auto">
                             <div>
@@ -2083,6 +2178,7 @@
 
         function renderProducts() {
             applyMonthPick();
+            { const pn = document.getElementById('promo-ship-note'); if (pn) pn.classList.toggle('hidden', !(String(currentCategory || '').toLowerCase() === 'promociones' && freeShipItems() > 1)); }
             const grid = document.getElementById('product-grid');
             const emptyState = document.getElementById('empty-state');
             const searchVal = document.getElementById('search-input').value;
@@ -3074,6 +3170,7 @@
             document.getElementById('promo-category').value = 'Promociones';
             document.getElementById('promo-timer-enable').checked = false;
             document.getElementById('promo-timer-date').value = '';
+            setPromoLinkForm(null);
             
             document.getElementById('promo-modal-title').innerHTML = '<i class="fas fa-plus text-amber-600"></i> Agregar Nueva Promo';
             document.getElementById('promo-modal').classList.remove('hidden');
@@ -3087,6 +3184,7 @@
             document.getElementById('promo-image').value = slide.image || '';
             document.getElementById('promo-category').value = slide.category || 'Promociones';
             document.getElementById('promo-timer-enable').checked = slide.hasTimer || false;
+            setPromoLinkForm(slide);
             
             if (slide.endTime) {
                 const d = new Date(slide.endTime);
@@ -3100,6 +3198,27 @@
             document.getElementById('promo-modal').classList.remove('hidden');
         }
         
+        // Ligar la promo a un producto: lista para buscar por nombre
+        function promoProductLabel(p) { return `${p.title}${p.brand ? ' · ' + String(p.brand).trim() : ''}`; }
+        function fillPromoProductList() {
+            const dl = document.getElementById('promo-product-list'); if (!dl) return;
+            dl.innerHTML = products.filter(p => p.isActive).map(p => `<option value="${esc(promoProductLabel(p))}"></option>`).join('');
+        }
+        function togglePromoLink() {
+            const prod = document.getElementById('promo-link-prod').checked;
+            document.getElementById('promo-prod-box').classList.toggle('hidden', !prod);
+            document.getElementById('promo-category').classList.toggle('hidden', prod);
+        }
+        function setPromoLinkForm(slide) {
+            fillPromoProductList();
+            const isProd = !!(slide && slide.linkType === 'product');
+            document.getElementById('promo-link-prod').checked = isProd;
+            document.getElementById('promo-link-cat').checked = !isProd;
+            const p = isProd ? products.find(x => String(x.id) === String(slide.productId)) : null;
+            document.getElementById('promo-product').value = p ? promoProductLabel(p) : '';
+            togglePromoLink();
+        }
+
         function uploadPromoImageBase64(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -3123,7 +3242,16 @@
                 endTime = new Date(timerDate).getTime();
             }
 
-            const payload = { title, image, category, hasTimer, endTime };
+            const linkType = document.getElementById('promo-link-prod').checked ? 'product' : 'category';
+            let productId = null;
+            if (linkType === 'product') {
+                const q = document.getElementById('promo-product').value.trim().toLowerCase();
+                const p = products.find(x => promoProductLabel(x).toLowerCase() === q) || products.find(x => String(x.title || '').toLowerCase() === q);
+                if (!p) { showToast('Elige el producto de la lista (escribe y selecciónalo)', 'error'); return; }
+                productId = String(p.id);
+            }
+
+            const payload = { title, image, category, hasTimer, endTime, linkType, productId };
 
             try {
                 if (id) {
@@ -4089,6 +4217,7 @@
 
                         ${p.longevity ? `<p class="text-sm text-gray-700"><i class="fas fa-hourglass-half text-luxury-gold-dark mr-1.5"></i> <strong>Duración:</strong> ${esc(p.longevity)}</p>` : ''}
                         ${freeShipBarHTML(cart.reduce((a, i) => a + i.price * i.quantity, 0) + (cart.some(i => i.id === p.id) ? 0 : p.price))}
+                        ${String(p.category || '').toLowerCase().trim() === 'promociones' && freeShipItems() > 1 ? `<p class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">🚚 Esta promo cuenta como <b>1 producto</b> para el envío gratis. Agrega otro frasco u otra promo y tu envío sale gratis.</p>` : ''}
 
                         <div class="flex items-center gap-3">
                             <div class="flex items-center border-2 border-gray-200 rounded-full overflow-hidden">
