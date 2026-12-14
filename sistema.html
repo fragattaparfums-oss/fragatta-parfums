@@ -5001,7 +5001,7 @@
                         <td class="p-4 font-bold text-slate-800">${d.client}</td>
                         <td class="p-4 text-slate-600">${d.concept}</td>
                         <td class="p-4 font-black text-emerald-600">$${amountVal.toLocaleString('es-CO')}</td>
-                        <td class="p-4 font-bold">${debtRemainingHTML(d)}</td>
+                        <td class="p-4 font-bold">${debtRemainingHTML(d)}${isAdmin && (!d.saleId || d.saleId === 'Gral' || d.saleId === 'General') && !d.applied && amountVal > 0.5 && getPendingSales().length ? `<select onchange="if(this.value) moveGeneralAbono('${d.id}', this.value)" class="block mt-1 bg-white border border-emerald-300 rounded-lg px-1.5 py-1 font-bold text-[10px] text-emerald-700 max-w-[200px]"><option value="">↪ Pasar a una factura…</option>${generalAbonoTargets(d).map(x => `<option value="${x.id}">${x.id} · ${String(x.clientName || '').replace(/[<>"']/g, '')} (debe ${moneySigned(salePending(x))})</option>`).join('')}</select>` : ''}</td>
                         <td class="p-4 text-center">
                             ${isAdmin ? `<button onclick="deleteDebt('${d.id}')" class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition" title="Eliminar Abono (Admin)"><i class="fa-solid fa-trash"></i></button>` : `<span class="text-[10px] text-slate-400 font-bold">Protegido</span>`}
                         </td>
@@ -5009,6 +5009,38 @@
                 `);
             });
             tbody.innerHTML = rows.join('');
+        }
+
+        // Facturas a las que se puede pasar un abono general: primero las del mismo cliente
+        function generalAbonoTargets(d) {
+            const ck = String(d.client || '').trim().toLowerCase();
+            const list = getPendingSales().sort((a, b) => new Date(a.rawDate || 0) - new Date(b.rawDate || 0));
+            const mine = ck ? list.filter(x => String(x.clientName || '').trim().toLowerCase() === ck) : [];
+            return mine.concat(list.filter(x => !mine.includes(x))).slice(0, 60);
+        }
+        function moveGeneralAbono(debtId, saleId) {
+            const d = debts.find(x => x.id === debtId), s = saleById(saleId);
+            if (!d || !s) return;
+            const amt = parseFloat(d.amount) || 0, pend = salePending(s);
+            if (pend <= 0.01) { renderDebtsTable(); return showToast('Esa factura ya está pagada', 'error'); }
+            const use = Math.min(amt, pend), rest = Math.round((amt - use) * 100) / 100;
+            if (!confirm(`¿Pasar ${moneySigned(use)} de este abono general a la factura ${s.id} de ${s.clientName || ''}?\n\nLa factura debe ${moneySigned(pend)} y quedaría debiendo ${moneySigned(pend - use)}.${rest > 0.5 ? `\nLos ${moneySigned(rest)} que sobran siguen como abono general.` : ''}\n\nNo entra plata nueva: solo se cambia a qué factura va.`)) { renderDebtsTable(); return; }
+            s.paid = (parseFloat(s.paid) || 0) + use;
+            if (s.paid >= (parseFloat(s.total) || 0) - 0.01) { s.paid = parseFloat(s.total) || 0; s.status = 'PAGADO'; } else s.status = 'ABONO';
+            if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ paid: s.paid, status: s.status }, { merge: true });
+            if (rest > 0.5) {
+                d.amount = rest;
+                const nd = { ...d, id: d.id + '-F', saleId: s.id, client: d.client || s.clientName || '', concept: `Abono pasado a factura ${s.id}`, amount: use, remaining: salePending(s), movedFrom: d.id };
+                debts.push(nd);
+                if (isFirebaseConnected && db) { db.collection('debts').doc(String(d.id)).set(d, { merge: true }); db.collection('debts').doc(String(nd.id)).set(nd); }
+            } else {
+                d.saleId = s.id; d.remaining = salePending(s); d.concept = `${d.concept ? d.concept + ' · ' : ''}pasado a factura ${s.id}`; if (!d.client) d.client = s.clientName || '';
+                if (isFirebaseConnected && db) db.collection('debts').doc(String(d.id)).set(d, { merge: true });
+            }
+            saveDataLocalOnly();
+            try { logAudit('Abono pasado a factura', `${s.id} · ${s.clientName || ''}`, moneySigned(use), '↪'); } catch (er) {}
+            renderDebtsTable(); renderTablesViews(); updateDashboard();
+            showToast(`Abono pasado a la factura ${s.id}${salePending(s) > 0.01 ? ` · queda debiendo ${moneySigned(salePending(s))}` : ' · PAGADA'}`);
         }
 
         function getPendingSales() {
@@ -5022,6 +5054,10 @@
             const list = getPendingSales().filter(s => !q || `${s.id} ${s.clientName || ''} ${s.clientPhone || ''}`.toLowerCase().includes(q))
                 .sort((a, b) => new Date(a.rawDate || 0) - new Date(b.rawDate || 0));
             const opts = ['<option value="">Abono General</option>'];
+            const groups = {};
+            list.forEach(s => { const k = String(s.clientName || '').trim(); if (!k) return; (groups[k] = groups[k] || []).push(s); });
+            const multi = Object.keys(groups).filter(k => groups[k].length > 1);
+            multi.forEach(k => { const tot = groups[k].reduce((a, x) => a + salePending(x), 0); opts.push(`<option value="ALL:${k.replace(/"/g, '&quot;')}">💰 ${k}: abonar a TODAS sus facturas (${groups[k].length}) · debe $${Math.round(tot).toLocaleString('es-CO')}</option>`); });
             list.forEach(s => {
                 const pend = (parseFloat(s.total) || 0) - (parseFloat(s.paid) || 0);
                 opts.push(`<option value="${s.id}">${s.id} - ${s.clientName} (Pendiente: $${pend.toLocaleString('es-CO')})</option>`);
@@ -5029,7 +5065,9 @@
             select.innerHTML = opts.join('');
             const info = document.getElementById('debt-sale-search-info');
             if (info) info.innerText = q ? `${list.length} factura(s) pendiente(s) encontradas` : `${list.length} factura(s) con saldo pendiente`;
-            if (q && list.length === 1) { select.value = list[0].id; autoFillDebtClient(); }
+            const clientsFound = Object.keys(groups);
+            if (q && clientsFound.length === 1 && multi.length === 1) { select.value = 'ALL:' + clientsFound[0]; autoFillDebtClient(); if (info) info.innerText += ' · se abona a todas, empezando por la más vieja'; }
+            else if (q && list.length >= 1) { select.value = list[0].id; autoFillDebtClient(); if (info && list.length > 1) info.innerText += ' · quedó escogida la más antigua; cámbiala si es otra'; }
             updateDebtPreview();
         }
 
@@ -5087,8 +5125,19 @@
             }).join('');
         }
 
+        // Facturas pendientes de un cliente, de la más vieja a la más nueva
+        function clientPendingSales(name) {
+            const k = String(name || '').trim().toLowerCase();
+            return getPendingSales().filter(x => String(x.clientName || '').trim().toLowerCase() === k).sort((a, b) => new Date(a.rawDate || 0) - new Date(b.rawDate || 0));
+        }
         function autoFillDebtClient() {
             const saleId = document.getElementById('debt-sale-select')?.value;
+            if (saleId && saleId.startsWith('ALL:')) {
+                const name = saleId.slice(4);
+                if (document.getElementById('debt-client')) document.getElementById('debt-client').value = name;
+                if (document.getElementById('debt-concept')) document.getElementById('debt-concept').value = 'Abono a todas sus facturas';
+                return;
+            }
             if (saleId) {
                 const s = sales.find(sale => sale.id === saleId);
                 if (s) {
@@ -5111,6 +5160,17 @@
             const amount = parseFloat(document.getElementById('debt-amount')?.value) || 0;
             const info = document.getElementById('debt-sale-info');
             const prev = document.getElementById('debt-remaining-preview');
+            if (saleId && saleId.startsWith('ALL:')) {
+                const list = clientPendingSales(saleId.slice(4)); const tot = list.reduce((a, x) => a + salePending(x), 0);
+                if (info) { info.innerHTML = `<div class="col-span-3 bg-slate-50 border border-slate-200 rounded-lg p-2 text-left text-[11px] space-y-0.5">${list.map(x => `<p class="flex justify-between"><span>${x.id} · ${String(x.date || '').split(' ')[0]}</span><b class="text-rose-600">${moneySigned(salePending(x))}</b></p>`).join('')}<p class="flex justify-between border-t border-slate-200 pt-1 font-black"><span>Debe en total</span><span class="text-rose-600">${moneySigned(tot)}</span></p></div>`; info.classList.remove('hidden'); }
+                if (!prev) return;
+                if (amount <= 0) { prev.classList.add('hidden'); return; }
+                let rest = amount; const parts = []; list.forEach(x => { if (rest <= 0.01) return; const u = Math.min(rest, salePending(x)); rest -= u; parts.push(`${x.id} ${u >= salePending(x) - 0.01 ? 'queda PAGADA' : 'recibe ' + moneySigned(u)}`); });
+                prev.classList.remove('hidden');
+                prev.className = 'mt-2 rounded-xl px-3 py-2 text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800';
+                prev.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Se abona de la más vieja a la más nueva: ${parts.join(' · ')}. ${tot - amount > 0.01 ? `Queda debiendo <span class="text-rose-600">${moneySigned(tot - amount)}</span>.` : 'Queda a paz y salvo.'}${rest > 0.01 ? ` Sobran ${moneySigned(rest)} como saldo a favor.` : ''}`;
+                return;
+            }
             const sl = saleId ? saleById(saleId) : null;
             if (info) {
                 if (sl) {
@@ -5147,8 +5207,24 @@
             const fullDateTime = now.toLocaleDateString('es-CO') + " " + now.toLocaleTimeString('es-CO', {hour: '2-digit', minute:'2-digit'});
             const newDebts = [];
             let message = 'Abono registrado';
-            const s = saleId ? saleById(saleId) : null;
-            if (s) {
+            const allOf = saleId && saleId.startsWith('ALL:') ? clientPendingSales(saleId.slice(4)) : null;
+            const s = saleId && !allOf ? saleById(saleId) : null;
+            if (allOf) {
+                const tot = allOf.reduce((a, x) => a + salePending(x), 0);
+                let rest = amount, n = 0, paidOff = 0;
+                if (amount > tot + 0.01 && !confirm(`${client} debe ${moneySigned(tot)} en total y estás abonando ${moneySigned(amount)}.\n\n¿Pagar todas sus facturas y dejar ${moneySigned(amount - tot)} como saldo a favor?`)) return;
+                allOf.forEach(x => {
+                    if (rest <= 0.01) return;
+                    const use = Math.min(rest, salePending(x)); rest -= use;
+                    x.paid = (parseFloat(x.paid) || 0) + use;
+                    if (x.paid >= (parseFloat(x.total) || 0) - 0.01) { x.paid = parseFloat(x.total) || 0; x.status = 'PAGADO'; paidOff++; } else x.status = 'ABONO';
+                    if (isFirebaseConnected && db) db.collection("sales").doc(String(x.id)).set({ paid: x.paid, status: x.status }, { merge: true });
+                    newDebts.push({ id: 'ABO-' + (Date.now() + n++), date: fullDateTime, saleId: x.id, client, concept: concept || 'Abono a todas sus facturas', amount: Math.round(use * 100) / 100, remaining: salePending(x), split: true });
+                });
+                if (rest > 0.01) newDebts.push({ id: 'ABO-' + (Date.now() + n++), date: fullDateTime, saleId: 'Gral', client, concept: 'Saldo a favor (sobrante de abono a todas sus facturas)', amount: Math.round(rest * 100) / 100 });
+                const left = tot - Math.min(amount, tot);
+                message = `Abono repartido en ${newDebts.filter(d => d.saleId !== 'Gral').length} factura(s)${paidOff ? ` · ${paidOff} quedaron PAGADAS` : ''} · ${left > 0.01 ? `${client} queda debiendo ${moneySigned(left)}` : 'quedó a paz y salvo'}${rest > 0.01 ? ` · saldo a favor ${moneySigned(rest)}` : ''}`;
+            } else if (s) {
                 const pending = salePending(s);
                 let toInvoice = amount;
                 let excess = 0;
@@ -5170,6 +5246,9 @@
                     message += ` · Saldo a favor ${moneySigned(excess)}`;
                 }
             } else {
+                const ck = String(client || '').trim().toLowerCase();
+                const theirs = ck ? getPendingSales().filter(x => String(x.clientName || '').trim().toLowerCase() === ck) : [];
+                if (theirs.length && !confirm(`No escogiste ninguna factura: este abono quedará como ABONO GENERAL y no baja ninguna factura.\n\n${client} tiene ${theirs.length} factura(s) pendiente(s) por ${moneySigned(theirs.reduce((a, x) => a + salePending(x), 0))}.\n\n• ACEPTAR = guardarlo como abono general (saldo a favor).\n• CANCELAR = volver y escoger la factura en "Factura pendiente".`)) return;
                 newDebts.push({ id: 'ABO-' + Date.now(), date: fullDateTime, saleId: 'Gral', client, concept, amount });
                 message = 'Abono general registrado y sumado a la caja';
             }
