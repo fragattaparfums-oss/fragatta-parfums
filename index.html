@@ -3,15 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FRAGATTAPARFUMS | Perfumería Exclusiva</title>
-    <meta name="description" content="Perfumes árabes, de diseñador, nicho y body spray en Colombia. Ofertas, envíos a todo el país y pago contraentrega. Compra fácil por WhatsApp.">
+    <title>Fragatta Parfums | Perfumes árabes, de diseñador y nicho en Medellín</title>
+    <meta name="description" content="Fragatta Parfums, perfumería en Medellín: perfumes árabes, de diseñador, nicho, decants y body spray. Ofertas, envíos a todo el país y pago contraentrega. Compra fácil por WhatsApp.">
     <meta name="theme-color" content="#111315">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="FRAGATTAPARFUMS">
-    <meta property="og:title" content="FRAGATTAPARFUMS | Perfumería Exclusiva">
+    <meta property="og:title" content="Fragatta Parfums | Perfumes árabes, de diseñador y nicho">
     <meta property="og:description" content="Perfumes árabes, de diseñador y nicho con envío a toda Colombia y pago contraentrega.">
     <meta property="og:image" content="https://i.ibb.co/hRwNKM6L/Gemini-Generated-Image-w3fx9cw3fx9cw3fx.jpg">
     <meta property="og:locale" content="es_CO">
+    <!-- Verificación de Google Search Console: pega aquí la etiqueta que te da Google -->
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"Fragatta Parfums","alternateName":"FRAGATTAPARFUMS","url":"https://fragattaparfums-oss.github.io/fragatta-parfums/","logo":"https://fragattaparfums-oss.github.io/fragatta-parfums/logo-fragatta.png","image":"https://fragattaparfums-oss.github.io/fragatta-parfums/logo-fragatta.png","description":"Perfumería en Medellín: perfumes árabes, de diseñador, nicho, decants y body spray con envíos a toda Colombia.","address":{"@type":"PostalAddress","addressLocality":"Medellín","addressRegion":"Antioquia","addressCountry":"CO"},"areaServed":"CO","currenciesAccepted":"COP"}</script>
     <meta name="twitter:card" content="summary_large_image">
     <link id="favicon" rel="icon" href="logo-fragatta.png">
     <link rel="apple-touch-icon" href="logo-fragatta.png">
@@ -3371,7 +3373,7 @@
             ensureFullImages(p).then(changed => { if (changed && currentDetailId === id) renderDetail(id, true); });
             document.getElementById('detail-modal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
-            document.title = `${p.brand} ${p.title} | FRAGATTAPARFUMS`;
+            document.title = `${p.brand} ${p.title} | Fragatta Parfums`;
             setProductJsonLd(p);
             const sc = document.getElementById('detail-scroll');
             if (sc) sc.scrollTop = 0;
@@ -4444,7 +4446,7 @@
                 u.searchParams.delete('producto');
                 history.replaceState(history.state, '', u.pathname + u.search + u.hash);
             } catch (err) {}
-            document.title = currentBrand ? `Perfumes ${brandNameOf(currentBrand)} | FRAGATTAPARFUMS` : 'FRAGATTAPARFUMS | Perfumería Exclusiva';
+            document.title = currentBrand ? `Perfumes ${brandNameOf(currentBrand)} en Medellín | Fragatta Parfums` : 'Fragatta Parfums | Perfumes árabes, de diseñador y nicho en Medellín';
             renderProducts();
             if (scroll) document.getElementById('brand-banner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
@@ -5882,7 +5884,7 @@
             document.getElementById('detail-modal').classList.add('hidden');
             document.body.style.overflow = '';
             currentDetailId = null;
-            document.title = 'FRAGATTAPARFUMS | Perfumería Exclusiva';
+            document.title = 'Fragatta Parfums | Perfumes árabes, de diseñador y nicho en Medellín';
             if (!fromPop && location.hash.startsWith('#producto=')) {
                 if (history.state && history.state.detail) history.back();
                 else history.replaceState(null, '', location.pathname + location.search);
