@@ -2408,7 +2408,9 @@
             document.getElementById('checkout-step-2').classList.remove('hidden');
             const sd = document.getElementById('ship-dept');
             if (sd && !sd.options.length) sd.innerHTML = '<option value="">Elige</option>' + DEPARTAMENTOS.map(d => `<option value="${d}">${d}</option>`).join('');
-            updatePaymentCalculations();
+            // Si ya había ciudad elegida, se vuelve a cotizar con el carrito de ahora (pudo cambiar la cantidad de perfumes)
+            if (sd?.value && document.getElementById('ship-city')?.value) calculateShipping();
+            else updatePaymentCalculations();
         }
 
         // Departamento → municipio (lista oficial con código DANE): la cotización siempre es exacta
@@ -2490,7 +2492,8 @@
 
             document.getElementById('final-subtotal').innerText = formatPrice(subtotal);
             document.getElementById('final-shipping').innerText = shippingLabel(subtotal);
-            { const sc = document.getElementById('shipping-cost-text'); if (sc && calculatedShippingCost > 0 && isFreeShipping(subtotal)) sc.innerText = shipSurcharge(calculatedShippingCost) > 0 ? `${formatPrice(shipSurcharge(calculatedShippingCost))} (sobretasa)` : 'GRATIS'; }
+            // El texto del envío siempre se recalcula: así no se queda "GRATIS" si el cliente quita un perfume
+            { const sc = document.getElementById('shipping-cost-text'); if (sc && calculatedShippingCost > 0) sc.innerText = isFreeShipping(subtotal) ? (shipSurcharge(calculatedShippingCost) > 0 ? `${formatPrice(shipSurcharge(calculatedShippingCost))} (sobretasa)` : 'GRATIS') : formatPrice(calculatedShippingCost); }
             { const fs = document.getElementById('final-ship-note'); if (fs) { const sur = isFreeShipping(subtotal) ? shipSurcharge(calculatedShippingCost) : 0; fs.classList.toggle('hidden', !sur); fs.innerText = sur ? `🚚 Tu envío cuesta ${formatPrice(calculatedShippingCost)}: cubrimos ${formatPrice(freeShipCap())} y tú pagas solo la diferencia (${formatPrice(sur)}) como sobretasa de transporte.` : ''; } }
             document.getElementById('final-grand-total').innerText = formatPrice(grandTotal);
 
