@@ -3506,7 +3506,7 @@
                         ${productThumb(item, 'w-9 h-9')}
                         <div class="flex-1 min-w-0">
                             <p class="font-bold text-slate-800 truncate">${item.name} ${itemMarginBadge(item)}</p>
-                            <div class="flex items-center gap-1 mt-0.5"><span class="text-[10px] text-slate-400">$</span><input type="number" min="0" value="${parseFloat(item.price) || 0}" onchange="setCartPrice('${String(item.id).replace(/'/g, "\\'")}', this.value)" title="Precio de venta (puedes cambiarlo)" class="w-20 bg-white border border-slate-200 rounded-md px-1 py-0.5 text-[10px] font-bold text-emerald-700 focus:outline-none">${item.listPrice !== undefined && Math.abs(item.listPrice - (parseFloat(item.price) || 0)) > 0.5 ? `<span class="text-[9px] font-bold ${item.price > item.listPrice ? 'text-emerald-600' : 'text-rose-500'}">lista ${moneySigned(item.listPrice)}</span>` : ''}</div>
+                            <div class="flex flex-wrap items-center gap-1 mt-0.5"><span class="text-[10px] text-slate-400">$</span><input type="number" min="0" value="${parseFloat(item.price) || 0}" onchange="setCartPrice('${String(item.id).replace(/'/g, "\\'")}', this.value)" title="Precio de venta (puedes cambiarlo)" class="w-20 bg-white border border-slate-200 rounded-md px-1 py-0.5 text-[10px] font-bold text-emerald-700 focus:outline-none"><input type="number" min="0" max="90" step="1" value="${parseFloat(item.lineDiscPct) > 0 ? parseFloat(item.lineDiscPct) : ''}" placeholder="0" onchange="setCartDiscount('${String(item.id).replace(/'/g, "\\'")}', this.value)" title="Descuento a este producto en % (se calcula sobre el precio de lista)" class="w-10 bg-white border border-purple-200 rounded-md px-1 py-0.5 text-[10px] font-bold text-purple-700 focus:outline-none"><span class="text-[10px] font-bold text-purple-500">%</span>${item.listPrice !== undefined && Math.abs(item.listPrice - (parseFloat(item.price) || 0)) > 0.5 ? `<span class="text-[9px] font-bold ${item.price > item.listPrice ? 'text-emerald-600' : 'text-rose-500'}">lista ${moneySigned(item.listPrice)}</span>` : ''}</div>
                         </div>
                         <div class="flex items-center gap-1">
                             <button onclick="changeCartQty('${String(item.id).replace(/'/g, "\\'")}', -1)" class="w-6 h-6 rounded-md bg-white border border-slate-200 font-black">−</button>
@@ -3733,7 +3733,7 @@
                             <tr class="border-b">
                                 <td class="py-1 px-1">${i.qty}</td>
                                 <td class="py-1 px-1 font-bold">${i.name}</td>
-                                <td class="py-1 px-1 text-right">$${priceVal.toLocaleString('es-CO')}</td>
+                                <td class="py-1 px-1 text-right">$${priceVal.toLocaleString('es-CO')}${parseFloat(i.lineDiscPct) > 0 && parseFloat(i.listPrice) > priceVal ? `<br><span style="font-size:9px;text-decoration:line-through;color:#94a3b8">$${parseFloat(i.listPrice).toLocaleString('es-CO')}</span> <span style="font-size:9px;font-weight:700">-${parseFloat(i.lineDiscPct)}%</span>` : ''}</td>
                                 <td class="py-1 px-1 text-right font-bold">$${(priceVal * i.qty).toLocaleString('es-CO')}</td>
                             </tr>
                         `);
@@ -6361,6 +6361,20 @@
             const v = Math.max(0, parseFloat(val) || 0);
             if (it.listPrice === undefined) it.listPrice = parseFloat(it.price) || 0;
             it.price = v;
+            delete it.lineDiscPct;
+            renderCart();
+        }
+
+        // Descuento a un solo producto: % sobre el precio de lista, redondeado a $100. El ahorro queda guardado en la factura.
+        function setCartDiscount(id, val) {
+            const it = cart.find(x => String(x.id) === String(id)); if (!it) return;
+            if (it.giftCard) { showToast('Las tarjetas de regalo no llevan descuento', 'error'); return renderCart(); }
+            let pct = Math.max(0, Math.min(90, parseFloat(val) || 0));
+            if (it.listPrice === undefined) it.listPrice = parseFloat(it.price) || 0;
+            const isPromo = String(it.category || '').toLowerCase().includes('promo') || isComboProduct(it);
+            if (pct > 0 && isPromo && !it.lineDiscPct && !confirm(`"${it.name}" ya es una promoción con precio rebajado.\n\n¿Aplicarle además ${pct}% de descuento?`)) pct = 0;
+            if (pct > 0) { it.lineDiscPct = pct; it.price = Math.round(it.listPrice * (1 - pct / 100) / 100) * 100; }
+            else { delete it.lineDiscPct; it.price = it.listPrice; }
             renderCart();
         }
 
@@ -7084,7 +7098,7 @@
         }
         function invoiceText(s) {
             const lines = [`*FRAGATTA PARFUMS*`, `Factura ${s.id} · ${String(s.date || '').split(' ')[0]}`, `Cliente: ${s.clientName || ''}`, ''];
-            (s.items || []).forEach(it => lines.push(`• ${it.qty} x ${it.name} = ${moneySigned((parseFloat(it.price) || 0) * it.qty)}`));
+            (s.items || []).forEach(it => lines.push(`• ${it.qty} x ${it.name} = ${moneySigned((parseFloat(it.price) || 0) * it.qty)}${parseFloat(it.lineDiscPct) > 0 && parseFloat(it.listPrice) > (parseFloat(it.price) || 0) ? ` _(antes ${moneySigned(parseFloat(it.listPrice) * it.qty)}, -${parseFloat(it.lineDiscPct)}%)_` : ''}`));
             if (parseFloat(s.shipping) > 0) lines.push(`• Envío: ${moneySigned(s.shipping)}`);
             else if (s.freeShipping) lines.push('• Envío: GRATIS 🚚');
             if (parseFloat(s.discount) > 0) lines.push(`• Descuento: -${moneySigned(s.discount)}`);
