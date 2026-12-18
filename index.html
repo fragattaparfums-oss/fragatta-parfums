@@ -65,6 +65,7 @@
         const auth = getAuth(app);
         window.fbSignIn = (email, pass) => signInWithEmailAndPassword(auth, email, pass);
         window.fbSignOut = () => signOut(auth).catch(() => {});
+        window.fbIdToken = () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve('');
 
         window.db = db;
         window.collection = collection;
@@ -1461,6 +1462,14 @@
                     <label class="flex items-center gap-2 p-2 border rounded-lg cursor-pointer bg-white"><input type="checkbox" id="prod-gift" class="w-4 h-4"> <span class="font-semibold">🎁 Para regalar</span></label>
                 </div>
 
+                <div class="p-3 bg-gray-900 text-white rounded-xl space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div><p class="font-bold">🤖 Identificar con IA</p><p class="text-[11px] text-gray-300">Sube abajo 1 a 4 fotos (frasco, caja y etiqueta) y toca el botón: la IA reconoce el perfume y llena la ficha. Tú revisas antes de guardar.</p></div>
+                        <button type="button" id="ia-btn" onclick="iaIdentify()" class="shrink-0 bg-amber-400 hover:bg-amber-300 text-gray-900 font-bold px-3 py-2 rounded-lg">Identificar</button>
+                    </div>
+                    <div id="ia-panel" class="hidden"></div>
+                </div>
+
                 <div class="p-3 bg-amber-50/60 border border-amber-200 rounded-xl space-y-2">
                     <div class="flex items-center justify-between">
                         <label class="font-bold text-amber-900">Fotos del producto <span class="font-normal text-amber-800">(la primera es la principal)</span></label>
@@ -2820,6 +2829,7 @@
         }
 
         function openAdminModal() {
+            iaReset();
             document.getElementById('product-form').reset();
             document.getElementById('prod-id').value = '';
             document.getElementById('upload-status').innerText = '';
@@ -2837,6 +2847,7 @@
         }
 
         function openEditModal(id) {
+            iaReset();
             const p = products.find(prod => prod.id === id);
             if(!p) return;
             document.getElementById('prod-id').value = p.id;
@@ -2874,6 +2885,81 @@
             { const dc = document.getElementById('prod-decant-only'); if (dc) dc.checked = !!p.decantOnly; }
             document.getElementById('upload-status').innerText = '';
             document.getElementById('admin-modal').classList.remove('hidden');
+        }
+
+        // ===== IA: reconocer el perfume por las fotos y llenar la ficha (pasa por el worker de Cloudflare) =====
+        let iaResult = null;
+        function iaReset() { iaResult = null; const b = document.getElementById('ia-panel'); if (b) { b.innerHTML = ''; b.classList.add('hidden'); } const bt = document.getElementById('ia-btn'); if (bt) { bt.disabled = false; bt.innerText = 'Identificar'; } }
+        function iaEsc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        // Foto liviana para la IA (máx. 1280 px). Las que son enlace se mandan tal cual y el worker las descarga.
+        function iaShrink(src) {
+            if (!String(src).startsWith('data:')) return Promise.resolve(src);
+            return new Promise(resolve => {
+                const img = new Image();
+                img.onload = () => {
+                    const sc = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+                    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+                    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+                    try { resolve(c.toDataURL('image/jpeg', 0.85)); } catch (err) { resolve(src); }
+                };
+                img.onerror = () => resolve(src);
+                img.src = src;
+            });
+        }
+        async function iaIdentify() {
+            const panel = document.getElementById('ia-panel'), btn = document.getElementById('ia-btn');
+            const show = html => { panel.innerHTML = html; panel.classList.remove('hidden'); };
+            if (!storeSettings.enviaUrl) return show('<p class="text-[11px] text-amber-300 font-bold">Falta la dirección del worker de Cloudflare: ponla en Ajustes → Envíos (la misma del cotizador).</p>');
+            if (editingImagesLoading) return show('<p class="text-[11px] text-amber-300 font-bold">Espera a que terminen de cargar las fotos.</p>');
+            const photos = editingImages.slice(0, 4);
+            if (!photos.length) return show('<p class="text-[11px] text-amber-300 font-bold">Primero sube al menos una foto del frasco o la caja (abajo, en "Fotos del producto").</p>');
+            let idToken = '';
+            try { idToken = window.fbIdToken ? await window.fbIdToken() : ''; } catch (err) {}
+            if (!idToken) return show('<p class="text-[11px] text-amber-300 font-bold">Tu sesión de administrador venció: sal y vuelve a entrar al modo administrador.</p>');
+            btn.disabled = true; btn.innerText = 'Pensando…';
+            show(`<p class="text-[11px] text-gray-300"><i class="fas fa-spinner fa-spin"></i> Mirando ${photos.length} foto(s)… puede tardar hasta un minuto.</p>`);
+            try {
+                const images = await Promise.all(photos.map(iaShrink));
+                const hint = { brand: document.getElementById('prod-brand').value, title: document.getElementById('prod-title').value, size: document.getElementById('prod-size').value };
+                const r = await fetch(String(storeSettings.enviaUrl).replace(/\/+$/, '') + '/ia-producto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken, images, hint }) });
+                const j = await r.json().catch(() => null);
+                if (!j || !j.ok) return show(`<p class="text-[11px] text-rose-300 font-bold">${iaEsc((j && j.error) || 'No se pudo conectar con el worker.')}</p>`);
+                iaResult = j.data; iaRender();
+            } catch (err) {
+                show('<p class="text-[11px] text-rose-300 font-bold">No se pudo conectar con el worker. Revisa tu internet e inténtalo de nuevo.</p>');
+            } finally { btn.disabled = false; btn.innerText = 'Identificar otra vez'; }
+        }
+        function iaRender() {
+            const d = iaResult, panel = document.getElementById('ia-panel'); if (!d || !panel) return;
+            const conf = { alta: ['#34d399', 'Segura'], media: ['#fbbf24', 'Bastante segura'], baja: ['#fb7185', 'No está segura'] }[d.confidence] || ['#9ca3af', d.confidence];
+            const IDEAL = { dia: 'Día', noche: 'Noche', calor: 'Calor', frio: 'Frío', oficina: 'Oficina', citas: 'Citas', fiesta: 'Fiesta', diario: 'Diario', deporte: 'Deporte' };
+            const row = (k, v) => v ? `<div class="flex gap-2"><span class="w-24 shrink-0 text-gray-400">${k}</span><span class="font-semibold text-white">${iaEsc(v)}</span></div>` : '';
+            panel.innerHTML = `<div class="bg-white/10 rounded-lg p-2.5 space-y-1.5 text-[11px]">
+                ${d.identified ? `<p class="text-sm font-bold">${iaEsc(d.brand)} · ${iaEsc(d.title)}</p>` : '<p class="text-sm font-bold text-rose-300">No pudo reconocer el perfume</p>'}
+                <p><span style="background:${conf[0]};color:#111827;font-weight:700;padding:2px 8px;border-radius:9999px">${iaEsc(conf[1])}</span> <span class="text-gray-300">${iaEsc(d.reason)}</span></p>
+                ${d.check ? `<p class="bg-amber-400/20 border border-amber-300/40 rounded px-2 py-1 text-amber-100"><b>Revisa:</b> ${iaEsc(d.check)}</p>` : ''}
+                ${row('Tamaño', d.size)}${row('Para', d.gender)}${row('Categoría', d.category)}${row('Concentración', d.concentration)}
+                ${row('Notas', d.notes)}${row('Salida', d.top)}${row('Corazón', d.heart)}${row('Fondo', d.base)}
+                ${row('Duración', d.longevity)}${row('Ideal para', (d.ideal || []).map(x => IDEAL[x] || x).join(', '))}${row('Similar a', d.similar)}
+                ${d.description ? `<p class="text-gray-200 italic">“${iaEsc(d.description)}”</p>` : ''}
+                <div class="flex gap-2 pt-1">
+                    ${d.identified ? '<button type="button" onclick="iaApply()" class="bg-amber-400 hover:bg-amber-300 text-gray-900 font-bold px-3 py-1.5 rounded-lg">Pasar al formulario</button>' : ''}
+                    <button type="button" onclick="iaReset()" class="bg-white/10 hover:bg-white/20 font-bold px-3 py-1.5 rounded-lg">Descartar</button>
+                </div>
+                <p class="text-[10px] text-gray-400">No cambia precios, stock ni etiquetas. Después de pasarlo, revisa y toca "Guardar en Firebase".</p>
+            </div>`;
+            panel.classList.remove('hidden');
+        }
+        function iaApply() {
+            const d = iaResult; if (!d) return;
+            const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null && String(v).trim() !== '') { el.value = v; el.classList.add('ring-2', 'ring-amber-400'); setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 4000); } };
+            set('prod-brand', d.brand); set('prod-title', d.title); set('prod-size', d.size);
+            set('prod-gender', d.gender); set('prod-category', d.category); set('prod-concentration', d.concentration);
+            set('prod-notes', d.notes); set('prod-top', d.top); set('prod-heart', d.heart); set('prod-base', d.base);
+            set('prod-intensity', d.intensity); if (d.duration > 0) set('prod-duration', Math.min(10, d.duration)); if (d.sillage > 0) set('prod-sillage', Math.min(10, d.sillage));
+            set('prod-longevity', d.longevity); set('prod-similar', d.similar); set('prod-desc', d.description);
+            if (Array.isArray(d.ideal) && d.ideal.length) document.querySelectorAll('.prod-ideal').forEach(cb => { cb.checked = d.ideal.includes(cb.value); });
+            showToast('Listo: revisa lo que quedó resaltado y guarda');
         }
 
         // ===== FOTOS MÚLTIPLES DEL PRODUCTO =====
