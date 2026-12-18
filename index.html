@@ -2926,7 +2926,13 @@
                 if (!j || !j.ok) return show(`<p class="text-[11px] text-rose-300 font-bold">${iaEsc((j && j.error) || 'No se pudo conectar con el worker.')}</p>`);
                 iaResult = j.data; iaRender();
             } catch (err) {
-                show('<p class="text-[11px] text-rose-300 font-bold">No se pudo conectar con el worker. Revisa tu internet e inténtalo de nuevo.</p>');
+                // ¿El worker tiene el código nuevo? Una consulta corta lo dice
+                const base = String(storeSettings.enviaUrl).replace(/\/+$/, '');
+                const ping = await fetch(base + '/ia-producto').then(x => x.json()).catch(() => null);
+                show(`<p class="text-[11px] text-rose-300 font-bold">${!ping || !ping.ia
+                    ? 'El worker de Cloudflare todavía no tiene el código nuevo: en Cloudflare abre el worker → Edit code, pega el envia-cotizador.js nuevo y toca Deploy.'
+                    : ping.ia === 'falta la clave' ? 'Al worker le falta la clave GEMINI_API_KEY (Settings → Variables and Secrets, tipo Secret).'
+                    : 'El worker no alcanzó a responder (puede ser una foto muy pesada o el límite del plan gratis de Cloudflare). Prueba con 1 sola foto y otra vez.'}</p>`);
             } finally { btn.disabled = false; btn.innerText = 'Identificar otra vez'; }
         }
         function iaRender() {
