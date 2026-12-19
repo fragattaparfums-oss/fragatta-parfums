@@ -1089,6 +1089,23 @@
                         <button onclick="fixDuplicateSkus()" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs whitespace-nowrap"><i class="fa-solid fa-wrench"></i> Corregir SKUs repetidos</button>
                     </div>
 
+                    <!-- MERCANCÍA CON EL SOCIO 2 (CONSIGNACIÓN) -->
+                    <div id="consig-box" class="bg-white border border-indigo-200 rounded-2xl p-4 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h3 class="font-black text-sm text-slate-900">🤝 Mercancía con <span class="consig-name">Socio 2</span></h3>
+                                <p class="text-[11px] text-slate-500">Sigue siendo del negocio, pero no está en la tienda: no cuenta como disponible hasta que la devuelva.</p>
+                            </div>
+                            <p id="consig-total" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl whitespace-nowrap">0 unidades</p>
+                        </div>
+                        <div id="consig-form" class="hidden grid grid-cols-1 sm:grid-cols-[1fr_90px_auto] gap-2 bg-indigo-50/60 border border-indigo-100 rounded-xl p-3">
+                            <select id="consig-prod" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-white"></select>
+                            <input id="consig-qty" type="number" min="1" value="1" inputmode="numeric" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs" aria-label="Cantidad">
+                            <button type="button" onclick="consigGive()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs whitespace-nowrap">Entregar a <span class="consig-name">Socio 2</span></button>
+                        </div>
+                        <div id="consig-list" class="space-y-2"></div>
+                    </div>
+
                     <!-- MÁS VENDIDOS & SUGERENCIA DE COMPRA -->
                     <div class="flex flex-wrap gap-2">
                         <button onclick="toggleBlock('radar-card', this); loadBuyRadar()" class="bg-gradient-to-r from-amber-500 to-rose-500 hover:opacity-90 text-white px-4 py-2.5 rounded-2xl font-bold text-xs shadow-sm"><i class="fa-solid fa-fire"></i> ¿Qué pedir? (Radar)</button>
@@ -1560,6 +1577,13 @@
                             <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase"><tr><th class="p-2.5">Vendedor</th><th class="p-2.5">Ventas</th><th class="p-2.5">Ganancia</th><th class="p-2.5">Comisión total</th><th class="p-2.5">Ya le pagaste</th><th class="p-2.5">Por pagar hoy</th><th class="p-2.5"></th></tr></thead>
                             <tbody id="team-commissions"></tbody>
                         </table></div>
+                    </div>
+                    <div id="team-unassigned-box" class="hidden bg-amber-50 rounded-3xl border border-amber-200 shadow-sm p-5 space-y-3">
+                        <div>
+                            <h3 class="font-black text-amber-900 text-sm"><i class="fa-solid fa-user-tag text-amber-600"></i> Ventas sin vendedor en este periodo</h3>
+                            <p class="text-[11px] text-amber-800">Si un vendedor hizo alguna de estas ventas, escógelo y toca <b>Asignar</b>: pasa a sus comisiones. Las que hiciste tú déjalas así (no llevan comisión).</p>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-[10px] font-bold text-amber-700 uppercase"><tr><th class="p-2">Factura</th><th class="p-2">Fecha</th><th class="p-2">Cliente</th><th class="p-2 text-right">Total</th><th class="p-2">Vendedor</th></tr></thead><tbody id="team-unassigned"></tbody></table></div>
                     </div>
                 </section>
 
@@ -3423,7 +3447,7 @@
             const search = searchInput ? searchInput.value.toLowerCase() : '';
             const category = categorySelect ? categorySelect.value : '';
             const filtered = products.filter(p => {
-                const matchesSearch = (p.name || '').toLowerCase().includes(search) || (p.sku || '').toLowerCase().includes(search);
+                const matchesSearch = prodMatches(p, search);
                 const matchesCategory = category === '' || p.category === category;
                 return matchesSearch && matchesCategory;
             });
@@ -4218,7 +4242,7 @@
             // MEJORA: Filtro robusto para que lea "Por mayor" incluso si se importó con espacios
             const wholesaleProducts = products.filter(p => {
                 const catStr = (p.category || '').toLowerCase().trim();
-                const matchesSearch = (p.name || '').toLowerCase().includes(search) || (p.sku || '').toLowerCase().includes(search);
+                const matchesSearch = prodMatches(p, search);
                 return catStr === 'por mayor' && matchesSearch;
             });
             if (wholesaleProducts.length === 0) {
@@ -4487,6 +4511,8 @@
                 costValue += stock * (parseFloat(p.cost) || 0);
                 saleValue += stock * (parseFloat(p.price) || 0);
             });
+            const cUnits = consigUnits(), cCost = consigCost();
+            costValue += cCost;
             setTxt('inv-total-units', units.toLocaleString('es-CO'));
             setTxt('inv-total-refs', `${refs} referencias`);
             setTxt('inv-wholesale-units', wsRefs.toLocaleString('es-CO'));
@@ -4496,7 +4522,7 @@
             let botValue = 0, botUnits = 0;
             try { (bottles || []).forEach(b => { const st = Math.max(0, parseInt(b.stock) || 0); botUnits += st; botValue += st * (parseFloat(b.cost) || 0); }); } catch (e) { botValue = 0; botUnits = 0; }
             setTxt('inv-cost-value', fmt(costValue + botValue));
-            setTxt('inv-cost-detail', `Perfumes ${fmt(costValue)} + frascos ${fmt(botValue)}${botUnits ? ` (${botUnits.toLocaleString('es-CO')} u.)` : ''}`);
+            setTxt('inv-cost-detail', `Perfumes ${fmt(costValue)} + frascos ${fmt(botValue)}${botUnits ? ` (${botUnits.toLocaleString('es-CO')} u.)` : ''}${cUnits ? ` · incluye ${cUnits} u. con ${pName('socio2')}` : ''}`);
             setTxt('inv-sale-value', fmt(saleValue));
             setTxt('inv-potential-profit', `Ganancia potencial ${fmt(saleValue - costValue)}`);
             const dupGroups = getDuplicateSkuGroups();
@@ -4674,6 +4700,7 @@
             renderInventoryTable();
         }
         function renderInventoryTable() {
+            try { renderConsig(); } catch (err) { console.warn('consig', err); }
             try { syncSharedStock(); } catch (err) {}
             try { renderInventoryInsights(); } catch (err) { console.error('Error en resumen de inventario', err); }
             try { renderWebSyncAlert(); } catch (err) { console.error('Error en aviso de la web', err); }
@@ -4687,7 +4714,7 @@
             tbody.innerHTML = '';
             const kind = invKind();
             const kindOk = p => kind === 'all' || (kind === 'mayor' ? isWholesaleCategory(p.category) : !isWholesaleCategory(p.category));
-            const filtered = sortByStockPriority(products.filter(p => kindOk(p) && (cat === 'all' || p.category === cat) && ((p.name || '').toLowerCase().includes(search) || (p.sku || '').toLowerCase().includes(search))));
+            const filtered = sortByStockPriority(products.filter(p => kindOk(p) && (cat === 'all' || p.category === cat) && prodMatches(p, search)));
             document.querySelectorAll('#inv-kind button').forEach(b => { const on = b.dataset.kind === kind; b.classList.toggle('bg-white', on); b.classList.toggle('shadow', on); b.classList.toggle('text-purple-700', on); b.classList.toggle('text-slate-500', !on); });
             // LIMITE PARA QUE LA TABLET NO SE CIERRE
             const itemsToRender = filtered.slice(0, 100);
@@ -4710,7 +4737,7 @@
                                 <button onclick="adjustStock('${p.id}', -1)" class="w-6 h-6 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs flex items-center justify-center transition">-</button>
                                 <span id="stock-val-${p.id}" class="px-1.5">${safeStock}</span>
                                 <button onclick="adjustStock('${p.id}', 1)" class="w-6 h-6 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs flex items-center justify-center transition">+</button>
-                            </div>
+                            </div>${consigBadge(p.id)}
                             `}
                         </td>
                         <td class="p-4 text-center space-x-1">
@@ -5930,6 +5957,19 @@
 
         function normProdName(n) {
             return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s*-\s*POR MAYOR$/, '').replace(/[^A-Z0-9]+/g, ' ').trim();
+        }
+        // Búsqueda de perfumes: nombre, SKU, código de barras, categoría y MARCA (también la marca que tiene en la tienda web).
+        // Sin tildes ni mayúsculas, y cada palabra puede ir en cualquier orden ("lattafa yara", "yara lattafa").
+        function prodHay(p) {
+            let b = p.brand || '';
+            if (!b && typeof webProducts !== 'undefined' && Array.isArray(webProducts)) { const w = webProducts.find(x => String(x.id) === String(p.webId || '') || String(x.id) === String(p.id)); if (w) b = w.brand || ''; }
+            return ' ' + normProdName([p.name, p.sku, p.barcode, b, p.category].filter(Boolean).join(' ')) + ' ';
+        }
+        function prodMatches(p, q) {
+            const words = normProdName(q).split(' ').filter(Boolean);
+            if (!words.length) return true;
+            const hay = prodHay(p);
+            return words.every(w => hay.includes(w));
         }
 
         function webProductName(w) { return String(w.name || w.title || '').trim(); }
@@ -7545,6 +7585,35 @@
                     <td class="p-2.5">${isAdm && owed > 0.5 ? `<button onclick="payCommission('${r.uid}', ${Math.round(owed)})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Pagar</button><button onclick="commissionToDebt('${r.uid}', ${Math.round(owed)})" class="ml-1 mt-1 bg-purple-600 hover:bg-purple-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]" title="La comisión se abona a una factura que el vendedor debe (no sale plata de la caja)">Abonar a su deuda</button>` : ''}${isAdm && r.paid - r.earned > 0.5 ? `<button onclick="commissionGiveBack('${r.uid}', ${Math.round(r.paid - r.earned)})" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Ya me devolvió</button>` : ''}</td>
                 </tr>`;
             }).join('') : '<tr><td colspan="7" class="p-4 text-center text-slate-400 font-bold">Sin ventas de vendedores en este periodo</td></tr>';
+            renderUnassignedSales(sel ? sel.value : mk, isAdm);
+        }
+
+        // Ventas hechas sin escoger vendedor: el admin las puede asignar aquí para que cuenten en las comisiones
+        function renderUnassignedSales(mk, isAdm) {
+            const box = document.getElementById('team-unassigned-box'), tb = document.getElementById('team-unassigned');
+            if (!box || !tb) return;
+            const sellers = allSellers();
+            const list = isAdm && sellers.length ? sales.filter(s => !s.sellerUid && s.status !== 'ANULADA' && (mk === 'ALL' || getMonthKey(new Date(s.rawDate || 0)) === mk))
+                .sort((a, b) => new Date(b.rawDate || 0) - new Date(a.rawDate || 0)).slice(0, 60) : [];
+            box.classList.toggle('hidden', !list.length);
+            if (!list.length) { tb.innerHTML = ''; return; }
+            const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const opts = '<option value="">Escoger…</option>' + sellers.map(u => `<option value="${esc(u.uid)}">${esc(u.name)} (${u.commissionPct || 0}%)</option>`).join('');
+            tb.innerHTML = list.map(s => `<tr class="border-t border-amber-200/70">
+                <td class="p-2 font-bold text-slate-800">${esc(s.id)}</td>
+                <td class="p-2 text-slate-600">${esc(String(s.date || '').split(',')[0])}</td>
+                <td class="p-2 text-slate-700">${esc(s.clientName || '—')}</td>
+                <td class="p-2 text-right font-bold">${moneySigned(parseFloat(s.total) || 0)}</td>
+                <td class="p-2"><div class="flex gap-1.5"><select id="ua-${esc(s.id)}" class="bg-white border border-amber-300 rounded-lg px-2 py-1 font-bold text-[11px] max-w-[150px]">${opts}</select><button type="button" onclick="assignSaleSeller('${esc(s.id).replace(/'/g, "\\'")}')" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Asignar</button></div></td>
+            </tr>`).join('');
+        }
+        function assignSaleSeller(id) {
+            const s = sales.find(x => x.id === id); const sel = document.getElementById('ua-' + id);
+            const u = sel && sel.value ? sellerById(sel.value) : null;
+            if (!s || !u) return showToast('Escoge el vendedor primero');
+            s.sellerUid = u.uid; s.sellerName = u.name; s.sellerPct = parseFloat(u.commissionPct) || 0;
+            pushSale(s); saveDataLocalOnly(); renderTeam();
+            showToast(`Venta ${s.id} asignada a ${u.name}`);
         }
 
         function payCommission(uid, amount) {
@@ -7765,6 +7834,13 @@
                     applyDeliveredTickets(got);
                 }, err => console.warn('order_tickets', err)));
             } catch (err) { console.warn('order_tickets', err); }
+            firebaseUnsubs.push(db.collection("consignments").onSnapshot(snap => {
+                const list = []; snap.forEach(d => list.push({ ...d.data(), id: d.id }));
+                if (list.length || !consignments.length) consignments = list;
+                else consignments.forEach(c => db.collection("consignments").doc(String(c.id)).set(JSON.parse(JSON.stringify(c))));
+                try { localStorage.setItem('fragatta_consig', JSON.stringify(consignments)); } catch (err) {}
+                try { renderConsig(); } catch (err) {}
+            }, err => console.warn('consignments', err)));
             firebaseUnsubs.push(db.collection("quotes").onSnapshot(snap => {
                 const list = []; snap.forEach(d => list.push({ ...d.data(), id: d.id }));
                 if (list.length || !quotes.length) quotes = list;
@@ -9029,7 +9105,7 @@
         // =====================================================================
         function priceRows() {
             const q = (document.getElementById('price-search')?.value || '').toLowerCase().trim();
-            return products.filter(p => !isComboProduct(p) && (!q || (p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q)))
+            return products.filter(p => !isComboProduct(p) && (!q || prodMatches(p, q)))
                 .map(p => { const cost = parseFloat(stockOwner(p).cost) || 0; const price = parseFloat(p.price) || 0; return { p, cost, price, profit: price - cost, pct: price > 0 ? (price - cost) / price * 100 : -100 }; })
                 .sort((a, b) => a.pct - b.pct);
         }
@@ -9138,7 +9214,7 @@
             const diffs = counted.filter(p => invCount.counts[p.id] !== (parseInt(p.stock) || 0));
             const prog = document.getElementById('cnt-progress');
             if (prog) prog.innerHTML = `<div class="flex justify-between text-[11px] font-bold text-slate-600"><span>Contados ${counted.length} de ${all.length}</span><span class="${diffs.length ? 'text-rose-600' : 'text-emerald-600'}">${diffs.length} con diferencia</span></div><div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-1"><div class="h-full bg-emerald-500" style="width:${all.length ? counted.length / all.length * 100 : 0}%"></div></div>`;
-            let list = all.filter(p => !q || (p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q));
+            let list = all.filter(p => !q || prodMatches(p, q));
             if (only === 'pending') list = list.filter(p => invCount.counts[p.id] === undefined);
             if (only === 'diff') list = list.filter(p => invCount.counts[p.id] !== undefined && invCount.counts[p.id] !== (parseInt(p.stock) || 0));
             box.innerHTML = list.slice(0, 120).map(p => {
@@ -9418,6 +9494,85 @@
             p.stock = Math.max(0, (parseInt(p.stock) || 0) - removed);
             applyCostLayers(p, list, parseFloat(p.cost) || 0);
             return removed;
+        }
+
+        // ===================== MERCANCÍA CON EL SOCIO 2 (CONSIGNACIÓN) =====================
+        // Las unidades salen del stock disponible (no se pueden vender en tienda) pero siguen siendo del negocio:
+        // se guardan con su costo y vuelven al stock si las devuelve, o pasan al carrito si las vendió.
+        let consignments = [];
+        try { consignments = JSON.parse(localStorage.getItem('fragatta_consig') || '[]') || []; } catch (err) { consignments = []; }
+        const consigOpen = () => consignments.filter(c => (parseInt(c.qty) || 0) > 0);
+        function consigUnits(prodId) { return consigOpen().filter(c => prodId === undefined || String(c.prodId) === String(prodId)).reduce((a, c) => a + (parseInt(c.qty) || 0), 0); }
+        function consigCost() { return consigOpen().reduce((a, c) => a + (parseInt(c.qty) || 0) * (parseFloat(c.unitCost) || 0), 0); }
+        function consigBadge(prodId) { const n = consigUnits(prodId); return n ? `<span class="block mt-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 rounded-md px-1.5 py-0.5 w-fit">+${n} con ${escB(pName('socio2'))}</span>` : ''; }
+        function saveConsig(c) {
+            try { localStorage.setItem('fragatta_consig', JSON.stringify(consignments)); } catch (err) {}
+            if (isFirebaseConnected && db && c) db.collection("consignments").doc(String(c.id)).set(JSON.parse(JSON.stringify(c)));
+        }
+        function consigDays(c) { const d = new Date(c.date); return isNaN(d) ? 0 : Math.floor((Date.now() - d.getTime()) / 86400000); }
+        function renderConsig() {
+            const box = document.getElementById('consig-box'); if (!box) return;
+            box.querySelectorAll('.consig-name').forEach(el => el.textContent = pName('socio2'));
+            const open = consigOpen().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+            const n = consigUnits();
+            document.getElementById('consig-total').textContent = n ? `${n} unidad${n === 1 ? '' : 'es'}${isAdmin ? ' · ' + moneySigned(consigCost()) + ' a costo' : ''}` : 'Nada por ahora';
+            const form = document.getElementById('consig-form');
+            form.classList.toggle('hidden', !isAdmin);
+            if (isAdmin) {
+                const sel = document.getElementById('consig-prod'), prev = sel.value;
+                const list = products.filter(p => !isComboProduct(p) && !isWholesaleCategory(p.category) && (parseInt(p.stock) || 0) > 0).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+                sel.innerHTML = '<option value="">Elige el perfume que se lleva</option>' + list.map(p => `<option value="${escB(p.id)}">${escB(p.name)} · ${parseInt(p.stock) || 0} en tienda</option>`).join('');
+                if (prev && list.some(p => String(p.id) === prev)) sel.value = prev;
+            }
+            document.getElementById('consig-list').innerHTML = open.length ? open.map(c => {
+                const days = consigDays(c), q = parseInt(c.qty) || 0;
+                return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-slate-100 rounded-xl p-2.5">
+                    <div class="min-w-0"><p class="text-xs font-bold text-slate-900">${escB(c.name)} <span class="text-indigo-700">× ${q}</span></p>
+                    <p class="text-[10px] ${days >= 15 ? 'text-rose-600 font-bold' : 'text-slate-500'}">Se lo llevó el ${escB(String(c.date).slice(0, 10))} · hace ${days} día${days === 1 ? '' : 's'}${days >= 15 ? ' (revisa si lo va a vender)' : ''}</p></div>
+                    ${isAdmin ? `<div class="flex gap-1.5 shrink-0">
+                        <button type="button" onclick="consigSold('${escB(c.id)}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-[11px] font-bold">Vendió 1</button>
+                        <button type="button" onclick="consigBack('${escB(c.id)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-[11px] font-bold">Devolvió 1</button></div>` : ''}
+                </div>`;
+            }).join('') : `<p class="text-[11px] text-slate-400">${escB(pName('socio2'))} no tiene mercancía del negocio en este momento.</p>`;
+        }
+        function consigGive() {
+            if (!isAdmin) return showToast('Solo el administrador entrega mercancía.', 'error');
+            const id = document.getElementById('consig-prod').value;
+            const qty = parseInt(document.getElementById('consig-qty').value) || 0;
+            const p = products.find(x => String(x.id) === String(id));
+            if (!p) return showToast('Elige el perfume.', 'error');
+            const stock = parseInt(p.stock) || 0;
+            if (qty < 1) return showToast('La cantidad debe ser 1 o más.', 'error');
+            if (qty > stock) return showToast(`Solo hay ${stock} en tienda.`, 'error');
+            const total = consumeStockCost(p, qty);
+            pushProductStock(p);
+            const c = { id: 'cg' + Date.now(), prodId: String(p.id), name: p.name, qty, qtyOrig: qty, unitCost: qty ? Math.round(total / qty) : 0, date: new Date().toISOString(), partner: 'socio2', events: [{ t: 'entrega', qty, at: new Date().toISOString() }] };
+            consignments.push(c); saveConsig(c); saveDataLocalOnly();
+            document.getElementById('consig-qty').value = 1;
+            renderInventoryTable(); try { renderInventoryInsights(); } catch (err) {}
+            showToast(`${qty} × ${p.name} quedan con ${pName('socio2')}`);
+        }
+        function consigReturnUnit(c, kind) {
+            const p = products.find(x => String(x.id) === String(c.prodId));
+            if (!p) { showToast('Ese perfume ya no existe en el inventario.', 'error'); return null; }
+            restoreStockCost(p, 1, parseFloat(c.unitCost) || 0); pushProductStock(p);
+            c.qty = Math.max(0, (parseInt(c.qty) || 0) - 1);
+            (c.events = c.events || []).push({ t: kind, qty: 1, at: new Date().toISOString() });
+            saveConsig(c); saveDataLocalOnly();
+            renderInventoryTable(); try { renderInventoryInsights(); } catch (err) {}
+            return p;
+        }
+        function consigBack(id) {
+            const c = consignments.find(x => String(x.id) === String(id)); if (!c || !isAdmin) return;
+            if (!confirm(`¿${pName('socio2')} devolvió 1 × ${c.name}? Vuelve a estar disponible en tienda.`)) return;
+            if (consigReturnUnit(c, 'devolvio')) showToast(`${c.name} volvió a la tienda`);
+        }
+        function consigSold(id) {
+            const c = consignments.find(x => String(x.id) === String(id)); if (!c || !isAdmin) return;
+            if (!confirm(`¿${pName('socio2')} vendió 1 × ${c.name}?\n\nSe pasa al carrito de ventas para que la registres (cliente, precio y vendedor).`)) return;
+            const p = consigReturnUnit(c, 'vendio'); if (!p) return;
+            switchTab('pos'); addToCart(p.id);
+            showToast(`Registra la venta de ${p.name}: ya está en el carrito`);
         }
 
         function pushProductStock(p) {
@@ -9728,7 +9883,7 @@
             const o = getActiveOrder();
             const q = (document.getElementById('order-search')?.value || '').toLowerCase().trim();
             const cat = document.getElementById('order-cat')?.value || 'all';
-            const list = orderProducts().filter(p => (cat === 'all' || (p.category || 'Sin categoría') === cat) && (!q || (p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q)))
+            const list = orderProducts().filter(p => (cat === 'all' || (p.category || 'Sin categoría') === cat) && (!q || prodMatches(p, q)))
                 .sort((a, b) => (parseInt(a.stock) || 0) - (parseInt(b.stock) || 0) || (a.name || '').localeCompare(b.name || ''));
             if (!list.length) { tb.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-slate-400 font-bold">No hay productos que coincidan</td></tr>'; return; }
             tb.innerHTML = list.map(p => {
@@ -10628,7 +10783,7 @@
         function fillLossProducts() {
             const sel = document.getElementById('loss-product'); if (!sel) return;
             const q = (document.getElementById('loss-search')?.value || '').toLowerCase().trim();
-            const list = products.filter(p => !isComboProduct(p) && !isWholesaleCategory(p.category) && (!q || (p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q)))
+            const list = products.filter(p => !isComboProduct(p) && !isWholesaleCategory(p.category) && (!q || prodMatches(p, q)))
                 .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
             sel.innerHTML = list.map(p => `<option value="${p.id}">${p.name} · ${p.sku || ''} (stock ${parseInt(p.stock) || 0})</option>`).join('') || '<option value="">Sin resultados</option>';
             updateLossPreview();
@@ -12197,7 +12352,7 @@
             const box = document.getElementById('lbl-rows'); if (!box) return;
             const q = (document.getElementById('lbl-search')?.value || '').toLowerCase().trim();
             const noCode = !!document.getElementById('lbl-nocode')?.checked;
-            const list = products.filter(p => !isWholesaleCategory(p.category) && !isComboProduct(p) && (!noCode || !p.barcode) && (!q || (p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q)))
+            const list = products.filter(p => !isWholesaleCategory(p.category) && !isComboProduct(p) && (!noCode || !p.barcode) && (!q || prodMatches(p, q)))
                 .sort((a, b) => (a.name || '').localeCompare(b.name || '')).slice(0, 150);
             box.innerHTML = list.map(p => `<div class="flex items-center gap-2 border border-slate-100 rounded-xl px-2 py-1.5">
                 <span class="flex-1 min-w-0"><b class="text-slate-800">${escH(p.name)}</b><span class="block text-[10px] text-slate-400">${p.barcode ? 'Código ' + escH(p.barcode) : 'SKU ' + escH(p.sku || '—')} · stock ${parseInt(p.stock) || 0}</span></span>
@@ -12473,7 +12628,7 @@
             const m = document.getElementById('quick-sell'); if (!m || m.classList.contains('hidden')) return;
             const q = (document.getElementById('qs-search')?.value || '').toLowerCase().trim();
             const inCart = id => (cart.find(i => String(i.id) === String(id)) || {}).qty || 0;
-            const list = products.filter(p => !isWholesaleCategory(p.category) && (isComboProduct(p) || (parseInt(stockOwner(p).stock) || 0) > 0) && (!q || (p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q) || String(p.barcode || '') === q))
+            const list = products.filter(p => !isWholesaleCategory(p.category) && (isComboProduct(p) || (parseInt(stockOwner(p).stock) || 0) > 0) && (!q || prodMatches(p, q) || String(p.barcode || '') === q))
                 .sort((a, b) => (a.name || '').localeCompare(b.name || '')).slice(0, q ? 40 : 24);
             document.getElementById('qs-results').innerHTML = list.map(p => `<button onclick="quickAdd('${String(p.id).replace(/'/g, "\\'")}')" class="w-full flex items-center gap-3 bg-white border ${inCart(p.id) ? 'border-emerald-400' : 'border-slate-200'} rounded-2xl p-2.5 text-left active:scale-[.98] transition">
                     ${productThumb(p, 'w-12 h-12')}
@@ -13050,7 +13205,7 @@
             if (!box) return;
             if (q.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; return; }
             const digits = q.replace(/\D/g, '');
-            const prods = products.filter(p => !isWholesaleCategory(p.category) && (normProdName(p.name).includes(q) || normProdName(p.sku).includes(q) || (p.barcode && String(p.barcode).includes(q)))).slice(0, 6);
+            const prods = products.filter(p => !isWholesaleCategory(p.category) && prodMatches(p, q)).slice(0, 6);
             const cls = clients.filter(c => normProdName(c.name).includes(q) || (digits.length >= 4 && String(c.phone || '').replace(/\D/g, '').includes(digits))).slice(0, 5);
             const sls = sales.filter(x => normProdName(x.id).includes(q) || normProdName(x.clientName).includes(q) || (x.shipGuide && String(x.shipGuide).includes(q))).sort((a, b) => String(b.rawDate).localeCompare(String(a.rawDate))).slice(0, 6);
             const sec = (t, rows) => rows.length ? `<p class="px-4 pt-3 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">${t}</p>${rows.join('')}` : '';
@@ -15867,7 +16022,7 @@
             ['saludo', 'precio', '👋 Saludo y precio', '¡Hola {nombre}! ✨ Gracias por escribirnos. El *{perfume}*{marca} ({tamano}) está en *{precio}*{decants}. ¿Te gustaría que te lo separe? 💛'],
             ['disponible', 'precio', '✅ Sí lo tenemos', 'Sí {nombre}, tenemos el *{perfume}* disponible ✨ Está en *{precio}*. Mira las fotos y las notas aquí: {link}\n¿Te lo separo?'],
             ['agotado', 'precio', '😔 Agotado', 'Hola {nombre}, en este momento el *{perfume}* está agotado 😔 Si quieres te anoto y te escribo apenas llegue. Mientras tanto te puedo recomendar uno parecido ✨'],
-            ['envios', 'envio', '🚚 Envíos', 'Hacemos envíos a toda Colombia 🇨🇴\n• Medellín, Bello, Itagüí, Envigado, Sabaneta y La Estrella: de 1 a 2 días hábiles con mensajería.\n• Caldas, Copacabana, Girardota, Barbosa y resto del país: de 2 a 5 días hábiles con transportadora.\nLlevando 2 o más frascos el envío es *gratis* 🎁 Te mandamos la guía para que lo rastrees.'],
+            ['envios', 'envio', '🚚 Envíos', 'Hacemos envíos a toda Colombia 🇨🇴\n• Medellín y área metropolitana (de Caldas a Copacabana): domicilio de 1 a 2 días hábiles, el valor depende del barrio.\n• Girardota, Barbosa y resto del país: de 2 a 5 días hábiles con transportadora.\nLlevando 2 o más frascos el envío es *gratis* 🎁 Te mandamos la guía para que lo rastrees.'],
             ['datos', 'envio', '📦 Datos para el envío', 'Para enviarte tu pedido necesito estos datos 📦\n• Nombre completo\n• Cédula\n• Celular\n• Ciudad\n• Dirección y barrio'],
             ['pagos', 'pago', '💳 Medios de pago', 'Puedes pagar por transferencia, Nequi, link de pago seguro con tarjeta o contra entrega 💵 ¿Cuál prefieres?'],
             ['contraentrega', 'pago', '💵 Contra entrega', '¡Claro {nombre}! Tenemos pago contra entrega: pagas cuando recibes tu pedido 🙌'],
