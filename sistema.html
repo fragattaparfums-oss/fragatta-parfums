@@ -1090,21 +1090,23 @@
                     </div>
 
                     <!-- MERCANCÍA CON EL SOCIO 2 (CONSIGNACIÓN) -->
-                    <div id="consig-box" class="bg-white border border-indigo-200 rounded-2xl p-4 space-y-3">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
+                    <details id="consig-box" class="bg-white border border-indigo-200 rounded-2xl p-4 group" ontoggle="try{localStorage.setItem('fragatta_consig_open',this.open?'1':'0')}catch(e){}">
+                        <summary class="flex items-center justify-between gap-2 cursor-pointer list-none" style="list-style:none">
+                            <div class="min-w-0">
                                 <h3 class="font-black text-sm text-slate-900">🤝 Mercancía con <span class="consig-name">Socio 2</span></h3>
                                 <p class="text-[11px] text-slate-500">Sigue siendo del negocio, pero no está en la tienda: no cuenta como disponible hasta que la devuelva.</p>
                             </div>
-                            <p id="consig-total" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl whitespace-nowrap">0 unidades</p>
-                        </div>
+                            <span class="flex items-center gap-2 shrink-0"><span id="consig-total" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl whitespace-nowrap">0 unidades</span><i class="fa-solid fa-chevron-down text-slate-400 transition group-open:rotate-180" aria-hidden="true"></i></span>
+                        </summary>
+                        <div class="space-y-3 mt-3">
                         <div id="consig-form" class="hidden grid grid-cols-1 sm:grid-cols-[1fr_90px_auto] gap-2 bg-indigo-50/60 border border-indigo-100 rounded-xl p-3">
                             <select id="consig-prod" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-white"></select>
                             <input id="consig-qty" type="number" min="1" value="1" inputmode="numeric" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs" aria-label="Cantidad">
                             <button type="button" onclick="consigGive()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs whitespace-nowrap">Entregar a <span class="consig-name">Socio 2</span></button>
                         </div>
-                        <div id="consig-list" class="space-y-2"></div>
-                    </div>
+                        <div id="consig-list" class="space-y-2 max-h-72 overflow-y-auto overscroll-contain pr-1" style="max-height:18rem;overflow-y:auto"></div>
+                        </div>
+                    </details>
 
                     <!-- MÁS VENDIDOS & SUGERENCIA DE COMPRA -->
                     <div class="flex flex-wrap gap-2">
@@ -1957,7 +1959,7 @@
                     <p class="text-[10px] text-sky-800">Elige los perfumes que trae. Al venderla se descuentan de esos perfumes (no tiene stock propio) y su costo es la suma de ellos. Si es de una sola loción, deja esto vacío.</p>
                     <div id="prod-combo-rows" class="space-y-1"></div>
                     <div class="relative"><input type="text" id="prod-combo-search" oninput="prodComboSearch()" autocomplete="off" placeholder="Buscar perfume para agregar…" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
-                        <div id="prod-combo-results" class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-10 hidden max-h-56 overflow-y-auto"></div></div>
+                        <div id="prod-combo-results" class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-10 hidden max-h-72 overflow-y-auto overscroll-contain" style="max-height:18rem;overflow-y:auto"></div></div>
                 </div>
                 <div id="prod-decant-box" class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
@@ -8112,8 +8114,10 @@
             const q = normProdName(document.getElementById('prod-combo-search')?.value || ''); const res = document.getElementById('prod-combo-results'); if (!res) return;
             if (!q) { res.classList.add('hidden'); return; }
             const editId = document.getElementById('prod-id')?.value;
-            const words = q.split(' ');
-            const list = products.filter(x => String(x.id) !== String(editId) && !isComboProduct(x) && !isWholesaleCategory(x.category) && words.every(w => normProdName(x.name + ' ' + (x.sku || '')).includes(w))).slice(0, 8);
+            // Todos los que coinciden (también por marca), primero los que tienen stock; la lista se desliza hacia abajo
+            const st = x => parseInt(stockOwner(x).stock) || 0;
+            const list = products.filter(x => String(x.id) !== String(editId) && !isComboProduct(x) && !isWholesaleCategory(x.category) && prodMatches(x, q))
+                .sort((a, b) => (st(b) > 0) - (st(a) > 0) || String(a.name).localeCompare(String(b.name))).slice(0, 200);
             res.innerHTML = list.map(x => `<button type="button" onclick="prodComboAdd('${String(x.id).replace(/'/g, "\\'")}')" class="w-full flex items-center gap-2 p-2 hover:bg-sky-50 text-left">${productThumb(x, 'w-8 h-8')}<span class="flex-1 text-xs font-bold text-slate-800">${escB(x.name)}</span><span class="text-[10px] text-slate-500">stock ${parseInt(stockOwner(x).stock) || 0}</span></button>`).join('') || '<p class="p-2 text-xs text-slate-400">No encontré ese perfume</p>';
             res.classList.remove('hidden');
         }
@@ -9512,6 +9516,7 @@
         function consigDays(c) { const d = new Date(c.date); return isNaN(d) ? 0 : Math.floor((Date.now() - d.getTime()) / 86400000); }
         function renderConsig() {
             const box = document.getElementById('consig-box'); if (!box) return;
+            if (!box.dataset.init) { box.dataset.init = '1'; try { box.open = localStorage.getItem('fragatta_consig_open') === '1'; } catch (err) {} }
             box.querySelectorAll('.consig-name').forEach(el => el.textContent = pName('socio2'));
             const open = consigOpen().sort((a, b) => String(a.date).localeCompare(String(b.date)));
             const n = consigUnits();
