@@ -3946,7 +3946,7 @@
                 if (document.getElementById('edit-sale-type')) document.getElementById('edit-sale-type').value = s.saleType || 'DETAL';
                 if (document.getElementById('edit-sale-shipping')) document.getElementById('edit-sale-shipping').value = s.shipping || 0;
                 if (document.getElementById('edit-sale-discount')) document.getElementById('edit-sale-discount').value = s.discount || 0;
-                if (document.getElementById('edit-sale-paid')) document.getElementById('edit-sale-paid').value = s.paid || s.total;
+                if (document.getElementById('edit-sale-paid')) document.getElementById('edit-sale-paid').value = (s.paid !== undefined && s.paid !== null && s.paid !== '') ? (parseFloat(s.paid) || 0) : (s.status === 'ABONO' ? 0 : (s.total || 0));
                 if (document.getElementById('edit-sale-total')) document.getElementById('edit-sale-total').value = s.total || 0;
                 bindSaleEditAutoTotal(s);
                 const m = document.getElementById('sale-edit-modal');
@@ -3964,12 +3964,17 @@
             const wasPaid = s.status === 'PAGADO' || (parseFloat(s.paid) || 0) >= oldTotal - 0.01;
             let paidTouched = false;
             if (pEl) pEl.oninput = () => { paidTouched = true; };
+            const stEl = document.getElementById('edit-sale-status');
+            const showStatus = () => { if (stEl && pEl) stEl.value = (parseFloat(pEl.value) || 0) >= (parseFloat(tEl.value) || 0) - 0.01 ? 'PAGADO' : 'ABONO'; };
             const recalc = () => {
                 const t = Math.max(0, Math.round(base + (parseFloat(shEl.value) || 0) - (parseFloat(dEl.value) || 0)));
                 tEl.value = t;
                 if (pEl && wasPaid && !paidTouched) pEl.value = t;
+                showStatus();
             };
-            shEl.oninput = recalc; dEl.oninput = recalc;
+            if (pEl) pEl.oninput = () => { paidTouched = true; showStatus(); };
+            shEl.oninput = recalc; dEl.oninput = recalc; tEl.oninput = showStatus;
+            showStatus();
         }
 
         function closeSaleEditModal() {
