@@ -192,6 +192,7 @@
                         <span>Facturar</span>
                     </button>
                     <button onclick="closeNavDrawer(); switchTab('pos'); openQuickSell()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">⚡</span><span>Venta rápida (celular)</span></button>
+                    <button onclick="closeNavDrawer(); openQuickSell('gasto')" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">💸</span><span>Gasto rápido (celular)</span></button>
                     <button onclick="closeNavDrawer(); openQuotesPanel()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">📋</span><span>Cotizaciones</span></button>
                     <button onclick="closeNavDrawer(); openQuickReplies()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">💬</span><span>Respuestas rápidas</span></button>
                     <button onclick="closeNavDrawer(); openGiftCardsPanel()" class="tool-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-purple-50 transition-all"><span class="w-4 text-center">🎁</span><span>Tarjetas de regalo</span></button>
@@ -796,6 +797,10 @@
                                             <div>
                                                 <label class="text-[10px] text-sky-700 font-bold flex items-center gap-1 mb-0.5" title="No salen en la factura: se registran como gasto del negocio">🧪 Probadores de regalo:</label>
                                                 <input type="number" id="pos-testers" value="0" min="0" class="w-full bg-sky-50 border border-sky-200 text-sky-800 rounded-xl px-2 py-1 text-xs font-bold focus:outline-none">
+                                            </div>
+                                            <div>
+                                                <label class="text-[10px] text-rose-700 font-bold flex items-center gap-1 mb-0.5" title="No se le cobra al cliente ni sale en su factura: se descuenta de la ganancia del negocio">🏢 Envío que pagas tú ($):</label>
+                                                <input type="number" id="pos-ship-biz" value="0" min="0" class="w-full bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-2 py-1 text-xs font-bold text-right focus:outline-none">
                                             </div>
                                         </div>
 
@@ -1883,12 +1888,31 @@
                     </div>
                 </div>
                 <div>
+                    <label class="block font-bold text-rose-700 mb-1">🏢 Envío que pagas tú ($):</label>
+                    <input type="number" id="edit-sale-shipbiz" min="0" placeholder="0" class="w-full bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-rose-800 font-bold focus:outline-none">
+                    <p class="text-[10px] text-slate-500 mt-1">Lo que pagaste a la transportadora. No se le cobra al cliente ni sale en su factura; se resta de la ganancia del negocio (y de los socios). No tienes que ponerlo en gastos.</p>
+                </div>
+                <div>
                     <label class="block font-bold text-slate-600 mb-1">Total Final de la Venta ($):</label>
                     <input type="number" id="edit-sale-total" min="0" required class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-emerald-800 font-black focus:outline-none">
                 </div>
                 <div>
                     <label class="block font-bold text-slate-600 mb-1">¿Quién vendió?</label>
                     <select id="edit-sale-seller" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none font-bold"></select>
+                </div>
+                <div id="edit-sale-com-box" class="hidden bg-purple-50 border border-purple-200 rounded-xl p-3 space-y-2">
+                    <p class="font-black text-purple-800">💼 Comisión de ESTA factura</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="block font-bold text-slate-600">% de la ganancia<input type="number" id="edit-sale-pct" min="0" max="100" step="0.5" class="mt-1 w-full bg-white border border-purple-200 rounded-xl px-3 py-2 text-slate-800 font-bold focus:outline-none"></label>
+                        <label class="block font-bold text-slate-600">O valor fijo ($)<input type="number" id="edit-sale-comfixed" min="0" placeholder="Automático" class="mt-1 w-full bg-white border border-purple-200 rounded-xl px-3 py-2 text-slate-800 font-bold focus:outline-none"></label>
+                    </div>
+                    <p id="edit-sale-com-preview" class="text-[11px] text-purple-900 font-bold"></p>
+                    <p class="text-[10px] text-slate-500">Solo cambia esta factura. Si cambias el % del vendedor en "Vendedores y comisiones", eso aplica solo a sus ventas nuevas. Deja el valor fijo vacío para calcularla con el %.</p>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">Costo total de la mercancía ($):</label>
+                    <input type="number" id="edit-sale-cost" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none">
+                    <p class="text-[10px] text-slate-500 mt-1">Lo que te costaron los productos de esta venta. Cambia la ganancia y la comisión.</p>
                 </div>
                 <div>
                     <label class="block font-bold text-slate-600 mb-1">Monto Cobrado (Real) ($):</label>
@@ -6308,6 +6332,7 @@
                 clientId: document.getElementById('pos-client-id')?.value || '',
                 sellerUid: document.getElementById('pos-seller')?.value || '',
                 webOrderId: pendingWebOrderId,
+                shipBiz: Math.max(0, parseFloat(document.getElementById('pos-ship-biz')?.value) || 0),
                 hadItems: cart.length > 0 || (parseFloat(document.getElementById('pos-shipping-cost')?.value) || 0) > 0,
                 freeShip: freeShipMinItems > 0 && posUnits() >= freeShipMinItems && (parseFloat(document.getElementById('pos-shipping-cost')?.value) || 0) === 0
             };
@@ -6334,6 +6359,9 @@
             const received = saleCashPaid(s);
             if (received > 0) recordPaymentFee(received, ctx.method, initDebt ? initDebt.id : s.id, s.id);
             pushSale(s);
+            // Envío que paga el negocio: no se cobra ni sale en la factura; queda como gasto automático de esta venta
+            if (ctx.shipBiz > 0) { try { setShipRealCost(s.id, ctx.shipBiz); } catch (er) { console.error(er); } }
+            { const sb = document.getElementById('pos-ship-biz'); if (sb) sb.value = 0; }
             if (ctx.webOrderId) { markWebOrder(ctx.webOrderId, { status: 'VENDIDO', saleId: s.id }); pendingWebOrderId = ''; renderWebOrderBanner(); }
             const em = document.getElementById('pos-client-email'); if (em) em.value = '';
             const ci = document.getElementById('pos-client-id'); if (ci) ci.value = '';
@@ -7353,6 +7381,18 @@
                     if (s && sel) {
                         sel.innerHTML = sellerOptions(s.sellerUid || '');
                         if (s.sellerUid && !sellerById(s.sellerUid)) sel.insertAdjacentHTML('beforeend', `<option value="${s.sellerUid}" selected>${s.sellerName || 'Vendedor anterior'} · ${s.sellerPct || 0}%</option>`);
+                        const pctEl = document.getElementById('edit-sale-pct'), fxEl = document.getElementById('edit-sale-comfixed'), cEl = document.getElementById('edit-sale-cost');
+                        if (pctEl) pctEl.value = s.sellerUid ? (parseFloat(s.sellerPct) || 0) : '';
+                        if (fxEl) fxEl.value = (s.sellerComFixed !== undefined && s.sellerComFixed !== null && s.sellerComFixed !== '') ? s.sellerComFixed : '';
+                        if (cEl) cEl.value = Math.round(parseFloat(s.cost) || 0);
+                        { const sbEl = document.getElementById('edit-sale-shipbiz'); if (sbEl) sbEl.value = s.shipRealCost !== undefined ? s.shipRealCost : ''; }
+                        sel.onchange = () => {
+                            const u = sellerById(sel.value);
+                            if (pctEl) pctEl.value = sel.value === (s.sellerUid || '') ? (parseFloat(s.sellerPct) || 0) : (u ? parseFloat(u.commissionPct) || 0 : '');
+                            editSaleComPreview();
+                        };
+                        [pctEl, fxEl, cEl, document.getElementById('edit-sale-discount'), document.getElementById('edit-sale-shipping'), document.getElementById('edit-sale-total'), document.getElementById('edit-sale-paid')].forEach(el => { if (el && !el.dataset.comBound) { el.dataset.comBound = '1'; el.addEventListener('input', editSaleComPreview); } });
+                        editSaleComPreview();
                     }
                     return r;
                 };
@@ -7363,13 +7403,52 @@
                 const w = function (e) {
                     const saleId = document.getElementById('edit-sale-id')?.value;
                     const sellerId = document.getElementById('edit-sale-seller')?.value || '';
+                    const pctRaw = document.getElementById('edit-sale-pct')?.value;
+                    const fxRaw = (document.getElementById('edit-sale-comfixed')?.value || '').trim();
+                    const costRaw = document.getElementById('edit-sale-cost')?.value;
+                    const sbRaw = (document.getElementById('edit-sale-shipbiz')?.value || '').trim();
+                    const before = sales.find(x => x.id === saleId);
+                    const b = before ? { uid: before.sellerUid || '', pct: parseFloat(before.sellerPct) || 0, fx: before.sellerComFixed, cost: parseFloat(before.cost) || 0, sb: before.shipRealCost } : null;
                     const r = sv.apply(this, arguments);
                     const s = sales.find(x => x.id === saleId);
-                    if (s && (s.sellerUid || '') !== sellerId) {
-                        if (!sellerId) { delete s.sellerUid; delete s.sellerName; delete s.sellerPct; }
-                        else { const u = sellerById(sellerId); if (u) { s.sellerUid = u.uid; s.sellerName = u.name; s.sellerPct = parseFloat(u.commissionPct) || 0; } }
-                        pushSale(s); saveDataLocalOnly(); renderTablesViews();
-                        showToast(sellerId ? `Venta ${s.id} asignada a ${s.sellerName}` : `Venta ${s.id} asignada al dueño (sin comisión)`);
+                    if (s && b) {
+                        const ch = [];
+                        if ((s.sellerUid || '') !== sellerId) {
+                            if (!sellerId) { delete s.sellerUid; delete s.sellerName; delete s.sellerPct; delete s.sellerComFixed; }
+                            else { const u = sellerById(sellerId); if (u) { s.sellerUid = u.uid; s.sellerName = u.name; s.sellerPct = parseFloat(u.commissionPct) || 0; } }
+                            ch.push(sellerId ? `vendedor → ${s.sellerName}` : 'vendedor → dueño (sin comisión)');
+                        }
+                        if (s.sellerUid) {
+                            if (pctRaw !== undefined && pctRaw !== '') s.sellerPct = Math.max(0, Math.min(100, parseFloat(pctRaw) || 0));
+                            if (fxRaw !== '') s.sellerComFixed = Math.max(0, Math.round(parseFloat(fxRaw) || 0)); else delete s.sellerComFixed;
+                            if ((parseFloat(s.sellerPct) || 0) !== b.pct) ch.push(`comisión ${b.pct}% → ${s.sellerPct}%`);
+                            if (String(s.sellerComFixed ?? '') !== String(b.fx ?? '')) ch.push(s.sellerComFixed !== undefined ? `comisión fija ${moneySigned(s.sellerComFixed)}` : 'comisión fija quitada');
+                        }
+                        if (costRaw !== undefined && costRaw !== '') {
+                            const c = Math.max(0, parseFloat(costRaw) || 0);
+                            if (Math.abs(c - b.cost) > 0.5) {
+                                s.cost = c; ch.push(`costo ${moneySigned(Math.round(b.cost))} → ${moneySigned(Math.round(c))}`);
+                                // Repartir el nuevo costo entre los productos para que los reportes por producto y por marca cuadren
+                                const its = Array.isArray(s.items) ? s.items : [];
+                                const oldItemsCost = its.reduce((a, it) => a + (parseFloat(it.cost) || 0) * (parseInt(it.qty) || 0), 0);
+                                const base = oldItemsCost > 0 ? oldItemsCost : its.reduce((a, it) => a + (parseFloat(it.price) || 0) * (parseInt(it.qty) || 0), 0);
+                                if (base > 0) its.forEach(it => { const q = parseInt(it.qty) || 0; if (!q) return; const share = ((oldItemsCost > 0 ? parseFloat(it.cost) || 0 : parseFloat(it.price) || 0) * q) / base; it.cost = Math.round(c * share / q); });
+                            }
+                        }
+                        {
+                            const nv = sbRaw === '' ? undefined : Math.max(0, parseFloat(sbRaw) || 0);
+                            const ov = b.sb === undefined || b.sb === null ? undefined : parseFloat(b.sb) || 0;
+                            if (nv !== ov && !(nv === 0 && ov === undefined)) {
+                                setShipRealCost(s.id, nv === undefined ? '' : nv);
+                                ch.push(nv ? `envío que pagas tú ${moneySigned(nv)}` : 'envío que pagas tú quitado');
+                            }
+                        }
+                        if (ch.length) {
+                            pushSale(s); saveDataLocalOnly(); renderTablesViews();
+                            try { if (typeof renderSociosPanel === 'function') renderSociosPanel(); } catch (er) {}
+                            try { renderTeam(); updateDashboard(); logAudit('Editó una venta', s.id, ch.join(' · '), '✏️'); } catch (er) {}
+                            showToast(`Factura ${s.id}: ${ch.join(' · ')}`);
+                        }
                     }
                     return r;
                 };
@@ -7507,23 +7586,35 @@
             const pct = Math.max(0, Math.min(100, parseFloat(val) || 0));
             const u = sellerById(uid) || teamUsers.find(x => x.uid === uid) || { name: uid };
             updateTeamUser(uid, { commissionPct: pct });
-            const mk = document.getElementById('team-month')?.value || getMonthKey(new Date());
-            const affected = sales.filter(s => s.sellerUid === uid && (mk === 'ALL' || getMonthKey(new Date(s.rawDate || 0)) === mk) && (parseFloat(s.sellerPct) || 0) !== pct);
-            if (affected.length && confirm(`Nueva comisión de ${u.name}: ${pct}% de la ganancia.\n\n¿Aplicar también a sus ${affected.length} venta(s) de ${mk === 'ALL' ? 'todo el historial' : mk}?\n\nAceptar = SÍ, recalcular esas ventas\nCancelar = NO, solo para las ventas nuevas`)) {
-                affected.forEach(s => { s.sellerPct = pct; pushSale(s); });
-                saveDataLocalOnly();
-            }
+            // Las facturas ya hechas conservan su propio %: para cambiar una, se edita esa factura
             renderTeam();
-            showToast(`Comisión de ${u.name} actualizada a ${pct}%`);
+            try { logAudit('Cambió la comisión de un vendedor', u.name, `${pct}% para ventas nuevas`, '💼'); } catch (er) {}
+            showToast(`${u.name}: ${pct}% desde ahora (solo ventas nuevas). Las facturas anteriores no cambian; para cambiar una, edítala.`);
         }
 
         // Comisión = % de la GANANCIA (precio de venta − costo − comisión de la plataforma de pago). Se gana a medida que el cliente paga.
+        // Vista previa de la comisión mientras se edita una factura
+        function editSaleComPreview() {
+            const box = document.getElementById('edit-sale-com-box'), out = document.getElementById('edit-sale-com-preview');
+            const sellerId = document.getElementById('edit-sale-seller')?.value || '';
+            if (box) box.classList.toggle('hidden', !sellerId);
+            if (!sellerId || !out) return;
+            const s = sales.find(x => x.id === document.getElementById('edit-sale-id')?.value); if (!s) return;
+            const v = id => document.getElementById(id)?.value;
+            const fx = (v('edit-sale-comfixed') || '').trim();
+            const t = Object.assign({}, s, { sellerPct: parseFloat(v('edit-sale-pct')) || 0, discount: parseFloat(v('edit-sale-discount')) || 0, total: parseFloat(v('edit-sale-total')) || 0, paid: parseFloat(v('edit-sale-paid')) || 0, cost: v('edit-sale-cost') !== '' ? parseFloat(v('edit-sale-cost')) || 0 : s.cost });
+            if (fx !== '') t.sellerComFixed = parseFloat(fx) || 0; else delete t.sellerComFixed;
+            const c = saleCommission(t);
+            out.innerHTML = `Ganancia de la venta: ${moneySigned(Math.round(c.profit))} → comisión <b>${moneySigned(Math.round(c.full))}</b>${fx !== '' ? ' (valor fijo)' : ` (${t.sellerPct}%)`}`;
+        }
+
         function saleCommission(s) {
             const pct = parseFloat(s.sellerPct) || 0;
+            const hasFixed = s.sellerComFixed !== undefined && s.sellerComFixed !== null && s.sellerComFixed !== '';
             const prods = (s.items || []).reduce((a, it) => a + (parseFloat(it.price) || 0) * (parseInt(it.qty) || 0), 0);
             const fees = expenses.filter(e => e.auto === 'fee' && (e.ref === s.id || debts.some(d => d.id === e.ref && d.saleId === s.id))).reduce((a, e) => a + (parseFloat(e.amount) || 0), 0);
             const profit = prods - (parseFloat(s.discount) || 0) - (parseFloat(s.cost) || 0) - fees - (parseFloat(s.shipLossShared) || 0);
-            const full = Math.max(0, profit) * pct / 100;
+            const full = hasFixed ? Math.max(0, parseFloat(s.sellerComFixed) || 0) : Math.max(0, profit) * pct / 100;
             const total = parseFloat(s.total) || 0;
             const ratio = total > 0 ? Math.min(1, Math.max(0, parseFloat(s.paid) || 0) / total) : 1;
             return { profit, full, earned: full * ratio, pending: full * (1 - ratio), pct };
@@ -11959,7 +12050,8 @@
                     <span class="text-[11px] font-bold text-slate-700 text-center leading-tight">${label}</span></button>`;
             const apps = [
                 ['🧾', 'Facturar', "switchTab('pos')", 'bg-gradient-to-br from-purple-500 to-purple-700', 0],
-                ['⚡', 'Venta rápida', "switchTab('pos'); openQuickSell()", 'bg-gradient-to-br from-amber-400 to-orange-500', 0],
+                ['⚡', 'Venta rápida', "switchTab('pos'); openQuickSell('venta')", 'bg-gradient-to-br from-amber-400 to-orange-500', 0],
+                ['💸', 'Gasto rápido', "openQuickSell('gasto')", 'bg-gradient-to-br from-rose-400 to-red-600', 0],
                 ['🌐', 'Pedidos web', "switchTab('web-orders')", 'bg-gradient-to-br from-sky-400 to-blue-600', webPend],
                 ['📦', 'Despachos', 'openDispatchPanel()', 'bg-gradient-to-br from-teal-400 to-emerald-600', disp.length],
                 ['💰', 'Cobros', "switchTab('debts')", 'bg-gradient-to-br from-rose-400 to-rose-600', owe.length],
@@ -12607,74 +12699,201 @@
         }
 
 
-        // ===================== MODO CELULAR: VENTA RÁPIDA =====================
-        // Pantalla simple para vender en la calle o en ferias: buscar/escanear, tocar, cobrar.
+        // ===================== MODO CELULAR: VENTA RÁPIDA + GASTOS =====================
+        // Pantalla simple para el celular: buscar/escanear, tocar, llenar la factura completa y cobrar. También registra gastos.
         let quickPay = '';
-        function openQuickSell() {
+        let quickTab = 'venta';
+        const qsBlank = () => ({ name: '', phone: '', addr: '', email: '', ship: '', shipBiz: '', disc: '', seller: '', date: '', status: 'PAGADO', abono: '', cod: false, dispatch: false, source: '', type: 'DETAL', open: false });
+        let qd = qsBlank();
+        let qe = { type: 'Otro', desc: '', amount: '', pay: '', notes: '', ad: 'meta' };
+        const qsInp = 'w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base';
+        function openQuickSell(tab) {
             let m = document.getElementById('quick-sell');
             if (!m) { m = document.createElement('div'); m.id = 'quick-sell'; m.className = 'fixed inset-0 z-[70] bg-slate-50 flex flex-col'; document.body.appendChild(m); }
             m.classList.remove('hidden');
+            if (typeof tab === 'string') quickTab = tab;
             if (!quickPay) quickPay = (paymentMethods.find(x => x.id === 'efectivo') || paymentMethods[0] || {}).id || 'efectivo';
-            m.innerHTML = `<div class="bg-slate-900 text-white px-4 py-3 flex items-center gap-3">
-                    <button onclick="closeQuickSell()" class="text-xl" aria-label="Salir">←</button>
-                    <p class="font-black flex-1">⚡ Venta rápida</p>
-                    <button onclick="openScanner('pos')" class="bg-white/10 rounded-xl px-3 py-2 font-bold text-sm">📷 Escanear</button>
-                </div>
+            if (!qe.pay) qe.pay = quickPay;
+            const tabBtn = (k, t) => `<button onclick="openQuickSell('${k}')" class="flex-1 py-2 rounded-xl text-sm font-black ${quickTab === k ? 'bg-white text-slate-900' : 'text-white/70'}">${t}</button>`;
+            m.innerHTML = `<div class="bg-slate-900 text-white px-3 py-2.5 flex items-center gap-2">
+                    <button onclick="closeQuickSell()" class="text-xl px-1" aria-label="Salir">←</button>
+                    <div class="flex-1 flex gap-1 bg-white/10 rounded-2xl p-1">${tabBtn('venta', '🛒 Vender')}${tabBtn('gasto', '💸 Gasto')}</div>
+                    ${quickTab === 'venta' ? `<button onclick="openScanner('pos')" class="bg-white/10 rounded-xl px-3 py-2 font-bold text-sm" aria-label="Escanear">📷</button>` : ''}
+                </div>` + (quickTab === 'venta' ? `
                 <div class="p-3"><input id="qs-search" oninput="renderQuickSell()" placeholder="🔎 Buscar perfume..." class="w-full bg-white border border-slate-200 rounded-2xl px-4 py-3 text-base"></div>
                 <div id="qs-results" class="flex-1 overflow-y-auto px-3 space-y-2"></div>
-                <div id="qs-cart" class="bg-white border-t border-slate-200 p-3 space-y-2 max-h-[55vh] overflow-y-auto"></div>`;
-            renderQuickSell();
-            setTimeout(() => document.getElementById('qs-search')?.focus(), 100);
+                <div id="qs-cart" class="bg-white border-t border-slate-200 p-3 space-y-2 max-h-[62vh] overflow-y-auto"></div>`
+                : `<div id="qs-exp" class="flex-1 overflow-y-auto p-3"></div>`);
+            if (quickTab === 'venta') { renderQuickSell(); setTimeout(() => document.getElementById('qs-search')?.focus(), 100); }
+            else renderQuickExpense();
         }
         function closeQuickSell() { document.getElementById('quick-sell')?.classList.add('hidden'); try { renderCart(); } catch (err) {} }
         function quickAdd(id) { addToCart(id); renderQuickSell(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {} }
         function quickQty(id, d) { changeCartQty(id, d); renderQuickSell(); }
+        function quickPrice(id) {
+            const it = cart.find(i => String(i.id) === String(id)); if (!it) return;
+            const v = prompt(`Precio de ${it.name} (por unidad):`, Math.round(parseFloat(it.price) || 0));
+            if (v === null || v === '') return;
+            try { setCartPrice(id, v); } catch (err) { it.price = Math.max(0, parseFloat(v) || 0); }
+            renderQuickSell();
+        }
+        function qsTotals() {
+            const sub = cart.reduce((a, i) => a + (parseFloat(i.price) || 0) * i.qty, 0);
+            const ship = parseFloat(qd.ship) || 0, disc = parseFloat(qd.disc) || 0;
+            return { sub, ship, disc, total: Math.max(0, sub + ship - disc), units: cart.reduce((a, i) => a + i.qty, 0) };
+        }
+        function qsSet(k, v) {
+            qd[k] = v;
+            if (k === 'name') {
+                const c = typeof findClientByName === 'function' ? findClientByName(v) : null;
+                if (c) { let ch = false; [['phone', c.phone], ['addr', c.address], ['email', c.email]].forEach(([f, val]) => { if (!qd[f] && val) { qd[f] = val; ch = true; const el = document.getElementById('qs-' + f); if (el) el.value = val; } }); }
+                const info = document.getElementById('qs-client-info');
+                if (info) info.innerHTML = c ? `<span class="text-emerald-700">✓ Cliente registrado${(() => { const o = clientSales(c).reduce((a, s) => a + salePending(s), 0); return o > 0.5 ? ` · <span class="text-rose-600">debe ${moneySigned(o)}</span>` : ''; })()}</span>` : '';
+            }
+            if (k === 'cod' && v) { qd.status = 'ABONO'; if (!qd.abono) qd.abono = '0'; renderQuickSell(); return; }
+            if (k === 'status') { renderQuickSell(); return; }
+            if (['ship', 'disc'].includes(k)) qsRefreshTotal();
+        }
+        function qsRefreshTotal() {
+            const t = qsTotals();
+            const b = document.getElementById('qs-charge-btn'); if (b) b.innerHTML = `Cobrar ${moneySigned(t.total)} <span class="text-sm font-bold opacity-80">· ${t.units} u.</span>`;
+            const r = document.getElementById('qs-sum'); if (r) r.innerHTML = qsSumHtml(t);
+        }
+        function qsSumHtml(t) {
+            return (t.ship || t.disc) ? `<div class="flex justify-between text-xs text-slate-500"><span>Productos ${moneySigned(t.sub)}${t.ship ? ` · envío +${moneySigned(t.ship)}` : ''}${t.disc ? ` · descuento −${moneySigned(t.disc)}` : ''}</span></div>` : '';
+        }
         function renderQuickSell() {
-            const m = document.getElementById('quick-sell'); if (!m || m.classList.contains('hidden')) return;
+            const m = document.getElementById('quick-sell'); if (!m || m.classList.contains('hidden') || quickTab !== 'venta') return;
             const q = (document.getElementById('qs-search')?.value || '').toLowerCase().trim();
             const inCart = id => (cart.find(i => String(i.id) === String(id)) || {}).qty || 0;
             const list = products.filter(p => !isWholesaleCategory(p.category) && (isComboProduct(p) || (parseInt(stockOwner(p).stock) || 0) > 0) && (!q || prodMatches(p, q) || String(p.barcode || '') === q))
                 .sort((a, b) => (a.name || '').localeCompare(b.name || '')).slice(0, q ? 40 : 24);
-            document.getElementById('qs-results').innerHTML = list.map(p => `<button onclick="quickAdd('${String(p.id).replace(/'/g, "\\'")}')" class="w-full flex items-center gap-3 bg-white border ${inCart(p.id) ? 'border-emerald-400' : 'border-slate-200'} rounded-2xl p-2.5 text-left active:scale-[.98] transition">
+            const res = document.getElementById('qs-results'); if (!res) return;
+            res.innerHTML = list.map(p => `<button onclick="quickAdd('${String(p.id).replace(/'/g, "\\'")}')" class="w-full flex items-center gap-3 bg-white border ${inCart(p.id) ? 'border-emerald-400' : 'border-slate-200'} rounded-2xl p-2.5 text-left active:scale-[.98] transition">
                     ${productThumb(p, 'w-12 h-12')}
                     <span class="flex-1 min-w-0"><span class="block font-bold text-slate-900 truncate">${escH(p.name)}</span><span class="text-xs text-slate-500">${moneySigned(parseFloat(p.price) || 0)} · quedan ${isComboProduct(p) ? '—' : parseInt(stockOwner(p).stock) || 0}</span></span>
                     <span class="w-9 h-9 rounded-full ${inCart(p.id) ? 'bg-emerald-500 text-white' : 'bg-slate-900 text-white'} flex items-center justify-center font-black">${inCart(p.id) || '+'}</span>
                 </button>`).join('') || '<p class="text-center text-slate-400 py-8">Sin resultados con stock</p>';
-            const total = cart.reduce((a, i) => a + (parseFloat(i.price) || 0) * i.qty, 0);
-            const units = cart.reduce((a, i) => a + i.qty, 0);
+            const t = qsTotals();
+            const esc = v => escH(String(v ?? ''));
+            const sellers = (typeof allSellers === 'function' && !(currentUser && currentUser.role === 'vendedor')) ? allSellers() : [];
+            const srcOpts = document.getElementById('pos-source')?.innerHTML || '';
+            const isOpen = qd.open || !!(qd.phone || qd.addr || qd.ship || qd.shipBiz || qd.disc || qd.seller || qd.status !== 'PAGADO');
             document.getElementById('qs-cart').innerHTML = cart.length ? `
-                ${cart.map(i => `<div class="flex items-center gap-2 text-sm"><span class="flex-1 truncate font-bold">${escH(i.name)}</span>
-                    <button onclick="quickQty('${String(i.id).replace(/'/g, "\\'")}', -1)" class="w-8 h-8 rounded-full bg-slate-100 font-black">−</button><b class="w-5 text-center">${i.qty}</b><button onclick="quickQty('${String(i.id).replace(/'/g, "\\'")}', 1)" class="w-8 h-8 rounded-full bg-slate-100 font-black">+</button>
-                    <span class="w-24 text-right font-bold">${moneySigned((parseFloat(i.price) || 0) * i.qty)}</span></div>`).join('')}
-                <input id="qs-client" placeholder="Nombre del cliente (opcional)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+                ${cart.map(i => { const iid = String(i.id).replace(/'/g, "\\'"); return `<div class="flex items-center gap-2 text-sm"><span class="flex-1 min-w-0"><span class="block truncate font-bold">${escH(i.name)}</span><button onclick="quickPrice('${iid}')" class="text-[11px] text-purple-700 font-bold">${moneySigned(parseFloat(i.price) || 0)} c/u ✏️</button></span>
+                    <button onclick="quickQty('${iid}', -1)" class="w-9 h-9 rounded-full bg-slate-100 font-black">−</button><b class="w-5 text-center">${i.qty}</b><button onclick="quickQty('${iid}', 1)" class="w-9 h-9 rounded-full bg-slate-100 font-black">+</button>
+                    <span class="w-20 text-right font-bold">${moneySigned((parseFloat(i.price) || 0) * i.qty)}</span></div>`; }).join('')}
+                <input id="qs-name" list="pos-clients-dl" autocomplete="off" value="${esc(qd.name)}" oninput="qsSet('name', this.value)" placeholder="👤 Nombre del cliente (escribe para buscar)" class="${qsInp}">
+                <p id="qs-client-info" class="text-[11px] font-bold px-1"></p>
+                <details ${isOpen ? 'open' : ''} ontoggle="qd.open = this.open" class="bg-slate-50 border border-slate-200 rounded-2xl">
+                    <summary class="px-3 py-2.5 font-black text-sm text-slate-700 cursor-pointer">📝 Datos de la factura <span class="text-[11px] font-bold text-slate-400">(teléfono, dirección, envío, descuento, abono...)</span></summary>
+                    <div class="p-3 pt-0 space-y-2">
+                        <input id="qs-phone" type="tel" value="${esc(qd.phone)}" oninput="qsSet('phone', this.value)" placeholder="📱 Teléfono / WhatsApp" class="${qsInp}">
+                        <input id="qs-addr" value="${esc(qd.addr)}" oninput="qsSet('addr', this.value)" placeholder="📍 Dirección + ciudad" class="${qsInp}">
+                        <input id="qs-email" type="email" value="${esc(qd.email)}" oninput="qsSet('email', this.value)" placeholder="✉️ Correo (opcional)" class="${qsInp}">
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="text-[11px] font-bold text-amber-700">🚚 Envío ($)<input type="number" inputmode="numeric" min="0" value="${esc(qd.ship)}" oninput="qsSet('ship', this.value)" placeholder="0" class="${qsInp} mt-0.5"></label>
+                            <label class="text-[11px] font-bold text-purple-700">🏷️ Descuento ($)<input type="number" inputmode="numeric" min="0" value="${esc(qd.disc)}" oninput="qsSet('disc', this.value)" placeholder="0" class="${qsInp} mt-0.5"></label>
+                        </div>
+                        <label class="block text-[11px] font-bold text-rose-700">🏢 Envío que pagas tú ($) <span class="font-semibold text-slate-400">· no se le cobra ni sale en su factura</span><input type="number" inputmode="numeric" min="0" value="${esc(qd.shipBiz)}" oninput="qsSet('shipBiz', this.value)" placeholder="0" class="${qsInp} mt-0.5"></label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="text-[11px] font-bold text-slate-600">Estado del pago<select onchange="qsSet('status', this.value)" class="${qsInp} mt-0.5 font-bold"><option value="PAGADO" ${qd.status === 'PAGADO' ? 'selected' : ''}>Pagado completo</option><option value="ABONO" ${qd.status === 'ABONO' ? 'selected' : ''}>Abono / debe</option></select></label>
+                            <label class="text-[11px] font-bold text-slate-600">Fecha<input type="date" value="${esc(qd.date)}" onchange="qsSet('date', this.value)" class="${qsInp} mt-0.5"></label>
+                        </div>
+                        ${qd.status === 'ABONO' ? `<label class="block text-[11px] font-bold text-emerald-700">¿Cuánto abonó hoy? ($)<input type="number" inputmode="numeric" min="0" value="${esc(qd.abono)}" oninput="qsSet('abono', this.value)" placeholder="0" class="${qsInp} mt-0.5 font-bold"></label>` : ''}
+                        <label class="flex items-center gap-2 text-sm font-bold text-sky-800"><input type="checkbox" ${qd.cod ? 'checked' : ''} onchange="qsSet('cod', this.checked)" class="w-5 h-5"> 🚚 Lo cobra la transportadora</label>
+                        <label class="flex items-center gap-2 text-sm font-bold text-amber-800"><input type="checkbox" ${qd.dispatch ? 'checked' : ''} onchange="qsSet('dispatch', this.checked)" class="w-5 h-5"> 📦 Queda pendiente por despachar</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="text-[11px] font-bold text-slate-600">Canal<select onchange="qsSet('type', this.value)" class="${qsInp} mt-0.5 font-bold"><option value="DETAL" ${qd.type === 'DETAL' ? 'selected' : ''}>Detal</option><option value="POR_MAYOR" ${qd.type === 'POR_MAYOR' ? 'selected' : ''}>Por mayor</option></select></label>
+                            ${srcOpts ? `<label class="text-[11px] font-bold text-slate-600">📣 Llegó por<select id="qs-source" onchange="qsSet('source', this.value)" class="${qsInp} mt-0.5 font-bold">${srcOpts}</select></label>` : ''}
+                        </div>
+                        ${sellers.length ? `<label class="block text-[11px] font-bold text-slate-600">💼 ¿Quién vendió?<select onchange="qsSet('seller', this.value)" class="${qsInp} mt-0.5 font-bold">${sellerOptions(qd.seller)}</select></label>` : ''}
+                    </div>
+                </details>
                 <div class="flex gap-1.5 overflow-x-auto pb-1">${paymentMethods.map(pm => `<button onclick="quickPay='${pm.id}'; renderQuickSell()" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold border ${quickPay === pm.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">${escH(pm.name)}</button>`).join('')}</div>
-                <button onclick="quickCharge()" class="w-full bg-emerald-600 active:bg-emerald-700 text-white rounded-2xl py-4 text-lg font-black">Cobrar ${moneySigned(total)} <span class="text-sm font-bold opacity-80">· ${units} u.</span></button>
-                <button onclick="if(confirm('¿Vaciar la venta?')){ clearCart(); renderQuickSell(); }" class="w-full text-xs text-slate-400 font-bold">Vaciar</button>`
+                <div id="qs-sum">${qsSumHtml(t)}</div>
+                <button id="qs-charge-btn" onclick="quickCharge()" class="w-full bg-emerald-600 active:bg-emerald-700 text-white rounded-2xl py-4 text-lg font-black">Cobrar ${moneySigned(t.total)} <span class="text-sm font-bold opacity-80">· ${t.units} u.</span></button>
+                <button onclick="if(confirm('¿Vaciar la venta?')){ clearCart(); qd = qsBlank(); renderQuickSell(); }" class="w-full text-xs text-slate-400 font-bold">Vaciar</button>`
                 : '<p class="text-center text-slate-400 text-sm py-2">Toca un perfume para agregarlo</p>';
-            const cn = document.getElementById('qs-client'); if (cn && quickSell_clientDraft) cn.value = quickSell_clientDraft;
-            if (cn) cn.oninput = () => { quickSell_clientDraft = cn.value; };
+            const qs = document.getElementById('qs-source'); if (qs) qs.value = qd.source || qs.value;
+            if (qd.name) qsSet('name', qd.name);
         }
-        let quickSell_clientDraft = '';
         function quickCharge() {
             if (!cart.length) return;
             const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-            set('pos-client-name', quickSell_clientDraft.trim()); set('pos-client-phone', ''); set('pos-client-address', '');
-            set('pos-pay-method', quickPay); set('pos-payment-status', 'PAGADO'); set('pos-shipping-cost', 0); set('pos-discount-amount', 0);
-            const cc = document.getElementById('pos-cod-carrier'); if (cc) cc.checked = false;
+            const chk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+            set('pos-client-name', qd.name.trim()); set('pos-client-id', ''); try { onPosClientInput(); } catch (err) {}
+            set('pos-client-phone', qd.phone.trim()); set('pos-client-address', qd.addr.trim()); set('pos-client-email', qd.email.trim());
+            set('pos-pay-method', quickPay); set('pos-shipping-cost', parseFloat(qd.ship) || 0); set('pos-discount-amount', parseFloat(qd.disc) || 0); set('pos-ship-biz', parseFloat(qd.shipBiz) || 0);
+            const shipEl = document.getElementById('pos-shipping-cost'); if (shipEl) shipEl.dataset.manual = '1';
+            set('pos-sale-type', qd.type || 'DETAL'); if (qd.date) set('pos-sale-date', qd.date); else { const sd = document.getElementById('pos-sale-date'); if (sd) sd.valueAsDate = new Date(); }
+            if (qd.source) set('pos-source', qd.source);
+            const psel = document.getElementById('pos-seller');
+            if (psel && qd.seller && ![...psel.options].some(o => o.value === qd.seller)) { try { fillSellerSelect(); } catch (err) {} if (![...psel.options].some(o => o.value === qd.seller)) psel.insertAdjacentHTML('beforeend', `<option value="${escH(qd.seller)}"></option>`); }
+            set('pos-seller', qd.seller || '');
+            set('pos-payment-status', qd.status === 'ABONO' ? 'ABONO' : 'PAGADO');
+            set('pos-abono-amount', qd.status === 'ABONO' ? (parseFloat(qd.abono) || 0) : '');
+            document.getElementById('pos-abono-input-container')?.classList.toggle('hidden', qd.status !== 'ABONO');
+            chk('pos-cod-carrier', qd.cod); chk('pos-to-dispatch', qd.dispatch);
             const before = sales.length;
             processSale('confirm_only');
             if (sales.length <= before) return;
             const s = sales[sales.length - 1];
-            quickSell_clientDraft = '';
+            qd = qsBlank();
             clearCart();
-            const m = document.getElementById('quick-sell');
+            const pend = (parseFloat(s.total) || 0) - (parseFloat(s.paid) || 0);
             document.getElementById('qs-cart').innerHTML = `<div class="text-center space-y-2 py-2">
-                <p class="text-4xl">✅</p><p class="font-black text-lg">Venta ${s.id} · ${moneySigned(parseFloat(s.total) || 0)}</p><p class="text-xs text-slate-500">${payMethodName(s.paymentMethod)}</p>
+                <p class="text-4xl">✅</p><p class="font-black text-lg">Venta ${s.id} · ${moneySigned(parseFloat(s.total) || 0)}</p><p class="text-xs text-slate-500">${payMethodName(s.paymentMethod)}${pend > 0.5 ? ` · <b class="text-rose-600">queda debiendo ${moneySigned(pend)}</b>` : ''}</p>
                 <div class="grid grid-cols-2 gap-2"><button onclick="sendInvoiceById('${s.id}', 'wa')" class="bg-emerald-500 text-white rounded-xl py-3 font-bold"><i class="fa-brands fa-whatsapp"></i> Factura</button>
-                <button onclick="renderQuickSell(); document.getElementById('qs-search').value=''; renderQuickSell(); document.getElementById('qs-search').focus()" class="bg-slate-900 text-white rounded-xl py-3 font-bold">Nueva venta</button></div></div>`;
+                <button onclick="document.getElementById('qs-search').value=''; renderQuickSell(); document.getElementById('qs-search').focus()" class="bg-slate-900 text-white rounded-xl py-3 font-bold">Nueva venta</button></div></div>`;
             renderQuickSellResultsOnly();
         }
         function renderQuickSellResultsOnly() { const c = document.getElementById('qs-cart').innerHTML; renderQuickSell(); if (!cart.length) document.getElementById('qs-cart').innerHTML = c; }
+
+        // ----- Gastos desde el celular: usa el mismo registro de gastos del sistema -----
+        function renderQuickExpense(done) {
+            const box = document.getElementById('qs-exp'); if (!box) return;
+            const types = [['Viaje a bodega', '🚗 Viaje a bodega'], ['Domicilio desde bodega', '🛵 Domicilio bodega'], ['Envío a cliente', '📦 Envío a cliente'], ['Empaques', '🎁 Empaques'], ['Publicidad', '📣 Publicidad'], ['Servicios', '💡 Servicios'], ['Arriendo', '🏠 Arriendo'], ['Otro', '✏️ Otro']];
+            const esc = v => escH(String(v ?? ''));
+            const today = expenses.filter(e => { const d = parseEsDate(e.date); return d && d.toDateString() === new Date().toDateString() && !e.auto; }).slice(-6).reverse();
+            box.innerHTML = `<div class="space-y-3 max-w-lg mx-auto">
+                ${done ? `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center font-black text-emerald-800">✅ Gasto registrado: ${escH(done)}</div>` : ''}
+                <p class="font-black text-slate-900">¿En qué gastaste?</p>
+                <div class="grid grid-cols-2 gap-2">${types.map(([v, t]) => `<button onclick="qeType('${v}')" class="py-3 rounded-2xl text-sm font-bold border ${qe.type === v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">${t}</button>`).join('')}</div>
+                ${qe.type === 'Publicidad' ? `<label class="block text-[11px] font-bold text-rose-700">¿En qué plataforma?<select onchange="qe.ad = this.value" class="${qsInp} mt-0.5 font-bold">${[['meta', '📱 Instagram y Facebook'], ['tiktok', '🎵 TikTok'], ['google', '🔎 Google'], ['otro', 'Otra']].map(([v, t]) => `<option value="${v}" ${qe.ad === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+                <input id="qe-desc" value="${esc(qe.desc)}" oninput="qe.desc = this.value" placeholder="Descripción (ej: pasajes a la bodega)" class="${qsInp} bg-white">
+                <input id="qe-amount" type="number" inputmode="numeric" min="1" value="${esc(qe.amount)}" oninput="qe.amount = this.value" placeholder="💲 Valor" class="${qsInp} bg-white text-xl font-black">
+                <p class="text-[11px] font-bold text-slate-600">Pagado con:</p>
+                <div class="flex gap-1.5 overflow-x-auto pb-1">${paymentMethods.map(pm => `<button onclick="qe.pay='${pm.id}'; renderQuickExpense()" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold border ${qe.pay === pm.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">${escH(pm.name)}</button>`).join('')}</div>
+                <input id="qe-notes" value="${esc(qe.notes)}" oninput="qe.notes = this.value" placeholder="Nota (opcional): quién pagó, recibo..." class="${qsInp} bg-white">
+                <button onclick="quickSaveExpense()" class="w-full bg-rose-600 active:bg-rose-700 text-white rounded-2xl py-4 text-lg font-black">Registrar gasto</button>
+                ${today.length ? `<div class="bg-white border border-slate-200 rounded-2xl p-3"><p class="text-[11px] font-black text-slate-500 uppercase mb-1">Gastos de hoy</p>${today.map(e => `<div class="flex justify-between text-sm py-1 border-t border-slate-100"><span class="truncate">${escH(e.desc || '')}</span><b>${moneySigned(parseFloat(e.amount) || 0)}</b></div>`).join('')}</div>` : ''}
+            </div>`;
+        }
+        function qeType(v) {
+            const auto = ['Viaje a bodega', 'Domicilio desde bodega', 'Envío a cliente', 'Arriendo', 'Servicios', 'Publicidad', 'Empaques'];
+            if (!qe.desc || auto.includes(qe.desc)) qe.desc = v === 'Otro' ? '' : v;
+            qe.type = v; renderQuickExpense();
+        }
+        function quickSaveExpense() {
+            const amount = parseFloat(qe.amount) || 0;
+            const desc = (qe.desc || '').trim() || (qe.type !== 'Otro' ? qe.type : '');
+            if (!desc) return alert('Escribe en qué fue el gasto.');
+            if (amount <= 0) return alert('Escribe el valor del gasto.');
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            try { openExpenseModal(qe.type); } catch (err) {}
+            set('exp-type', qe.type); set('exp-desc', desc); set('exp-amount', amount); set('exp-notes', (qe.notes || '').trim());
+            set('exp-pay-method', qe.pay); set('exp-ad-platform', qe.ad || 'meta');
+            const dep = document.getElementById('exp-from-deposit'); if (dep) dep.checked = false;
+            const before = expenses.length;
+            window.saveExpense({ preventDefault() {} });
+            try { closeExpenseModal(); } catch (err) {}
+            if (expenses.length <= before) return;
+            const label = `${desc} · ${moneySigned(amount)}`;
+            qe = { type: 'Otro', desc: '', amount: '', pay: qe.pay, notes: '', ad: 'meta' };
+            renderQuickExpense(label);
+            if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+        }
         (function wrapQuickScan() {
             const o = window.addToCart; if (typeof o !== 'function' || o._qs) return;
             const w = function () { const r = o.apply(this, arguments); try { renderQuickSell(); } catch (err) {} return r; };
@@ -12920,7 +13139,8 @@
         // Accesos directos: el buscador también encuentra secciones y herramientas ("gasto", "cuentas", "etiquetas"...)
         const QUICK_ACTIONS = [
             ['🧾 Facturar / vender', 'vender factura facturar pos venta caja cobrar', "switchTab('pos')"],
-            ['⚡ Venta rápida (celular)', 'venta rapida celular feria calle', "switchTab('pos'); openQuickSell()"],
+            ['⚡ Venta rápida (celular)', 'venta rapida celular feria calle', "switchTab('pos'); openQuickSell('venta')"],
+            ['💸 Gasto rápido (celular)', 'gasto rapido celular registrar gasto pasaje', "openQuickSell('gasto')"],
             ['📋 Cotizaciones', 'cotizacion cotizar mayorista propuesta', 'openQuotesPanel()'],
             ['🌐 Pedidos de la web', 'pedidos web pagina tienda online', "switchTab('web-orders')"],
             ['👥 Clientes', 'clientes contactos', "switchTab('clientes')"],
