@@ -3965,7 +3965,7 @@
                 if (document.getElementById('edit-sale-id')) document.getElementById('edit-sale-id').value = s.id;
                 if (document.getElementById('edit-sale-date')) {
                     const d = new Date(s.rawDate || Date.now());
-                    document.getElementById('edit-sale-date').value = d.toISOString().split('T')[0];
+                    document.getElementById('edit-sale-date').value = dayKey(d); document.getElementById('edit-sale-date').dataset.orig = dayKey(d);
                 }
                 if (document.getElementById('edit-sale-client')) document.getElementById('edit-sale-client').value = s.clientName || '';
                 if (document.getElementById('edit-sale-phone')) document.getElementById('edit-sale-phone').value = s.clientPhone || '';
@@ -4022,7 +4022,8 @@
                 s.shipping = parseFloat(document.getElementById('edit-sale-shipping')?.value) || 0;
                 s.discount = parseFloat(document.getElementById('edit-sale-discount')?.value) || 0;
                 const newDateVal = document.getElementById('edit-sale-date')?.value;
-                if (newDateVal) {
+                const origDateVal = document.getElementById('edit-sale-date')?.dataset.orig || '';
+                if (newDateVal && newDateVal !== origDateVal) {
                     const nd = new Date(newDateVal + "T12:00:00");
                     s.rawDate = nd.toISOString();
                     s.date = nd.toLocaleDateString('es-CO') + " " + nd.toLocaleTimeString('es-CO', {hour: '2-digit', minute:'2-digit'});
@@ -4031,7 +4032,13 @@
                 let newTotal = parseFloat(document.getElementById('edit-sale-total')?.value) || 0;
                 let newPaid = parseFloat(document.getElementById('edit-sale-paid')?.value) || 0;
                 s.total = newTotal;
-                if (newPaid >= newTotal - 0.01) {
+                const prevPaid = parseFloat(s.paid) || 0;
+                if (newPaid > newTotal + 0.5 && prevPaid > newTotal + 0.5) {
+                    // Ya había pagado más que el total nuevo: esa plata ya entró, queda como saldo a favor del cliente
+                    s.status = 'PAGADO';
+                    s.paid = Math.min(newPaid, prevPaid);
+                    setTimeout(() => alert(`${s.clientName || 'El cliente'} ya había pagado ${moneySigned(s.paid)} y la factura quedó en ${moneySigned(newTotal)}.\n\nLos ${moneySigned(s.paid - newTotal)} de más quedan como SALDO A FAVOR del cliente (en Clientes puedes aplicarlo a otra factura o devolverlo).`), 300);
+                } else if (newPaid >= newTotal - 0.01) {
                     s.status = 'PAGADO';
                     s.paid = newTotal;
                 } else {
@@ -5580,9 +5587,12 @@
             if (!tbody) return;
             tbody.innerHTML = '';
             // LIMITE PARA QUE LA TABLET NO SE CIERRE
-            const safeExpenses = expenses.slice(-100);
+            // Ordenados por fecha: el más reciente arriba (no por el orden en que se guardaron)
+            const tOf = x => { let d = null; try { d = exactTime(x); } catch (er) {} if (d && !isNaN(d)) return d.getTime(); const m = String(x && x.id || '').match(/(\d{13})/); return m ? +m[1] : 0; };
+            const idTs = x => { const m = String(x && x.id || '').match(/(\d{13})/); return m ? +m[1] : 0; };
+            const safeExpenses = expenses.slice().sort((a, b) => (tOf(b) - tOf(a)) || (idTs(b) - idTs(a))).slice(0, 100);
             const rows = [];
-            safeExpenses.reverse().forEach(exp => {
+            safeExpenses.forEach(exp => {
                 const amountVal = parseFloat(exp.amount) || 0;
                 rows.push(`
                     <tr class="hover:bg-slate-50 transition border-b border-slate-100">
@@ -5722,6 +5732,14 @@
             // Regalos de socios: el costo del perfume sale de la ganancia (mitades o un solo socio) y queda para volver a comprarlo
             const giftCost = { socio1: 0, socio2: 0 };
             let gl = []; try { gl = losses || []; } catch (err) { gl = []; }
+            // Pérdidas (tester, regalo/publicidad, daño, robo): ese perfume nunca se vende, así que su costo sale de la ganancia
+            // (como un gasto) y esa plata vuelve a la mercancía para reponerlo
+            gl.forEach(l => {
+                if (!l || (l.giftBy && l.giftBy !== 'none')) return;
+                const amount = parseFloat(l.total) || 0; if (amount <= 0) return;
+                const d = new Date(l.rawDate || 0);
+                events.push({ t: isNaN(d) ? 0 : d.getTime(), order: 0, kind: 'expense', amount, lossMerch: true });
+            });
             gl.forEach(l => {
                 if (!l || !l.giftBy || l.giftBy === 'none') return;
                 const amount = parseFloat(l.total) || 0; if (amount <= 0) return;
@@ -5743,6 +5761,14 @@
             events.sort((x, y) => (x.t - y.t) || (x.order - y.order));
 
             let pending = 0, fund = 0, reinvest = 0, grossMargin = 0, distributable = 0, profitDebt = 0;
+            let lossDebt = 0;
+            const recoverMerch = (x, t) => {
+                if (!(x > 0)) return;
+                const toCover = Math.min(pending, x); pending -= toCover; flow.phase1 += toCover;
+                const bml = bmOf(t); bml.phase1 += toCover;
+                const toFund = x - toCover; if (toFund > 0) { fund += toFund; flow.fund += toFund; bml.fund += toFund; }
+                flow.lossMerch = (flow.lossMerch || 0) + x;
+            };
             // Flujos acumulados: a dónde fue cada peso cobrado
             const flow = { cash: 0, cost: 0, phase1: 0, fund: 0, expenses: 0, reinvest: 0, partners: 0, contrib: 0, loanRepay: 0, emergency: 0, gifts: 0 };
             const applyMargin = (m, t) => {
@@ -5753,6 +5779,7 @@
                 const cover = Math.min(profitDebt, m);
                 profitDebt -= cover;
                 flow.expenses += cover; bmx.expenses += cover;
+                const lc = Math.min(lossDebt, cover); if (lc > 0) { lossDebt -= lc; recoverMerch(lc, t); }
                 m -= cover;
                 // Préstamos de socios: se devuelven de la ganancia antes de repartir
                 const owed = loan.socio1 + loan.socio2;
@@ -5809,6 +5836,7 @@
                         const bmx = bmOf(ev.t); bmx.expenses += fromProfit; bmx.s1 -= fromProfit * share1; bmx.s2 -= fromProfit * (1 - share1);
                     }
                     profitDebt += ev.amount - fromProfit - fromReinv;
+                    if (ev.lossMerch) { recoverMerch(fromProfit + fromReinv, ev.t); lossDebt += ev.amount - fromProfit - fromReinv; }
                 } else if (ev.kind === 'reinvestMove') {
                     reinvest += ev.amount; distributable -= ev.amount;
                     reinvestedBy.socio1 += ev.s1; reinvestedBy.socio2 += ev.s2;
@@ -6419,6 +6447,10 @@
             if (typeof orig !== 'function' || orig._v4) return;
             const w = function (e) {
                 const method = document.getElementById('debt-pay-method')?.value || 'efectivo';
+                const sig = [document.getElementById('debt-sale-select')?.value || '', document.getElementById('debt-client')?.value || '', document.getElementById('debt-amount')?.value || '', method].join('|');
+                const last = w._last; const nowMs = Date.now();
+                if (last && last.sig === sig && nowMs - last.t < 8000) { if (e && e.preventDefault) e.preventDefault(); showToast('Ese abono ya quedó registrado (no se repite)', 'error'); return; }
+                w._last = { sig, t: nowMs };
                 const before = new Set(debts.map(d => d.id));
                 const r = orig.apply(this, arguments);
                 const added = debts.filter(d => !before.has(d.id));
@@ -6437,7 +6469,22 @@
         function wrapDeletes() {
             const ds = window.deleteSale;
             if (typeof ds === 'function' && !ds._v4) {
-                const w = function (id) { const r = ds.apply(this, arguments); if (!sales.some(s => s.id === id)) { removeAutoExpenses([id, 'SHIP-' + id]); saveDataLocalOnly(); updateDashboard(); } return r; };
+                const w = function (id) {
+                    const mine = debts.filter(d => String(d.saleId) === String(id));
+                    const r = ds.apply(this, arguments);
+                    if (!sales.some(s => s.id === id)) {
+                        removeAutoExpenses([id, 'SHIP-' + id]);
+                        if (mine.length) {
+                            const tot = mine.reduce((a, d) => a + (parseFloat(d.amount) || 0), 0);
+                            const keep = confirm(`Esa venta tenía ${mine.length} abono(s) por ${moneySigned(tot)}.\n\nAceptar = dejar esa plata como SALDO A FAVOR del cliente (sigue en la caja)\nCancelar = borrar también los abonos (la plata sale de la caja, por ejemplo si se la devolviste)`);
+                            if (keep) mine.forEach(d => { d.saleId = 'Gral'; d.concept = `Saldo a favor (venta ${id} borrada)`; pushDebt(d); });
+                            else { const ids = new Set(mine.map(d => d.id)); debts = debts.filter(d => !ids.has(d.id)); mine.forEach(d => { if (isFirebaseConnected && db) db.collection('debts').doc(String(d.id)).delete(); }); removeAutoExpenses([...ids]); }
+                            try { renderDebtsTable(); } catch (er) {}
+                        }
+                        saveDataLocalOnly(); updateDashboard();
+                    }
+                    return r;
+                };
                 w._v4 = true; window.deleteSale = w;
             }
             const dd = window.deleteDebt;
@@ -8350,6 +8397,111 @@
         function dayKey(d) { return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; }
 
         // Hora exacta de un registro: los ids llevan la hora en milisegundos (ABO-, EXP-, WIT-...); si no, la fecha guardada
+        // ===================== REVISAR DATOS CON ERRORES VIEJOS =====================
+        // Busca lo que quedó mal guardado por errores anteriores (abonos repetidos, abonos de ventas borradas,
+        // facturas de la noche guardadas con la fecha del día siguiente) y deja corregirlo con un botón
+        function dataDoctorIssues() {
+            const out = { dup: [], orphan: [], dates: [] };
+            const tsOf = x => { const m = String(x && x.id || '').match(/(\d{13})/); return m ? +m[1] : 0; };
+            // 1) Abonos repetidos: misma factura, mismo valor y mismo medio, guardados con menos de 15 segundos de diferencia
+            const byKey = {};
+            (debts || []).forEach(d => { const t = tsOf(d); if (!t) return; const k = [d.saleId || '', String(d.client || '').trim().toLowerCase(), Math.round(parseFloat(d.amount) || 0), d.paymentMethod || ''].join('|'); (byKey[k] = byKey[k] || []).push({ d, t }); });
+            Object.values(byKey).forEach(arr => { arr.sort((a, b) => a.t - b.t); for (let i = 1; i < arr.length; i++) if (arr[i].t - arr[i - 1].t < 15000) out.dup.push({ keep: arr[i - 1].d, d: arr[i].d }); });
+            // 2) Abonos de ventas que ya no existen (se borró la venta y el abono siguió sumando en la caja)
+            (debts || []).forEach(d => { const sid = d.saleId; if (sid && sid !== 'Gral' && sid !== 'General' && !sales.some(x => String(x.id) === String(sid))) out.orphan.push(d); });
+            // 3) Facturas de la noche guardadas con la fecha del día siguiente (quedaron a las 12:00 p. m.)
+            const num = x => parseInt(String(x.id || '').replace(/\D/g, '')) || 0;
+            const ordered = sales.filter(x => num(x)).slice().sort((a, b) => num(a) - num(b));
+            ordered.forEach((x, i) => {
+                if (x.dateFixChecked) return;
+                const d = new Date(x.rawDate || 0); if (isNaN(d) || d.getHours() !== 12 || d.getMinutes() !== 0) return;
+                const prev = new Date(d.getTime() - 86400000);
+                // prueba segura: el primer abono de esa venta se guardó la noche anterior
+                const first = (debts || []).filter(z => String(z.saleId) === String(x.id)).map(tsOf).filter(Boolean).sort()[0];
+                let sure = first && dayKey(new Date(first)) === dayKey(prev) && new Date(first).getHours() >= 17;
+                // pista: la factura siguiente se hizo después pero quedó con fecha anterior
+                const nx = ordered[i + 1]; const nd = nx ? new Date(nx.rawDate || 0) : null;
+                const hint = nd && !isNaN(nd) && nd.getTime() < d.getTime() && dayKey(nd) !== dayKey(d);
+                if (sure || hint) out.dates.push({ s: x, sure: !!sure, to: dayKey(prev), realTime: first ? new Date(first) : null });
+            });
+            // 4) Ventas sin costo (o con costo muy bajo): toda la venta contaba como ganancia y la inflaba
+            out.nocost = [];
+            sales.forEach(x => {
+                if (x.costChecked) return;
+                const its = (x.items || []).filter(it => !String(it.id || '').startsWith('GIFT-') && (parseInt(it.qty) || 0) > 0);
+                if (!its.length || (parseFloat(x.total) || 0) <= 0) return;
+                let sug = 0, known = 0;
+                its.forEach(it => {
+                    const pr = products.find(z => String(z.id) === String(it.id)) || products.find(z => normProdName(z.name) === normProdName(it.name));
+                    const own = pr ? stockOwner(pr) : null; const c = own ? parseFloat(own.cost) || 0 : 0;
+                    if (c > 0) { known++; sug += c * (parseInt(it.qty) || 0); }
+                });
+                const cur = parseFloat(x.cost) || 0;
+                if (known && sug > 0.5 && cur < sug * 0.4) out.nocost.push({ s: x, cur, sug: Math.round(sug) });
+            });
+            out.total = out.dup.length + out.orphan.length + out.dates.length + out.nocost.length;
+            return out;
+        }
+        function doctorFixDup(id) {
+            const d = debts.find(x => x.id === id); if (!d) return renderDataDoctor();
+            const s = sales.find(x => String(x.id) === String(d.saleId));
+            if (s) { s.paid = Math.max(0, (parseFloat(s.paid) || 0) - (parseFloat(d.amount) || 0)); if (s.paid < (parseFloat(s.total) || 0) - 0.01) s.status = 'ABONO'; pushSale(s); }
+            debts = debts.filter(x => x.id !== id); if (isFirebaseConnected && db) db.collection('debts').doc(String(id)).delete();
+            try { removeAutoExpenses([id]); } catch (e) {}
+            saveDataLocalOnly(); try { logAudit('Corrigió abono repetido', d.saleId || d.client || '', moneySigned(parseFloat(d.amount) || 0), '🩺'); renderDebtsTable(); renderTablesViews(); updateDashboard(); } catch (e) {}
+            renderDataDoctor(); showToast('Abono repetido eliminado');
+        }
+        function doctorFixOrphan(id, keep) {
+            const d = debts.find(x => x.id === id); if (!d) return renderDataDoctor();
+            if (keep) { const old = d.saleId; d.saleId = 'Gral'; d.concept = `Saldo a favor (venta ${old} borrada)`; pushDebt(d); }
+            else { debts = debts.filter(x => x.id !== id); if (isFirebaseConnected && db) db.collection('debts').doc(String(id)).delete(); try { removeAutoExpenses([id]); } catch (e) {} }
+            saveDataLocalOnly(); try { logAudit('Corrigió abono de venta borrada', d.client || '', `${moneySigned(parseFloat(d.amount) || 0)} · ${keep ? 'saldo a favor' : 'borrado'}`, '🩺'); renderDebtsTable(); updateDashboard(); } catch (e) {}
+            renderDataDoctor(); showToast(keep ? 'Quedó como saldo a favor del cliente' : 'Abono borrado');
+        }
+        function doctorFixDate(id, ok) {
+            const x = sales.find(z => String(z.id) === String(id)); if (!x) return renderDataDoctor();
+            if (ok) {
+                const it = dataDoctorIssues().dates.find(z => String(z.s.id) === String(id));
+                const nd = it && it.realTime ? it.realTime : new Date(new Date(x.rawDate).getTime() - 86400000);
+                x.rawDate = nd.toISOString(); x.date = nd.toLocaleDateString('es-CO') + ' ' + nd.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+                try { logAudit('Corrigió fecha de factura', x.id, `→ ${x.date}`, '🩺'); } catch (e) {}
+            } else x.dateFixChecked = true;
+            pushSale(x); saveDataLocalOnly(); try { renderTablesViews(); updateDashboard(); } catch (e) {}
+            renderDataDoctor(); showToast(ok ? `Factura ${x.id} pasó al ${x.date.split(' ')[0]}` : 'Listo, esa fecha queda como está');
+        }
+        function doctorFixCost(id, ok) {
+            const x = sales.find(z => String(z.id) === String(id)); if (!x) return renderDataDoctor();
+            if (ok) {
+                const it = dataDoctorIssues().nocost.find(z => String(z.s.id) === String(id)); if (!it) return renderDataDoctor();
+                const old = parseFloat(x.cost) || 0; x.cost = it.sug;
+                (x.items || []).forEach(i => { const pr = products.find(z => String(z.id) === String(i.id)) || products.find(z => normProdName(z.name) === normProdName(i.name)); const own = pr ? stockOwner(pr) : null; if (own && parseFloat(own.cost) > 0) i.cost = parseFloat(own.cost); });
+                try { logAudit('Corrigió costo de venta', x.id, `${moneySigned(old)} → ${moneySigned(it.sug)}`, '🩺'); } catch (e) {}
+            } else x.costChecked = true;
+            pushSale(x); saveDataLocalOnly(); try { renderTablesViews(); updateDashboard(); } catch (e) {}
+            renderDataDoctor(); showToast(ok ? `Costo de ${x.id} corregido` : 'Listo, ese costo queda como está');
+        }
+        function openDataDoctor() {
+            let m = document.getElementById('doctor-modal');
+            if (!m) { m = document.createElement('div'); m.id = 'doctor-modal'; m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4'; m.onclick = e => { if (e.target === m) m.classList.add('hidden'); }; document.body.appendChild(m); }
+            renderDataDoctor(); m.classList.remove('hidden');
+        }
+        function renderDataDoctor() {
+            const m = document.getElementById('doctor-modal'); if (!m) return;
+            const r = dataDoctorIssues(); const mo = v => moneySigned(Math.round(parseFloat(v) || 0));
+            const sec = (t, sub, rows) => rows.length ? `<div class="space-y-1.5"><p class="font-black text-slate-800">${t}</p><p class="text-[11px] text-slate-500">${sub}</p>${rows.join('')}</div>` : '';
+            const box = (txt, btns) => `<div class="border border-slate-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2"><p class="text-[11px] text-slate-700 flex-1 min-w-[180px]">${txt}</p><div class="flex gap-1.5">${btns}</div></div>`;
+            const b = (on, t, c) => `<button onclick="${on}" class="${c} px-2.5 py-1.5 rounded-lg font-bold text-[11px]">${t}</button>`;
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto text-xs">
+                <div class="flex justify-between items-center"><h3 class="text-lg font-black text-slate-900">🩺 Corregir errores guardados</h3><button onclick="document.getElementById('doctor-modal').classList.add('hidden')" class="text-slate-400 text-lg">✕</button></div>
+                <p class="text-[11px] text-slate-500">Datos que quedaron mal por errores que ya se arreglaron. Revisa cada uno y corrígelo con un botón.</p>
+                ${r.total ? '' : '<p class="text-center text-emerald-600 font-black py-6">✅ No encontré nada por corregir</p>'}
+                ${sec('🔁 Abonos repetidos', 'Se guardaron dos veces seguidas (doble clic). Al quitar el repetido, la factura y la caja quedan bien.', r.dup.map(x => box(`${x.d.saleId && x.d.saleId !== 'Gral' ? 'Factura ' + x.d.saleId : 'Abono general'} · ${x.d.client || ''} · <b>${mo(x.d.amount)}</b> · ${x.d.date || ''}`, b(`doctorFixDup('${x.d.id}')`, 'Quitar el repetido', 'bg-rose-600 text-white'))))}
+                ${sec('🗑️ Abonos de ventas borradas', 'La venta se borró pero su abono seguía sumando en la caja.', r.orphan.map(d => box(`${d.client || 'Cliente'} · <b>${mo(d.amount)}</b> · venta ${d.saleId} · ${d.date || ''}`, b(`doctorFixOrphan('${d.id}', true)`, 'Saldo a favor', 'bg-sky-600 text-white') + b(`doctorFixOrphan('${d.id}', false)`, 'Borrar (se devolvió)', 'bg-slate-100 text-slate-700'))))}
+                ${sec('📅 Facturas con fecha del día siguiente', 'Ventas hechas de noche que quedaron con la fecha de mañana (a las 12:00 p. m.).', r.dates.map(x => box(`<b>${x.s.id}</b> · ${x.s.clientName || ''} · quedó ${String(x.s.date || '').split(' ')[0]} → debería ser <b>${x.to.split('-').reverse().join('/')}</b>${x.sure ? ' <span class="text-emerald-600 font-bold">(seguro)</span>' : ' <span class="text-amber-600 font-bold">(revisa)</span>'}`, b(`doctorFixDate('${x.s.id}', true)`, 'Pasar al día anterior', 'bg-emerald-600 text-white') + b(`doctorFixDate('${x.s.id}', false)`, 'Está bien', 'bg-slate-100 text-slate-700'))))}
+                ${sec('💸 Ventas sin costo (inflan la ganancia)', 'Quedaron guardadas con costo $0 o muy bajo, así que TODA la venta contaba como ganancia. Se sugiere el costo actual del perfume.', (r.nocost || []).map(x => box(`<b>${x.s.id}</b> · ${x.s.clientName || ''} · venta ${mo(x.s.total)} · costo guardado <b class="text-rose-600">${mo(x.cur)}</b> → sugerido <b>${mo(x.sug)}</b>`, b(`doctorFixCost('${x.s.id}', true)`, 'Poner el costo', 'bg-emerald-600 text-white') + b(`doctorFixCost('${x.s.id}', false)`, 'Está bien', 'bg-slate-100 text-slate-700'))))}
+                <p class="text-[10px] text-slate-400">Lo que no se puede detectar solo: facturas en abono que al editarlas quedaron como PAGADO. Si ves una así, ábrela con Editar y pon lo que de verdad ha pagado.</p>
+            </div>`;
+        }
         function exactTime(x) { const d = parseEsDateTime(x && x.date); const m = String(x && x.id || '').match(/(\d{13})/); if (m && d) { const t = new Date(+m[1]); if (!isNaN(t) && dayKey(t) === dayKey(d)) return t; } return d; }
         function moveTime(mv) { const c = mv.createdAt ? new Date(mv.createdAt) : null; return c && !isNaN(c) && dayKey(c) === mv.date ? c : new Date(mv.date + 'T12:00:00'); }
         function dayMovesByMethod(key) {
@@ -11293,6 +11445,15 @@
             let npSub = document.getElementById('dash-net-profit-sub');
             if (!npSub && npEl) { npSub = document.createElement('p'); npSub.id = 'dash-net-profit-sub'; npSub.className = 'text-[10px] text-slate-400 font-semibold mt-0.5'; npEl.after(npSub); }
             if (npSub) npSub.innerText = periodExpVal > 0 ? `Ya restados gastos: ${moneySigned(periodExpVal)}` : 'Ventas − costo − gastos';
+            // Aclarar que ventas y ganancia cuentan la factura completa, aunque el cliente no haya pagado todo
+            try {
+                const cob = filteredSales.reduce((a, x) => a + Math.min(parseFloat(x.total) || 0, saleCashPaid(x)), 0);
+                const falta = Math.max(0, totalSalesVal - cob);
+                const sEl = document.getElementById('dash-total-sales'); let sSub = document.getElementById('dash-total-sales-sub');
+                if (!sSub && sEl) { sSub = document.createElement('p'); sSub.id = 'dash-total-sales-sub'; sSub.className = 'text-[10px] text-slate-400 font-semibold mt-0.5'; sEl.after(sSub); }
+                if (sSub) sSub.innerHTML = falta > 0.5 ? `Cobrado ${moneySigned(Math.round(cob))} · <span class="text-amber-600">falta cobrar ${moneySigned(Math.round(falta))}</span>` : (totalSalesVal > 0 ? 'Todo cobrado' : '');
+                if (npSub && falta > 0.5) npSub.innerHTML = `${npSub.innerText}<br><span class="text-amber-600">Cuenta las facturas completas; aún falta cobrar ${moneySigned(Math.round(falta))}</span>`;
+            } catch (er) {}
             if (document.getElementById('dash-total-customer-debts')) document.getElementById('dash-total-customer-debts').innerText = `$${customerDebtsVal.toLocaleString('es-CO')}`;
             if (document.getElementById('dash-stock-cost')) document.getElementById('dash-stock-cost').innerText = `$${stockCostVal.toLocaleString('es-CO')}`;
             if (document.getElementById('dash-total-payables')) document.getElementById('dash-total-payables').innerText = `$${payablesVal.toLocaleString('es-CO')}`;
@@ -12148,6 +12309,7 @@
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
                     ${tile('🧾', 'Ventas de hoy', moneySigned(tSales), `${todays.length} factura(s) · ${salesCounts(todays).units} perfume(s)${isAdmin ? ` · ganancia ${moneySigned(tProfit)}` : ''}`, "switchTab('pos')", '')}
                     ${tile('🌐', 'Pedidos web', webPend, late.length ? `⏰ ${late.length} sin responder hace +${Math.round(lateMinutes() / 60 * 10) / 10} h` : (webPend ? 'por confirmar' : 'al día ✓'), "switchTab('web-orders')", late.length ? 'rose' : (webPend ? 'amber' : ''))}
+                    ${isAdmin ? (() => { let n = 0; try { n = dataDoctorIssues().total; } catch (e) {} return n ? tile('🩺', 'Errores guardados', n, 'datos viejos por corregir', 'openDataDoctor()', 'amber') : ''; })() : ''}
                     ${tile('📦', 'Despachos pendientes', disp.length, disp.length ? 'ventas sin guía de envío' : 'todo despachado ✓', 'openDispatchPanel()', disp.length ? 'amber' : '')}
                     ${(() => { const r = returnableSoon(); return r.length ? tile('↩️', 'Puedes devolver', r.reduce((a, x) => a + x.units, 0) + ' u.', `${r[0].o.supplier || 'Proveedor'} · pagas el ${new Date(r[0].due + 'T00:00:00').toLocaleDateString('es-CO')}`, `openSupplierInvoice('${r[0].o.id}')`, 'sky') : ''; })()}
                     ${(() => { const e = nextSeason(); return e && e.days <= 60 ? tile(e.icon, e.name, e.days === 0 ? '¡Hoy!' : `en ${e.days} día${e.days === 1 ? '' : 's'}`, e.days <= 21 ? 'temporada fuerte: revisa tu stock' : 'mira qué pedir a tiempo', `openSeasonPanel('${e.key}')`, e.days <= 21 ? 'rose' : 'purple') : ''; })()}
@@ -15636,6 +15798,23 @@
 
         // ---------- Panel principal de socios ----------
         let sociosSimTab = 'cartera';
+        // Socios: por qué la ganancia sube o no sube este mes (de cada peso cobrado, a dónde se fue)
+        function sociosWhyHtml(cap) {
+            const mk = getMonthKey(new Date()); const bm = (cap.byMonth || {})[mk] || {};
+            const m = v => moneySigned(Math.round(v || 0));
+            const merc = (bm.phase1 || 0) + (bm.fund || 0), soc = (bm.s1 || 0) + (bm.s2 || 0);
+            let owe = 0, oweProfit = 0;
+            sales.forEach(x => { const tot = parseFloat(x.total) || 0, paid = Math.min(tot, saleCashPaid(x)); const u = tot - paid; if (u <= 0.5) return; owe += u; oweProfit += Math.min(u, Math.max(0, tot - Math.max(0, parseFloat(x.cost) || 0))); });
+            const tips = [];
+            if ((cap.profitDebt || 0) > 0.5) tips.push(`⏳ Hay <b>${m(cap.profitDebt)}</b> de gastos/pérdidas esperando: la próxima ganancia primero paga eso y después sube lo de socios.`);
+            if (oweProfit > 0.5) tips.push(`🧾 Clientes te deben <b>${m(owe)}</b>. De eso, unos <b>${m(oweProfit)}</b> son ganancia que sube cuando te paguen (los abonos primero pagan la mercancía).`);
+            if ((bm.cash || 0) < 0.5) tips.push('🛒 Este mes todavía no se ha cobrado nada: la ganancia de socios solo sube con plata cobrada.');
+            const row = (l, v, c) => `<div class="flex justify-between gap-2"><span class="text-slate-300">${l}</span><b class="${c}">${m(v)}</b></div>`;
+            return `<details class="bg-slate-900/70 rounded-xl p-3 text-[11px]" ${tips.length ? 'open' : ''}><summary class="font-black text-white cursor-pointer">📈 ¿Por qué no sube la ganancia? · este mes</summary>
+                <div class="mt-2 space-y-1">${row('Cobrado este mes', bm.cash, 'text-white')}${row('→ Para pagar la mercancía de lo vendido', merc, 'text-blue-300')}${row('→ Gastos, envíos, comisiones y pérdidas', bm.expenses, 'text-sky-300')}${row('→ Reinversión', bm.reinvest, 'text-purple-300')}${row('→ Socios', soc, 'text-emerald-400')}</div>
+                ${tips.length ? `<div class="mt-2 space-y-1 text-amber-200">${tips.map(t => `<p>${t}</p>`).join('')}</div>` : '<p class="mt-2 text-emerald-300">Todo normal: cada venta cobrada sube la ganancia de socios.</p>'}
+            </details>`;
+        }
         function renderSociosPanel() {
             const box = document.getElementById('socios-v2'); if (!box) return;
             if (!isAdmin) { box.innerHTML = ''; return; }
@@ -15686,6 +15865,7 @@
                     </div>
                 </div>
                 <div><p class="text-[11px] text-slate-300 mb-1.5">De todo lo cobrado hasta hoy (${moneySigned(f.cash)}${(f.contrib || 0) > 0.5 ? ` + aportes ${moneySigned(f.contrib)}` : ''}), así se ha repartido:</p>${bar}</div>
+                ${sociosWhyHtml(cap)}
                 ${looseHtml}
                 ${ogHtml}
                 <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">${card('socio1', 'purple', sh.s1)}${card('socio2', 'indigo', sh.s2)}</div>
