@@ -3727,6 +3727,26 @@
             if (banner) banner.classList.toggle('hidden', !type);
         }
 
+        // Factura: cada perfume con su precio normal (tachado) y el precio con descuento. El descuento general se reparte
+        // entre los perfumes, así el total es la suma de los precios con descuento (no sale una línea de "Descuento")
+        function invoiceDiscLines(items, discount) {
+            const list = (items || []).map(i => {
+                const qty = Math.max(0, parseFloat(i.qty) || 0), price = parseFloat(i.price) || 0;
+                const pr = products.find(x => String(x.id) === String(i.id));
+                let normal = parseFloat(i.listPrice) || 0;
+                if (!(normal > 0) && pr && !String(i.id || '').startsWith('GIFT-')) normal = parseFloat(pr.price) || 0;
+                return { i, qty, price, normal: Math.max(normal, price), total: price * qty };
+            });
+            const sub = list.reduce((a, l) => a + l.total, 0);
+            const disc = Math.min(Math.max(0, parseFloat(discount) || 0), sub); let left = disc;
+            const withVal = list.filter(l => l.total > 0);
+            withVal.forEach((l, k) => {
+                const share = k === withVal.length - 1 ? left : Math.round(disc * l.total / sub);
+                const sh = Math.min(left, share, l.total); l.total -= sh; left -= sh;
+            });
+            list.forEach(l => { l.unit = l.qty > 0 ? l.total / l.qty : l.price; l.hasDisc = l.normal - l.unit >= 0.5; });
+            return { lines: list, rest: Math.max(0, (parseFloat(discount) || 0) - disc) };
+        }
         function previewSaleDraft(type) {
             const shippingCost = parseFloat(document.getElementById('pos-shipping-cost')?.value) || 0;
             const discountAmount = parseFloat(document.getElementById('pos-discount-amount')?.value) || 0;
@@ -3782,14 +3802,16 @@
                 const tbody = document.getElementById('print-items-body');
                 if (tbody) {
                     const rows = [];
-                    data.items.forEach(i => {
-                        const priceVal = parseFloat(i.price) || 0;
+                    const dl = invoiceDiscLines(data.items, data.discount); data.__restDisc = dl.rest;
+                    const fm = v => '$' + Math.round(v).toLocaleString('es-CO');
+                    dl.lines.forEach(l => {
+                        const i = l.i;
                         rows.push(`
                             <tr class="border-b">
                                 <td class="py-1 px-1">${i.qty}</td>
                                 <td class="py-1 px-1 font-bold">${i.name}</td>
-                                <td class="py-1 px-1 text-right">$${priceVal.toLocaleString('es-CO')}${parseFloat(i.lineDiscPct) > 0 && parseFloat(i.listPrice) > priceVal ? `<br><span style="font-size:9px;text-decoration:line-through;color:#94a3b8">$${parseFloat(i.listPrice).toLocaleString('es-CO')}</span> <span style="font-size:9px;font-weight:700">-${parseFloat(i.lineDiscPct)}%</span>` : ''}</td>
-                                <td class="py-1 px-1 text-right font-bold">$${(priceVal * i.qty).toLocaleString('es-CO')}</td>
+                                <td class="py-1 px-1 text-right">${l.hasDisc ? `<span style="font-size:9px;text-decoration:line-through;color:#94a3b8">${fm(l.normal)}</span><br><span style="color:#7e22ce;font-weight:800">${fm(l.unit)}</span>` : fm(l.unit)}</td>
+                                <td class="py-1 px-1 text-right font-bold">${l.hasDisc && l.qty > 1 ? `<span style="font-size:9px;text-decoration:line-through;color:#94a3b8;font-weight:400">${fm(l.normal * l.qty)}</span><br>` : ''}${fm(l.total)}</td>
                             </tr>
                         `);
                     });
@@ -3801,9 +3823,9 @@
                 } else {
                     if (document.getElementById('print-shipping-line')) document.getElementById('print-shipping-line').classList.add('hidden');
                 }
-                if (data.discount > 0) {
+                if (data.__restDisc > 0.5) {
                     if (document.getElementById('print-discount-line')) document.getElementById('print-discount-line').classList.remove('hidden');
-                    if (document.getElementById('print-discount-val')) document.getElementById('print-discount-val').innerText = `$${data.discount.toLocaleString('es-CO')}`;
+                    if (document.getElementById('print-discount-val')) document.getElementById('print-discount-val').innerText = `$${Math.round(data.__restDisc).toLocaleString('es-CO')}`;
                 } else {
                     if (document.getElementById('print-discount-line')) document.getElementById('print-discount-line').classList.add('hidden');
                 }
@@ -5565,7 +5587,7 @@
                 rows.push(`
                     <tr class="hover:bg-slate-50 transition border-b border-slate-100">
                         <td class="p-4 text-slate-500 font-mono">${exp.date}</td>
-                        <td class="p-4 font-bold text-slate-800">${exp.desc}${exp.expType && exp.expType !== 'Otro' ? `<span class="block text-[10px] font-bold ${isTransportExpense(exp) ? 'text-sky-600' : 'text-slate-400'}">${exp.expType}</span>` : ''}</td>
+                        <td class="p-4 font-bold text-slate-800">${exp.desc}${exp.asset === 'frascos' ? `<span class="block text-[10px] font-bold text-amber-600">🧴 Compra de frascos · es inventario: no resta de la ganancia ahora, se cobra en el costo del perfume al usarlo</span>` : (exp.expType && exp.expType !== 'Otro' ? `<span class="block text-[10px] font-bold ${isTransportExpense(exp) ? 'text-sky-600' : 'text-slate-400'}">${exp.expType}</span>` : '')}</td>
                         <td class="p-4 text-slate-500 whitespace-normal max-w-xs">${exp.notes || ''}</td>
                         <td class="p-4 font-black text-rose-600">$${amountVal.toLocaleString('es-CO')}</td>
                         <td class="p-4 text-center">
@@ -7181,10 +7203,11 @@
         }
         function invoiceText(s) {
             const lines = [`*FRAGATTA PARFUMS*`, `Factura ${s.id} · ${String(s.date || '').split(' ')[0]}`, `Cliente: ${s.clientName || ''}`, ''];
-            (s.items || []).forEach(it => lines.push(`• ${it.qty} x ${it.name} = ${moneySigned((parseFloat(it.price) || 0) * it.qty)}${parseFloat(it.lineDiscPct) > 0 && parseFloat(it.listPrice) > (parseFloat(it.price) || 0) ? ` _(antes ${moneySigned(parseFloat(it.listPrice) * it.qty)}, -${parseFloat(it.lineDiscPct)}%)_` : ''}`));
+            const dlw = invoiceDiscLines(s.items, s.discount);
+            dlw.lines.forEach(l => lines.push(`• ${l.i.qty} x ${l.i.name} = ${moneySigned(Math.round(l.total))}${l.hasDisc ? ` _(precio normal ${moneySigned(Math.round(l.normal * l.qty))})_` : ''}`));
             if (parseFloat(s.shipping) > 0) lines.push(`• Envío: ${moneySigned(s.shipping)}`);
             else if (s.freeShipping) lines.push('• Envío: GRATIS 🚚');
-            if (parseFloat(s.discount) > 0) lines.push(`• Descuento: -${moneySigned(s.discount)}`);
+            if (dlw.rest > 0.5) lines.push(`• Descuento: -${moneySigned(Math.round(dlw.rest))}`);
             lines.push('', `*TOTAL: ${moneySigned(parseFloat(s.total) || 0)}*`);
             const pend = salePending(s);
             if (pend > 0.5) lines.push(`Pagado: ${moneySigned(parseFloat(s.paid) || 0)}`, `*Saldo pendiente: ${moneySigned(pend)}*`);
@@ -11203,6 +11226,24 @@
 
         ['processSale', 'saveDebtPayment', 'saveExpense', 'saveWithdrawal', 'savePayableAbono', 'deleteSale', 'deleteDebt', 'deleteExpense'].forEach(fn => { try { withBankNotice(fn); } catch (err) {} });
 
+        // Conteo: perfumes vendidos (unidades; un combo cuenta sus perfumes), facturas y clientes distintos
+        function salesCounts(list) {
+            let units = 0, decants = 0; const who = new Set(); let inv = 0;
+            (list || []).forEach(s => {
+                if (!s || ['ANULADA', 'ANULADO', 'BORRADOR', 'CANCELADO'].includes(s.status)) return;
+                inv++;
+                (s.items || []).forEach(it => {
+                    const q = Math.max(0, parseInt(it.qty) || 0); if (!q) return;
+                    const p = products.find(x => String(x.id) === String(it.id));
+                    if (p && isComboProduct(p)) { const parts = comboParts(p); units += q * (parts.length ? parts.reduce((a, b) => a + Math.max(1, parseInt(b.qty) || 1), 0) : 1); return; }
+                    if (/decant/i.test(String(it.name || '') + ' ' + String(p && p.category || ''))) { decants += q; return; }
+                    units += q;
+                });
+                const k = s.clientId ? 'id:' + s.clientId : clientKey(s.clientName);
+                if (k && !/^cliente general$|^consumidor final$|^$/.test(k)) who.add(k);
+            });
+            return { units, decants, invoices: inv, clients: who.size };
+        }
         function updateDashboard() {
             const filter = document.getElementById('dash-month-filter')?.value || 'CURRENT';
             const now = new Date();
@@ -11255,6 +11296,21 @@
             if (document.getElementById('dash-total-customer-debts')) document.getElementById('dash-total-customer-debts').innerText = `$${customerDebtsVal.toLocaleString('es-CO')}`;
             if (document.getElementById('dash-stock-cost')) document.getElementById('dash-stock-cost').innerText = `$${stockCostVal.toLocaleString('es-CO')}`;
             if (document.getElementById('dash-total-payables')) document.getElementById('dash-total-payables').innerText = `$${payablesVal.toLocaleString('es-CO')}`;
+            try {
+                const salesCard = document.getElementById('dash-total-sales');
+                const grid = salesCard && salesCard.closest('.grid');
+                let row = document.getElementById('dash-count-row');
+                if (!row && grid) { row = document.createElement('div'); row.id = 'dash-count-row'; row.className = 'grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6'; grid.after(row); }
+                if (row) {
+                    const c = salesCounts(filteredSales), all = salesCounts(sales);
+                    const per = filter === 'ALL' ? 'desde el inicio' : (filter === 'CURRENT' ? 'este mes' : 'en ' + filter);
+                    const box = (ic, t, v, sub) => `<div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100"><p class="text-[11px] font-bold text-slate-400 uppercase">${ic} ${t}</p><h3 class="text-2xl font-black text-slate-900 mt-1">${v}</h3><p class="text-[10px] text-slate-400 font-semibold mt-0.5">${sub}</p></div>`;
+                    const tot = filter === 'ALL' ? '' : ' · total: ';
+                    row.innerHTML = box('🧴', 'Perfumes vendidos', c.units.toLocaleString('es-CO'), per + (c.decants ? ` · +${c.decants} decant(s)` : '') + (tot ? tot + all.units.toLocaleString('es-CO') : ''))
+                        + box('🧾', 'Facturas', c.invoices.toLocaleString('es-CO'), per + (tot ? tot + all.invoices.toLocaleString('es-CO') : ''))
+                        + box('👥', 'Clientes que compraron', c.clients.toLocaleString('es-CO'), per + ' (personas distintas)' + (tot ? tot + all.clients.toLocaleString('es-CO') : ''));
+                }
+            } catch (e) { console.warn('conteo', e); }
             // CONTROL FINANCIERO ADMIN
             const historicalPaidSales = sales.reduce((sum, s) => sum + saleCashPaid(s), 0) + generalAbonosTotal() + salesAdjustment + netCashMovesTotal();
             const totalWithdrawals = withdrawals.reduce((sum, w) => sum + (parseFloat(w.amount) || 0), 0);
@@ -12090,7 +12146,7 @@
                 </div>
                 <h3 class="font-black text-slate-900 pt-1">☀️ Hoy · ${new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                    ${tile('🧾', 'Ventas de hoy', moneySigned(tSales), `${todays.length} venta(s)${isAdmin ? ` · ganancia ${moneySigned(tProfit)}` : ''}`, "switchTab('pos')", '')}
+                    ${tile('🧾', 'Ventas de hoy', moneySigned(tSales), `${todays.length} factura(s) · ${salesCounts(todays).units} perfume(s)${isAdmin ? ` · ganancia ${moneySigned(tProfit)}` : ''}`, "switchTab('pos')", '')}
                     ${tile('🌐', 'Pedidos web', webPend, late.length ? `⏰ ${late.length} sin responder hace +${Math.round(lateMinutes() / 60 * 10) / 10} h` : (webPend ? 'por confirmar' : 'al día ✓'), "switchTab('web-orders')", late.length ? 'rose' : (webPend ? 'amber' : ''))}
                     ${tile('📦', 'Despachos pendientes', disp.length, disp.length ? 'ventas sin guía de envío' : 'todo despachado ✓', 'openDispatchPanel()', disp.length ? 'amber' : '')}
                     ${(() => { const r = returnableSoon(); return r.length ? tile('↩️', 'Puedes devolver', r.reduce((a, x) => a + x.units, 0) + ' u.', `${r[0].o.supplier || 'Proveedor'} · pagas el ${new Date(r[0].due + 'T00:00:00').toLocaleDateString('es-CO')}`, `openSupplierInvoice('${r[0].o.id}')`, 'sky') : ''; })()}
@@ -14885,7 +14941,7 @@
             pushBottle(b); saveDataLocalOnly();
             try { renderExpensesTable(); renderPayablesTable(); updateDashboard(); logAudit('Compra de frascos', b.name, `${qty} × ${moneySigned(unit)} = ${moneySigned(total)}${ref ? ' · ' + ref : ''} · ${how}`, '🧴'); } catch (er) {}
             window.__botSel = null; const s = document.getElementById('bot-search'); if (s) s.value = '';
-            renderBottlesPanel(); showToast(mode === 'had' ? `🧴 ${qty} × ${b.name} anotados · no salió plata de la caja` : `🧴 ${qty} × ${b.name} · ${moneySigned(total)} ${how} (no cuenta como gasto)`);
+            renderBottlesPanel(); showToast(mode === 'had' ? `🧴 ${qty} × ${b.name} anotados · no salió plata de la caja` : `🧴 ${qty} × ${b.name} · ${moneySigned(total)} ${how} · quedó anotado en Gastos como compra de frascos (inventario)`);
         }
         function buyBottles(id) { botPick('b', id); }
         function newBottleType() { document.getElementById('bot-search')?.focus(); }
@@ -14965,7 +15021,7 @@
             const unit = it.bottleId ? (o.status === 'BORRADOR' || !(parseFloat(it.bottleCost) > 0) ? (b ? parseFloat(b.cost) || 0 : parseFloat(it.bottleCost) || 0) : parseFloat(it.bottleCost) || 0) : 0;
             const sid = String(r.id).replace(/'/g, "\\'");
             const info = it.bottleId ? `<p class="text-[10px] font-bold text-amber-700 mt-0.5">Esencia ${moneySigned(r.cost)} + frasco ${moneySigned(unit)} = <b>${moneySigned(r.cost + unit)}</b> al stock · el proveedor solo cobra la esencia${b && o.status === 'BORRADOR' && (parseInt(b.stock) || 0) < r.qty ? ` · <span class="text-rose-600">solo tienes ${parseInt(b.stock) || 0} frascos</span>` : ''}</p>` : '';
-            const canPick = o.status === 'BORRADOR' || (o.status === 'EDITANDO' && (o.repairing || !(o.receivedItems || []).some(x => String(x.id) === String(r.id))));
+            const canPick = o.status === 'BORRADOR' || o.status === 'EDITANDO';
             if (ro || !canPick) return it.bottleId ? `<p class="text-[10px] font-bold text-amber-700 mt-1">🧴 ${escB(it.bottleName || (b && b.name) || 'Frasco propio')} (+${moneySigned(unit)} c/u)</p>` : '';
             if (!bottles.length && !it.bottleId) return '';
             const pr = products.find(x => String(x.id) === String(r.id)); const ownerId = pr ? String(stockOwner(pr).id) : String(r.id);
@@ -14975,11 +15031,53 @@
                 <option value="">Perfume completo (con su frasco)</option>${[...mine, ...rest].map(x => `<option value="${x.id}" ${String(x.id) === String(it.bottleId) ? 'selected' : ''}>Solo esencia + ${mine.includes(x) ? 'su envase' : 'mi frasco'}: ${escB(x.name)} · ${parseInt(x.stock) || 0} disp. · ${moneySigned(parseFloat(x.cost) || 0)}</option>`).join('')}</select></label>${info}</div>`;
         }
         function setOrderBottle(id, bid) {
+            const o0 = getActiveOrder();
+            if (o0 && o0.status === 'EDITANDO' && !o0.repairing && (o0.receivedItems || []).some(x => String(x.id) === String(id))) { changeInvoiceBottle(o0, id, bid); renderOrderItems(); return; }
             const o = ensureEditable(getActiveOrder()); if (!o) return;
             const it = o.items.find(x => String(x.id) === String(id)); if (!it) return;
             if (bid) { const b = bottleById(bid); it.bottleId = bid; it.bottleName = b ? b.name : ''; if (o.status === 'EDITANDO') it.bottleCost = b ? parseFloat(b.cost) || 0 : 0; } else { delete it.bottleId; delete it.bottleName; delete it.bottleCost; }
             persistOrder(o); renderOrderItems();
             if (bid) showToast('Escribe en el precio solo lo que te cobra el proveedor por la esencia');
+        }
+        // Factura ya cargada: cambiar el frasco propio de un perfume (o quitarlo). Los frascos se devuelven/descuentan
+        // y el costo se corrige en lo que queda en stock y en lo ya vendido (la ganancia de esas ventas se ajusta)
+        function changeInvoiceBottle(o, pid, newBid) {
+            const it = (o.receivedItems || []).find(x => String(x.id) === String(pid)); if (!it) return false;
+            const oldBid = it.bottleId || ''; newBid = newBid || '';
+            if (String(oldBid) === String(newBid)) return false;
+            const ob = oldBid ? bottleById(oldBid) : null, nb = newBid ? bottleById(newBid) : null;
+            if (newBid && !nb) return false;
+            const qty = parseInt(it.qty) || 0, ess = parseFloat(it.cost) || 0;
+            const oldU = oldBid ? (parseFloat(it.bottleCost) || (ob ? parseFloat(ob.cost) || 0 : 0)) : 0;
+            const newU = nb ? parseFloat(nb.cost) || 0 : 0;
+            if (nb && (parseInt(nb.stock) || 0) < qty) { alert(`No alcanzan los frascos "${nb.name}": necesitas ${qty} y tienes ${parseInt(nb.stock) || 0}.\n\nRegistra la compra en 🧴 Mis frascos y vuelve a intentarlo.`); return false; }
+            const l = invLines({ ...o, items: o.receivedItems }).find(x => x.id === String(pid));
+            const sold = l ? l.sold : 0, left0 = l ? l.canReturn : 0, name = l ? l.name : (it.name || pid);
+            if (!confirm(`Cambiar el frasco de ${name} (${qty} u. de esta factura):\n\n${ob ? ob.name : 'Perfume completo (sin frasco propio)'} (${moneySigned(oldU)}) → ${nb ? nb.name : 'Perfume completo (sin frasco propio)'} (${moneySigned(newU)})\n\nCosto de cada perfume: ${moneySigned(ess + oldU)} → ${moneySigned(ess + newU)}${sold ? `\nSe corrige también la ganancia de ${sold} ya vendida(s).` : ''}\nLa factura del proveedor no cambia (solo cobra la esencia). ¿Cambiar?`)) return false;
+            const label = `pedido #${o.number} (cambio de frasco)`;
+            if (ob && qty) { ob.used = Math.max(0, bottleUsedNet(ob) - qty); ob.stock = (parseInt(ob.stock) || 0) + qty; bottleLog(ob, `+${qty} regresan (${label})`); pushBottle(ob); }
+            if (nb && qty) { nb.used = bottleUsedNet(nb) + qty; nb.stock = (parseInt(nb.stock) || 0) - qty; bottleLog(nb, `−${qty} usados en ${label}`); pushBottle(nb); }
+            const p = products.find(x => String(x.id) === String(pid));
+            if (p && Math.abs(newU - oldU) >= 0.5) {
+                const owner = stockOwner(p); const layers = costLayers(owner); let left = left0;
+                for (let i = layers.length - 1; i >= 0 && left > 0; i--) {
+                    const ly = layers[i]; if (Math.abs(ly.cost - (ess + oldU)) >= 0.5 || ly.qty <= 0) continue;
+                    const n = Math.min(left, ly.qty);
+                    if (n === ly.qty) ly.cost = ess + newU; else { ly.qty -= n; layers.splice(i + 1, 0, { qty: n, cost: ess + newU }); }
+                    left -= n;
+                }
+                applyCostLayers(owner, layers, ess + newU); pushProductStock(owner);
+            }
+            const soldFix = Math.abs(newU - oldU) >= 0.5 ? fixSoldCost(o, pid, ess + oldU, ess + newU, sold) : { units: 0, ids: [] };
+            [o.items || [], o.receivedItems || []].forEach(arr => arr.forEach(r => {
+                if (String(r.id) !== String(pid)) return;
+                if (nb) { r.bottleId = String(nb.id); r.bottleName = nb.name; r.bottleCost = newU; } else { delete r.bottleId; delete r.bottleName; delete r.bottleCost; }
+            }));
+            persistOrder(o); saveDataLocalOnly();
+            try { logAudit('Frasco cambiado en factura de proveedor', name, `${ob ? ob.name : 'sin frasco'} → ${nb ? nb.name : 'sin frasco'} · costo ${moneySigned(ess + oldU)} → ${moneySigned(ess + newU)}${soldFix.units ? ' · ' + soldFix.units + ' vendida(s) corregida(s)' : ''}`, '🧴'); } catch (e) {}
+            try { renderInventoryTable(); renderPosProducts(); updateDashboard(); } catch (e) {}
+            showToast(`🧴 ${name}: ahora cuesta ${moneySigned(ess + newU)} c/u${soldFix.units ? ` · ${soldFix.units} vendida(s) corregida(s)` : ''}`);
+            return true;
         }
         // Al cargar / editar / devolver: el frasco propio va al costo del stock y sale (o vuelve) del inventario de frascos
         (function wrapBottlesOnStock() {
