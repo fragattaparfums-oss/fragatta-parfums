@@ -8507,7 +8507,8 @@
         function dayMovesByMethod(key) {
             const map = {};
             const hit = d => typeof key === 'function' ? (!!d && !isNaN(d) && key(d)) : dayKey(d) === key;
-            const row = k => (map[k || 'sin'] = map[k || 'sin'] || { in: 0, fees: 0, out: 0, refunds: 0, detail: [] });
+            // Lo guardado sin cuenta (datos viejos) se toma como Efectivo, que es la opción por defecto; antes se perdía y el saldo no cuadraba
+            const row = k => { const id = (k && accountList().some(m => m.id === k)) ? k : (k || 'efectivo'); return (map[id] = map[id] || { in: 0, fees: 0, out: 0, refunds: 0, detail: [] }); };
             const debtBySale = {};
             debts.forEach(d => { if (d.saleId && d.saleId !== 'Gral' && d.saleId !== 'General') debtBySale[d.saleId] = (debtBySale[d.saleId] || 0) + (parseFloat(d.amount) || 0); });
             sales.forEach(s => {
@@ -11455,7 +11456,16 @@
                 if (npSub && falta > 0.5) npSub.innerHTML = `${npSub.innerText}<br><span class="text-amber-600">Cuenta las facturas completas; aún falta cobrar ${moneySigned(Math.round(falta))}</span>`;
             } catch (er) {}
             if (document.getElementById('dash-total-customer-debts')) document.getElementById('dash-total-customer-debts').innerText = `$${customerDebtsVal.toLocaleString('es-CO')}`;
-            if (document.getElementById('dash-stock-cost')) document.getElementById('dash-stock-cost').innerText = `$${stockCostVal.toLocaleString('es-CO')}`;
+            // Frascos comprados sin usar: no se suman a nada, solo se muestran aparte como mercancía
+            let bottleInvVal = 0;
+            try { bottleInvVal = (bottles || []).reduce((a, b) => a + Math.max(0, parseInt(b.stock) || 0) * (parseFloat(b.cost) || 0), 0); } catch (er) {}
+            if (document.getElementById('dash-stock-cost')) {
+                const stEl = document.getElementById('dash-stock-cost');
+                stEl.innerText = `$${Math.round(stockCostVal).toLocaleString('es-CO')}`;
+                let stSub = document.getElementById('dash-stock-cost-sub');
+                if (!stSub) { stSub = document.createElement('p'); stSub.id = 'dash-stock-cost-sub'; stSub.className = 'text-[10px] text-slate-400 font-semibold mt-0.5'; stEl.after(stSub); }
+                stSub.innerText = bottleInvVal > 0.5 ? `Aparte: frascos guardados ${moneySigned(Math.round(bottleInvVal))} (mercancía, no es plata)` : '';
+            }
             if (document.getElementById('dash-total-payables')) document.getElementById('dash-total-payables').innerText = `$${payablesVal.toLocaleString('es-CO')}`;
             try {
                 const salesCard = document.getElementById('dash-total-sales');
@@ -12069,6 +12079,40 @@
             m.classList.remove('hidden');
             renderAccountsPanel();
         }
+        // ¿Cuánta plata debería tener el negocio? Desde el inicio: lo cobrado menos todo lo que salió
+        function shouldHaveBreakdown() {
+            const n = v => parseFloat(v) || 0;
+            const cobrado = sales.reduce((a, x) => a + saleCashPaid(x), 0) + generalAbonosTotal();
+            const inicial = n(typeof bankSavings !== 'undefined' ? bankSavings : 0) + n(typeof salesAdjustment !== 'undefined' ? salesAdjustment : 0);
+            let entradas = 0, salidas = 0; (cashMoves || []).forEach(mv => { const a = n(mv && mv.amount); if (a <= 0) return; if (mv.type === 'in') entradas += a; else if (mv.type === 'out') salidas += a; });
+            let prov = 0, frascos = 0, gastos = 0;
+            expenses.forEach(e => { const a = n(e.amount); if (e.asset === 'frascos') frascos += a; else if (isSupplierPaymentExpense(e)) prov += a; else gastos += a; });
+            const retiros = withdrawals.reduce((a, w) => a + n(w.amount), 0);
+            const total = inicial + cobrado + entradas - salidas - prov - frascos - gastos - retiros;
+            let transit = 0; try { transit = transitTotals().amount; } catch (er) {}
+            let cuentas = 0; try { cuentas = accountBalances().reduce((a, b) => a + b.balance, 0); } catch (er) {}
+            return { inicial, cobrado, entradas, salidas, prov, frascos, gastos, retiros, total, transit, cuentas };
+        }
+        function shouldHaveHtml() {
+            const r = shouldHaveBreakdown(); const mo = v => moneySigned(Math.round(v));
+            const row = (t, v, c) => Math.abs(v) < 0.5 ? '' : `<div class="flex justify-between"><span>${t}</span><b class="${c}">${v > 0 && c.includes('emerald') ? '+' : ''}${mo(v)}</b></div>`;
+            const diff = r.cuentas + r.transit - r.total;
+            return `<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1 text-[11px]">
+                <h4 class="font-black text-slate-800 text-xs">🧮 ¿Cuánta plata debería tener el negocio?</h4>
+                <p class="text-[10px] text-slate-500">Desde el inicio: lo cobrado menos todo lo que ha salido. Lo que te deben los clientes NO cuenta (todavía no es plata).</p>
+                ${row('Saldo inicial / ajustes', r.inicial, 'text-emerald-700')}
+                ${row('💰 Cobrado a clientes (ventas y abonos)', r.cobrado, 'text-emerald-700')}
+                ${row('➕ Otras entradas (aportes)', r.entradas, 'text-emerald-700')}
+                ${row('🧾 Pagado a proveedores', -r.prov, 'text-rose-600')}
+                ${row('🧴 Compra de frascos', -r.frascos, 'text-rose-600')}
+                ${row('📉 Gastos (publicidad, envíos, comisiones…)', -r.gastos, 'text-rose-600')}
+                ${row('👥 Retiros de socios', -r.retiros, 'text-rose-600')}
+                ${row('➖ Otras salidas', -r.salidas, 'text-rose-600')}
+                <div class="flex justify-between border-t border-slate-300 pt-1 text-sm"><span class="font-black">Debería tener</span><b class="${r.total < -0.5 ? 'text-rose-600' : 'text-slate-900'}">${mo(r.total)}</b></div>
+                ${r.transit > 0.5 ? `<p class="text-[10px] text-sky-700">De eso, ${mo(r.transit)} está en camino (Wompi / contra entrega) y aún no llega a tus cuentas.</p>` : ''}
+                ${Math.abs(diff) > 0.5 ? `<p class="text-[10px] text-amber-700">Tus cuentas suman ${mo(r.cuentas + r.transit)} (con lo que está en camino): ${mo(Math.abs(diff))} ${diff > 0 ? 'más' : 'menos'} que esto, por los ajustes de saldo que hiciste en las cuentas.</p>` : '<p class="text-[10px] text-emerald-700 font-bold">✅ Cuadra con lo que suman tus cuentas.</p>'}
+            </div>`;
+        }
         let accDetailOpen = '';
         function renderAccountsPanel() {
             const m = document.getElementById('accounts-modal'); if (!m) return;
@@ -12097,6 +12141,7 @@
                     <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3"><p class="text-[10px] font-bold uppercase text-purple-700">👤 En tu cuenta personal</p><p class="text-base font-black text-purple-900">${moneySigned(sum(per))}</p></div>
                     <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3 cursor-pointer" onclick="openTransitPanel()"><p class="text-[10px] font-bold uppercase text-sky-700">💸 En camino</p><p class="text-base font-black text-sky-900">${moneySigned(transit)}</p></div>
                 </div>
+                ${(() => { try { return shouldHaveHtml(); } catch (er) { return ''; } })()}
                 <div class="space-y-2">${biz.map(card).join('')}</div>
                 ${per.length ? `<div class="space-y-2"><h4 class="font-black text-purple-800">👤 Cuenta personal <span class="font-normal text-slate-500">(plata del negocio que entró a tu cuenta)</span></h4>${per.map(card).join('')}</div>` : ''}
                 <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
