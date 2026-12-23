@@ -1897,6 +1897,10 @@
                     <input type="number" id="edit-sale-shipbiz" min="0" placeholder="0" class="w-full bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-rose-800 font-bold focus:outline-none">
                     <p class="text-[10px] text-slate-500 mt-1">Lo que pagaste a la transportadora. No se le cobra al cliente ni sale en su factura; se resta de la ganancia del negocio (y de los socios). No tienes que ponerlo en gastos.</p>
                 </div>
+                <label class="flex items-center gap-2 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2 font-bold text-teal-800 cursor-pointer">
+                    <input type="checkbox" id="edit-sale-dispatch" class="w-4 h-4"> 📦 Pendiente por despachar
+                    <span class="font-normal text-[10px] text-slate-500">(sale en Despachos para imprimir la guía)</span>
+                </label>
                 <div>
                     <label class="block font-bold text-slate-600 mb-1">Total Final de la Venta ($):</label>
                     <input type="number" id="edit-sale-total" min="0" required class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-emerald-800 font-black focus:outline-none">
@@ -2394,6 +2398,8 @@
                         <button onclick="sendInvoiceWhatsApp()" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold" title="Enviar por WhatsApp">💬</button>
                         <button onclick="sendInvoiceEmail()" class="px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-bold" title="Enviar por Gmail"><i class="fa-solid fa-envelope"></i></button>
                     </span>
+                    <button onclick="(() => { const id = (document.getElementById('print-invoice-id')?.innerText || '').trim(); if (sales.some(x => x.id === id)) printCourierLabels([id]); else showToast('Primero confirma la venta', 'error'); })()" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-500 text-slate-950 rounded-xl text-xs font-bold" title="Guía para el domiciliario">🛵 Guía</button>
+                    <button onclick="saveInvoiceImage()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold" title="Guardar o compartir como imagen">📷 Imagen</button>
                     <button onclick="triggerPrint()" class="px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5">
                         <i class="fa-solid fa-print"></i> Imprimir
                     </button>
@@ -3856,6 +3862,34 @@
             if (m) m.classList.add('hidden');
         }
 
+        // ---------- Guardar como imagen (factura y etiquetas) ----------
+        function loadHtml2Canvas(win) {
+            const w = win || window;
+            if (w.html2canvas) return Promise.resolve(w.html2canvas);
+            return new Promise((res, rej) => { const sc = w.document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = () => res(w.html2canvas); sc.onerror = () => rej(new Error('sin internet')); w.document.head.appendChild(sc); });
+        }
+        async function saveNodeAsImage(node, fileName, win) {
+            const w = win || window;
+            const h2c = await loadHtml2Canvas(w);
+            const toBlob = c => new Promise((r, j) => { try { c.toBlob(r, 'image/png'); } catch (er) { j(er); } });
+            let blob;
+            try { blob = await toBlob(await h2c(node, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false })); }
+            catch (er) { // alguna foto de otro sitio bloquea la imagen: se crea sin esas fotos
+                blob = await toBlob(await h2c(node, { scale: 2, backgroundColor: '#ffffff', logging: false, ignoreElements: el => el.tagName === 'IMG' && !String(el.src || '').startsWith('data:') })); }
+            const file = new File([blob], fileName, { type: 'image/png' });
+            try { if (w.navigator.canShare && w.navigator.canShare({ files: [file] })) { await w.navigator.share({ files: [file], title: fileName }); return 'shared'; } } catch (er) { if (er && er.name === 'AbortError') return 'cancel'; }
+            const a = w.document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; w.document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+            return 'saved';
+        }
+        async function saveInvoiceImage() {
+            const area = document.getElementById('printable-area'); if (!area) return;
+            const node = [...area.children].find(c => !c.classList.contains('hidden') && c.offsetHeight > 0) || area;
+            const id = (document.getElementById('print-invoice-id')?.innerText || 'factura').trim();
+            const isLabel = node.id === 'label-doc';
+            showToast('Preparando imagen…');
+            try { const r = await saveNodeAsImage(node, `${isLabel ? 'Guia' : 'Factura'}-${id}.png`.replace(/[^\w.\-]+/g, '-')); if (r === 'saved') showToast('Imagen guardada en Descargas'); }
+            catch (er) { showToast('No se pudo crear la imagen (revisa el internet)', 'error'); }
+        }
         function triggerPrint() {
             window.print();
         }
@@ -3944,6 +3978,7 @@
                         <td class="p-4 font-bold text-emerald-600">$${paidVal.toLocaleString('es-CO')}</td>
                         <td class="p-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${s.status === 'PAGADO' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${s.status}</span>${s.status !== 'PAGADO' && salePending(s) > 0.01 ? `<span class="block text-[10px] font-black text-rose-600 mt-1">Debe ${moneySigned(salePending(s))}</span>` : ''}${isAdmin && s.lowMargin ? `<span class="block text-[10px] font-black ${s.belowCost ? 'text-rose-600' : 'text-amber-600'} mt-1">⚠ ${s.belowCost ? 'Bajo el costo' : 'Ganancia baja'}${s.marginPct !== undefined ? ' (' + Math.round(s.marginPct) + '%)' : ''}</span>` : ''}</td>
                         <td class="p-4 text-center space-x-1">
+                            <button onclick="printCourierLabels(['${s.id}'])" class="p-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg transition" title="Guía para el domiciliario">🛵</button>
                             <button onclick='showPrintPreview("invoice", ${JSON.stringify(s).replace(/'/g, "&#39;")})' class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition" title="Ver / Imprimir Factura"><i class="fa-solid fa-print"></i></button>
                             <button onclick="sendInvoiceById('${s.id}', 'wa')" class="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-lg transition" title="Enviar factura por WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
                             <button onclick="openShipModal('${s.id}')" class="p-1.5 ${s.shipGuide ? 'bg-sky-600 text-white' : 'bg-sky-50 hover:bg-sky-100 text-sky-600'} rounded-lg transition" title="Envío: transportadora y número de guía"><i class="fa-solid fa-truck-fast"></i></button>
@@ -6421,6 +6456,10 @@
             pushSale(s);
             // Envío que paga el negocio: no se cobra ni sale en la factura; queda como gasto automático de esta venta
             if (ctx.shipBiz > 0) { try { setShipRealCost(s.id, ctx.shipBiz); } catch (er) { console.error(er); } }
+            else if ((parseFloat(s.shipping) || 0) > 0 && s.shipRealCost === undefined) {
+                // El cliente paga el envío: entra con la venta y sale cuando se le paga al domiciliario / transportadora
+                try { setShipRealCost(s.id, parseFloat(s.shipping) || 0); } catch (er) { console.error(er); }
+            }
             { const sb = document.getElementById('pos-ship-biz'); if (sb) sb.value = 0; }
             if (ctx.webOrderId) { markWebOrder(ctx.webOrderId, { status: 'VENDIDO', saleId: s.id }); pendingWebOrderId = ''; renderWebOrderBanner(); }
             const em = document.getElementById('pos-client-email'); if (em) em.value = '';
@@ -7466,6 +7505,7 @@
                         if (fxEl) fxEl.value = (s.sellerComFixed !== undefined && s.sellerComFixed !== null && s.sellerComFixed !== '') ? s.sellerComFixed : '';
                         if (cEl) cEl.value = Math.round(parseFloat(s.cost) || 0);
                         { const sbEl = document.getElementById('edit-sale-shipbiz'); if (sbEl) sbEl.value = s.shipRealCost !== undefined ? s.shipRealCost : ''; }
+                        { const dEl = document.getElementById('edit-sale-dispatch'); if (dEl) { let on = false; try { on = needsShipping(s); } catch (er) {} dEl.checked = on; dEl.dataset.orig = on ? '1' : '0'; } }
                         sel.onchange = () => {
                             const u = sellerById(sel.value);
                             if (pctEl) pctEl.value = sel.value === (s.sellerUid || '') ? (parseFloat(s.sellerPct) || 0) : (u ? parseFloat(u.commissionPct) || 0 : '');
@@ -7487,6 +7527,7 @@
                     const fxRaw = (document.getElementById('edit-sale-comfixed')?.value || '').trim();
                     const costRaw = document.getElementById('edit-sale-cost')?.value;
                     const sbRaw = (document.getElementById('edit-sale-shipbiz')?.value || '').trim();
+                    const dEl = document.getElementById('edit-sale-dispatch'); const dispNew = dEl ? dEl.checked : null; const dispOld = dEl ? dEl.dataset.orig === '1' : null;
                     const before = sales.find(x => x.id === saleId);
                     const b = before ? { uid: before.sellerUid || '', pct: parseFloat(before.sellerPct) || 0, fx: before.sellerComFixed, cost: parseFloat(before.cost) || 0, sb: before.shipRealCost } : null;
                     const r = sv.apply(this, arguments);
@@ -7522,6 +7563,11 @@
                                 setShipRealCost(s.id, nv === undefined ? '' : nv);
                                 ch.push(nv ? `envío que pagas tú ${moneySigned(nv)}` : 'envío que pagas tú quitado');
                             }
+                        }
+                        if (dispNew !== null && dispNew !== dispOld) {
+                            if (dispNew) { s.toDispatch = true; delete s.noShip; ch.push('📦 quedó pendiente por despachar'); }
+                            else { delete s.toDispatch; s.noShip = true; ch.push('📦 ya no está pendiente por despachar'); }
+                            if (isFirebaseConnected && db) db.collection('sales').doc(String(s.id)).set({ toDispatch: !!s.toDispatch, noShip: !!s.noShip }, { merge: true });
                         }
                         if (ch.length) {
                             pushSale(s); saveDataLocalOnly(); renderTablesViews();
@@ -8439,7 +8485,9 @@
                 const cur = parseFloat(x.cost) || 0;
                 if (known && sug > 0.5 && cur < sug * 0.4) out.nocost.push({ s: x, cur, sug: Math.round(sug) });
             });
-            out.total = out.dup.length + out.orphan.length + out.dates.length + out.nocost.length;
+            // 5) Envíos que pagó el cliente pero nunca se anotó lo que se le pagó al domiciliario (la plata quedaba de más en la caja)
+            out.ship = sales.filter(x => (parseFloat(x.shipping) || 0) > 0 && (x.shipRealCost === undefined || x.shipRealCost === null) && !x.shipChecked && !['ANULADA', 'ANULADO', 'BORRADOR', 'CANCELADO'].includes(String(x.status || '').toUpperCase()));
+            out.total = out.dup.length + out.orphan.length + out.dates.length + out.nocost.length + out.ship.length;
             return out;
         }
         function doctorFixDup(id) {
@@ -8480,6 +8528,21 @@
             pushSale(x); saveDataLocalOnly(); try { renderTablesViews(); updateDashboard(); } catch (e) {}
             renderDataDoctor(); showToast(ok ? `Costo de ${x.id} corregido` : 'Listo, ese costo queda como está');
         }
+        function doctorFixShip(id, ok) {
+            const x = sales.find(z => String(z.id) === String(id)); if (!x) return renderDataDoctor();
+            if (ok) { setShipRealCost(x.id, parseFloat(x.shipping) || 0); try { logAudit('Registró pago de envío', x.id, moneySigned(parseFloat(x.shipping) || 0), '🩺'); } catch (e) {} }
+            else { x.shipChecked = true; pushSale(x); saveDataLocalOnly(); }
+            try { renderExpensesTable(); updateDashboard(); } catch (e) {}
+            renderDataDoctor(); showToast(ok ? `Envío de ${x.id} anotado como salida` : 'Listo, ese envío queda como está');
+        }
+        function doctorFixAllShip() {
+            const list = dataDoctorIssues().ship; if (!list.length) return;
+            const tot = list.reduce((a, x) => a + (parseFloat(x.shipping) || 0), 0);
+            if (!confirm(`¿Anotar como salida el pago al domiciliario de ${list.length} envío(s) por ${moneySigned(tot)} en total?`)) return;
+            list.forEach(x => setShipRealCost(x.id, parseFloat(x.shipping) || 0));
+            try { logAudit('Registró pagos de envío', `${list.length} ventas`, moneySigned(tot), '🩺'); renderExpensesTable(); updateDashboard(); } catch (e) {}
+            renderDataDoctor(); showToast('Envíos anotados como salida');
+        }
         function openDataDoctor() {
             let m = document.getElementById('doctor-modal');
             if (!m) { m = document.createElement('div'); m.id = 'doctor-modal'; m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4'; m.onclick = e => { if (e.target === m) m.classList.add('hidden'); }; document.body.appendChild(m); }
@@ -8499,6 +8562,7 @@
                 ${sec('🗑️ Abonos de ventas borradas', 'La venta se borró pero su abono seguía sumando en la caja.', r.orphan.map(d => box(`${d.client || 'Cliente'} · <b>${mo(d.amount)}</b> · venta ${d.saleId} · ${d.date || ''}`, b(`doctorFixOrphan('${d.id}', true)`, 'Saldo a favor', 'bg-sky-600 text-white') + b(`doctorFixOrphan('${d.id}', false)`, 'Borrar (se devolvió)', 'bg-slate-100 text-slate-700'))))}
                 ${sec('📅 Facturas con fecha del día siguiente', 'Ventas hechas de noche que quedaron con la fecha de mañana (a las 12:00 p. m.).', r.dates.map(x => box(`<b>${x.s.id}</b> · ${x.s.clientName || ''} · quedó ${String(x.s.date || '').split(' ')[0]} → debería ser <b>${x.to.split('-').reverse().join('/')}</b>${x.sure ? ' <span class="text-emerald-600 font-bold">(seguro)</span>' : ' <span class="text-amber-600 font-bold">(revisa)</span>'}`, b(`doctorFixDate('${x.s.id}', true)`, 'Pasar al día anterior', 'bg-emerald-600 text-white') + b(`doctorFixDate('${x.s.id}', false)`, 'Está bien', 'bg-slate-100 text-slate-700'))))}
                 ${sec('💸 Ventas sin costo (inflan la ganancia)', 'Quedaron guardadas con costo $0 o muy bajo, así que TODA la venta contaba como ganancia. Se sugiere el costo actual del perfume.', (r.nocost || []).map(x => box(`<b>${x.s.id}</b> · ${x.s.clientName || ''} · venta ${mo(x.s.total)} · costo guardado <b class="text-rose-600">${mo(x.cur)}</b> → sugerido <b>${mo(x.sug)}</b>`, b(`doctorFixCost('${x.s.id}', true)`, 'Poner el costo', 'bg-emerald-600 text-white') + b(`doctorFixCost('${x.s.id}', false)`, 'Está bien', 'bg-slate-100 text-slate-700'))))}
+                ${(r.ship || []).length ? `<div class="space-y-1.5"><div class="flex justify-between items-center gap-2"><p class="font-black text-slate-800">🛵 Envíos cobrados sin anotar el pago al domiciliario</p>${r.ship.length > 1 ? b('doctorFixAllShip()', 'Anotar todos', 'bg-emerald-600 text-white') : ''}</div><p class="text-[11px] text-slate-500">El cliente pagó el envío (entró a la caja), pero no se anotó la salida cuando le pagaste al domiciliario o a la transportadora. Por eso la caja mostraba plata de más.</p>${r.ship.map(x => box(`<b>${x.id}</b> · ${x.clientName || ''} · envío <b>${mo(x.shipping)}</b> · ${String(x.date || '').split(' ')[0]}`, b(`doctorFixShip('${x.id}', true)`, 'Anotar salida', 'bg-emerald-600 text-white') + b(`doctorFixShip('${x.id}', false)`, 'No lo pagué yo', 'bg-slate-100 text-slate-700'))).join('')}</div>` : ''}
                 <p class="text-[10px] text-slate-400">Lo que no se puede detectar solo: facturas en abono que al editarlas quedaron como PAGADO. Si ves una así, ábrela con Editar y pon lo que de verdad ha pagado.</p>
             </div>`;
         }
@@ -17428,20 +17492,25 @@
                 sumCobrar += viaCarrier ? 0 : owe;
                 const units = (s.items || []).reduce((a, i) => a + (parseInt(i.qty) || 0), 0);
                 const qr = addr ? await qrDataUrl('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr + (/(medell|antioq|colomb)/i.test(addr) ? '' : ', Colombia'))) : '';
+                const cobAmt = owe > 0.5 ? owe : total;
+                const prods = (s.items || []).filter(i => (parseInt(i.qty) || 0) > 0).map(i => { const q = parseInt(i.qty) || 0; const pu = parseFloat(i.price) || 0; return `<div class="pi"><span>${q} × ${e(i.name || '')}</span><span class="pp">${e(moneySigned(Math.round(pu * q)))}</span></div>`; }).join('');
+                const shipLine = (parseFloat(s.shipping) || 0) > 0 ? `<div class="pi pp2"><span>Envío</span><span>${e(moneySigned(Math.round(parseFloat(s.shipping) || 0)))}</span></div>` : '';
+                const cobroBoth = `<div class="pay cob ifcob"><div class="big">💵 COBRAR ${e(moneySigned(cobAmt))}</div><div class="sm">${owe > 0.5 ? `Total del pedido ${e(moneySigned(total))}${paid > 0 ? ` · ya abonó ${e(moneySigned(paid))}` : ''}` : `Total del pedido ${e(moneySigned(total))}`}</div></div><div class="pay ok ifnocob"><div class="big">✅ YA PAGÓ</div><div class="sm">NO cobrar nada al cliente</div></div>`;
                 const cobro = owe > 0.5
                     ? `<div class="pay cob"><div class="big">💵 COBRAR ${e(moneySigned(owe))}</div><div class="sm">Total del pedido ${e(moneySigned(total))}${paid > 0 ? ` · ya abonó ${e(moneySigned(paid))}` : ''}${viaCarrier ? ' · lo cobra la transportadora' : ''}</div></div>`
                     : `<div class="pay ok"><div class="big">✅ YA PAGÓ</div><div class="sm">NO cobrar nada al cliente</div></div>`;
                 labels.push(`<section class="lb">
                     <div class="hd"><img src="${logo}" onerror="this.style.display='none'"><div><b>FRAGATTA PARFUMS</b><div class="sm">Domicilio · ${e(s.id)} · ${e(String(s.date || '').split(' ')[0])}</div></div><div class="moto">🛵</div></div>
-                    ${cobro}
+                    <div data-owe="${owe > 0.5 ? 1 : 0}" class="cobwrap">${cobroBoth}</div>
                     <div class="row"><div class="who"><div class="k">ENTREGAR A</div><div class="name">${e(String(s.clientName || 'Cliente').toUpperCase())}</div>
                         ${phone ? `<div class="ph">📞 ${e(phone)}</div>` : ''}
                         <div class="k">DIRECCIÓN</div><div class="addr">📍 ${e(addr || 'Sin dirección: llamar al cliente')}</div></div>
                         ${qr ? `<div class="qr"><img src="${qr}"><div class="sm">Escanea para<br>ver el mapa</div></div>` : ''}</div>
                     ${s.deliveryNote ? `<div class="note">📝 ${e(s.deliveryNote)}</div>` : ''}
+                    ${prods ? `<div class="prods"><div class="k">PRODUCTOS</div>${prods}${shipLine}</div>` : ''}
                     <div class="sm">📦 Paquete: ${units || 1} perfume${units === 1 ? '' : 's'} · manejar con cuidado (vidrio)</div>
                     <div class="chk"><div class="k">AL ENTREGAR, MARCA:</div>
-                        ${owe > 0.5 ? '<span>☐ Pagó en efectivo</span><span>☐ Pagó por transferencia</span><span>☐ No pagó</span>' : '<span>☐ Entregado</span>'}<span>☐ No estaba / no recibió</span></div>
+                        <span class="ifcob">☐ Pagó en efectivo</span><span class="ifcob">☐ Pagó por transferencia</span><span class="ifcob">☐ No pagó</span><span class="ifnocob">☐ Entregado</span><span>☐ No estaba / no recibió</span></div>
                     <div class="sign"><span>Recibí conforme: ____________________</span><span>Hora: ________</span></div>
                     ${waTxt ? `<div class="ft">¿Algún problema? Escríbenos al WhatsApp ${e(waTxt)}</div>` : ''}
                 </section>`);
@@ -17465,7 +17534,25 @@
                 .sign{margin-top:auto;display:flex;justify-content:space-between;font-size:3mm;gap:2mm} .ft{font-size:2.8mm;text-align:center;color:#333;border-top:1px solid #ccc;padding-top:1.2mm}
                 .route table{width:100%;border-collapse:collapse;font-size:2.9mm} .route td,.route th{border-bottom:1px solid #ddd;padding:1mm;vertical-align:top;text-align:left} .r{text-align:right!important}
                 @media screen{body{background:#eee;display:flex;flex-wrap:wrap;gap:6mm;padding:6mm} .lb{background:#fff}}
-            </style></head><body>${labels.join('')}${route}<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`);
+                .prods{border:1px solid #ccc;border-radius:2mm;padding:1.2mm 2.5mm;font-size:3.3mm} .pi{display:flex;justify-content:space-between;gap:2mm;font-weight:bold} .prods .k{margin-top:0}
+                body:not(.prices) .pp, body:not(.prices) .pp2{display:none} .lb .ifcob,.lb .ifnocob{display:none}
+                .lb.cob-on .ifcob{display:block} .lb.cob-off .ifnocob{display:block} .chk .ifcob,.chk .ifnocob{display:none!important} .lb.cob-on .chk .ifcob{display:inline!important} .lb.cob-off .chk .ifnocob{display:inline!important}
+                .cobsel{font-size:13px;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap} .cobsel button{border:1px solid #bbb;background:#fff;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer} .cobsel button.on{background:#111;color:#fff}
+                @media print{.cobsel{display:none!important}}
+                .bar{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px} .bar button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer}
+                .wrapL{display:flex;flex-direction:column;gap:6px;align-items:flex-start} .imgb{background:#0284c7;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer}
+                @media print{.bar,.imgb{display:none!important} .wrapL{display:block}}
+            </style></head><body>
+                <div class="bar"><button onclick="window.print()" style="background:#111;color:#fff">🖨️ Imprimir</button><button onclick="saveAll()" style="background:#0284c7;color:#fff">📷 Guardar ${list.length > 1 ? 'todas como imágenes' : 'como imagen'}</button><label style="display:flex;align-items:center;gap:6px;font-weight:700;background:#fff;border-radius:10px;padding:8px 12px"><input type="checkbox" id="showp" onchange="document.body.classList.toggle('prices', this.checked)"> 💲 Mostrar precios</label><span id="st" style="color:#555"></span></div>
+                ${labels.map((l, i) => `<div class="wrapL">${l}<div class="cobsel"><b style="align-self:center">El domiciliario:</b><button data-i="${i}" data-v="on" onclick="setCob(${i},'on')">💵 Cobra</button><button data-i="${i}" data-v="off" onclick="setCob(${i},'off')">✅ No cobra (ya pagó)</button></div><button class="imgb" onclick="saveOne(${i})">📷 Guardar / compartir imagen</button></div>`).join('')}${route ? `<div class="wrapL">${route}<button class="imgb" onclick="saveOne(${labels.length})">📷 Guardar hoja de ruta</button></div>` : ''}
+                <script>
+                const names=${JSON.stringify(list.map(x => 'Domicilio-' + String(x.id).replace(/[^\w\-]+/g, '-') + '.png').concat(['Hoja-de-ruta.png']))};
+                function st(t){document.getElementById('st').textContent=t;}
+                function setCob(i,v){const lb=document.querySelectorAll('.lb')[i];lb.classList.remove('cob-on','cob-off');lb.classList.add('cob-'+v);document.querySelectorAll('.cobsel button[data-i="'+i+'"]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+                document.querySelectorAll('.cobwrap').forEach((w,i)=>setCob(i,w.dataset.owe==='1'?'on':'off'));
+                async function saveOne(i){st('Preparando imagen…');try{const r=await window.opener.saveNodeAsImage(document.querySelectorAll('.lb')[i],names[i],window);st(r==='saved'?'✅ Guardada en Descargas':'');}catch(e){st('No se pudo crear la imagen (revisa el internet)');}}
+                async function saveAll(){const n=document.querySelectorAll('.lb').length;for(let i=0;i<n;i++){await saveOne(i);}}
+                <\/script></body></html>`);
             w.document.close();
         }
         function printLabelForSale(id) {
