@@ -1853,12 +1853,13 @@
 
     <!-- MODAL EDITAR VENTA -->
     <div id="sale-edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
-        <div class="bg-white border border-slate-200 w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="bg-white border border-slate-200 w-full max-w-3xl rounded-3xl p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 class="font-bold text-slate-900 text-lg border-b border-slate-100 pb-3 flex items-center gap-2">
                 <i class="fa-solid fa-pen-to-square text-purple-600"></i> Corregir Venta / Cliente
             </h3>
             <form onsubmit="saveEditedSale(event)" class="space-y-3 text-xs">
                 <input type="hidden" id="edit-sale-id">
+                <div id="edit-sale-detail" class="space-y-3"></div>
                 <div>
                     <label class="block font-bold text-slate-600 mb-1">Fecha Exacta:</label>
                     <input type="date" id="edit-sale-date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none">
@@ -7513,6 +7514,182 @@
             w._v5 = true; window.openAdminModal = w;
         }
 
+        // ===================== EDITAR FACTURA: DETALLE COMPLETO =====================
+        // Muestra todo (productos, cuentas, pagos, comisión) y recalcula en vivo. Precio, costo y regalo se cambian aquí;
+        // cantidades o productos distintos van por "Devolución / cambio" (para que el stock quede bien).
+        function esdItems() {
+            const st = window.__esd; if (!st) return [];
+            return st.lines.map(l => ({ ...l.orig, price: l.gift ? 0 : l.price, cost: l.cost, gift: l.gift || undefined }));
+        }
+        function esdVal(id) { return parseFloat(document.getElementById(id)?.value) || 0; }
+        function esdFees(s) { return expenses.filter(e => e.auto === 'fee' && (e.ref === s.id || debts.some(d => d.id === e.ref && d.saleId === s.id))).reduce((a, e) => a + (parseFloat(e.amount) || 0), 0); }
+        function esdOpen(s) {
+            const items = Array.isArray(s.items) ? s.items : [];
+            window.__esd = {
+                id: s.id, paidTouched: false,
+                wasPaid: s.status === 'PAGADO' || (parseFloat(s.paid) || 0) >= (parseFloat(s.total) || 0) - 0.01,
+                // lo que no es productos ni envío ni descuento (por ejemplo una venta vieja sin detalle) se respeta
+                extra: Math.round((parseFloat(s.total) || 0) - items.reduce((a, it) => a + (parseFloat(it.price) || 0) * (parseInt(it.qty) || 0), 0) - (parseFloat(s.shipping) || 0) + (parseFloat(s.discount) || 0)),
+                lines: items.map(it => ({ orig: { ...it }, name: it.name || '', qty: parseInt(it.qty) || 0, price: parseFloat(it.price) || 0, cost: Math.round(parseFloat(it.cost) || 0), gift: !!it.gift, p0: parseFloat(it.price) || 0, c0: Math.round(parseFloat(it.cost) || 0), g0: !!it.gift, list: parseFloat(it.listPrice) || parseFloat((products.find(x => String(x.id) === String(it.id)) || {}).price) || parseFloat(it.price) || 0 })),
+                orig: { total: parseFloat(s.total) || 0, cost: parseFloat(s.cost) || 0, paid: parseFloat(s.paid) || 0, shipping: parseFloat(s.shipping) || 0, discount: parseFloat(s.discount) || 0 }
+            };
+            // Si las líneas no suman el costo guardado (ventas viejas), se reparte para que cuadre
+            const st = window.__esd, sum = st.lines.reduce((a, l) => a + l.cost * l.qty, 0), oc = st.orig.cost;
+            if (st.lines.length && Math.abs(sum - oc) > 1) {
+                const base = sum > 0 ? sum : st.lines.reduce((a, l) => a + l.price * l.qty, 0);
+                st.lines.forEach(l => { if (!l.qty) return; l.cost = Math.round(oc * ((sum > 0 ? l.cost : l.price) * l.qty) / (base || 1) / l.qty); l.c0 = l.cost; });
+            }
+            const pEl = document.getElementById('edit-sale-paid'); if (pEl) pEl.addEventListener('input', () => { if (window.__esd) window.__esd.paidTouched = true; });
+            const sh = document.getElementById('edit-sale-shipping'), dc = document.getElementById('edit-sale-discount');
+            if (sh) sh.oninput = () => esdRecalc(true); if (dc) dc.oninput = () => esdRecalc(true);
+            ['edit-sale-total', 'edit-sale-paid', 'edit-sale-shipbiz', 'edit-sale-pct', 'edit-sale-comfixed', 'edit-sale-seller'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', () => esdRecalc(false)); if (el) el.addEventListener('change', () => esdRecalc(false)); });
+            const cEl = document.getElementById('edit-sale-cost');
+            if (cEl) cEl.oninput = () => { // costo total escrito a mano: se reparte entre los productos
+                const st2 = window.__esd; const c = Math.max(0, parseFloat(cEl.value) || 0); const cur = st2.lines.reduce((a, l) => a + l.cost * l.qty, 0);
+                const base = cur > 0 ? cur : st2.lines.reduce((a, l) => a + l.price * l.qty, 0);
+                if (base > 0) st2.lines.forEach(l => { if (l.qty) l.cost = Math.round(c * ((cur > 0 ? l.cost : l.price) * l.qty) / base / l.qty); });
+                esdRender(false); esdRecalc(false, true);
+            };
+            esdRender(true);
+        }
+        function esdSet(i, field, v) {
+            const st = window.__esd; if (!st || !st.lines[i]) return; const l = st.lines[i];
+            if (field === 'gift') { l.gift = !l.gift; if (!l.gift && !(l.price > 0)) l.price = l.list || l.p0; }
+            else l[field] = Math.max(0, parseFloat(v) || 0);
+            if (field === 'gift') esdRender(false);
+            esdRecalc(field !== 'cost');
+        }
+        function esdRender(first) {
+            const st = window.__esd, s = st && sales.find(x => x.id === st.id); const box = document.getElementById('edit-sale-detail'); if (!st || !s || !box) return;
+            const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const ab = debts.filter(d => d.saleId === s.id).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+            let pm = ''; try { pm = payMethodName(s.paymentMethod || 'efectivo'); } catch (e) { pm = s.paymentMethod || ''; }
+            const inp = 'w-full bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-right font-bold';
+            box.innerHTML = `
+                <div class="bg-slate-900 text-white rounded-2xl p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                    <div><p class="text-slate-400 font-bold uppercase text-[9px]">Factura</p><p class="font-black">${esc(s.id)}</p></div>
+                    <div><p class="text-slate-400 font-bold uppercase text-[9px]">Hecha</p><p class="font-black">${esc(s.date || '')}</p></div>
+                    <div><p class="text-slate-400 font-bold uppercase text-[9px]">Pagó con</p><p class="font-black">${esc(pm)}</p></div>
+                    <div><p class="text-slate-400 font-bold uppercase text-[9px]">Vendió</p><p class="font-black">${esc(s.sellerName || 'Dueño')}${s.sellerUid ? ` · ${s.sellerComFixed !== undefined && s.sellerComFixed !== null && s.sellerComFixed !== '' ? 'fijo' : (parseFloat(s.sellerPct) || 0) + '%'}` : ''}</p></div>
+                    ${s.origin || s.source || s.webOrderId ? `<div class="col-span-2"><p class="text-slate-400 font-bold uppercase text-[9px]">Origen</p><p class="font-black">${esc(s.webOrderId ? '🌐 Web ' + s.webOrderId : (s.origin || s.source))}</p></div>` : ''}
+                    ${s.createdBy ? `<div class="col-span-2"><p class="text-slate-400 font-bold uppercase text-[9px]">La hizo</p><p class="font-black">${esc(s.createdBy)}</p></div>` : ''}
+                </div>
+                <div class="border border-slate-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex justify-between items-center gap-2"><p class="font-black text-slate-800">🧾 Productos de esta factura</p>${typeof openReturnModal === 'function' && st.lines.length ? `<button type="button" onclick="closeSaleEditModal(); openReturnModal('${esc(s.id)}')" class="bg-amber-50 border border-amber-200 text-amber-800 px-2 py-1 rounded-lg font-bold text-[10px]">↩️ Cambiar cantidades / productos</button>` : ''}</div>
+                    ${st.lines.length ? `<div class="overflow-x-auto"><table class="w-full text-[11px] min-w-[560px]"><thead><tr class="text-[9px] uppercase text-slate-500"><th class="text-left py-1">Producto</th><th class="text-center">Cant.</th><th class="text-right w-24">Precio c/u</th><th class="text-right w-24">Costo c/u</th><th class="text-center">🎁</th><th class="text-right">Subtotal</th><th class="text-right">Ganancia</th></tr></thead><tbody>
+                        ${st.lines.map((l, i) => `<tr class="border-t border-slate-100 ${l.gift ? 'bg-pink-50/60' : ''}">
+                            <td class="py-1.5 pr-1 font-bold text-slate-800">${esc(l.name)}${l.gift ? ' <span class="text-pink-600 text-[9px] font-black">REGALO</span>' : ''}${(!l.gift && l.list > l.price + 0.5) ? `<span class="block text-[9px] text-slate-400 font-normal">Precio normal ${moneySigned(l.list)}</span>` : ''}</td>
+                            <td class="text-center font-black">${l.qty}</td>
+                            <td class="px-1">${l.gift ? '<p class="text-right text-pink-600 font-black">$0</p>' : `<input type="number" min="0" step="100" value="${Math.round(l.price)}" oninput="esdSet(${i}, 'price', this.value)" class="${inp}">`}</td>
+                            <td class="px-1"><input type="number" min="0" step="100" value="${Math.round(l.cost)}" oninput="esdSet(${i}, 'cost', this.value)" class="${inp}"></td>
+                            <td class="text-center"><button type="button" onclick="esdSet(${i}, 'gift')" class="w-7 h-7 rounded-md border ${l.gift ? 'bg-pink-500 border-pink-500 text-white' : 'bg-white border-slate-200'}">🎁</button></td>
+                            <td class="text-right font-bold" id="esd-sub-${i}"></td>
+                            <td class="text-right font-black" id="esd-pr-${i}"></td>
+                        </tr>`).join('')}
+                    </tbody></table></div>
+                    <p class="text-[10px] text-slate-500">Cambia el precio o el costo de cada producto y todo se recalcula abajo. Para cambiar cantidades o poner otro producto usa <b>↩️ Cambiar cantidades / productos</b> (así el stock queda bien).</p>` : '<p class="text-slate-400 font-bold">Esta venta no tiene detalle de productos. Corrige el total y el costo abajo.</p>'}
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1" id="esd-acct"></div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1" id="esd-gain"></div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-1">
+                    <p class="font-black text-slate-800">💵 Pagos de esta factura</p>
+                    ${ab.length ? ab.map(d => { let m = ''; try { m = d.paymentMethod ? payMethodName(d.paymentMethod) : ''; } catch (e) {} return `<div class="flex justify-between gap-2 text-[11px] border-t border-slate-100 pt-1"><span class="text-slate-600">${esc(d.date || '')}${m ? ' · ' + esc(m) : ''}${d.concept ? ' · ' + esc(d.concept) : ''}</span><b>${moneySigned(parseFloat(d.amount) || 0)}</b></div>`; }).join('') : '<p class="text-[11px] text-slate-500">Sin abonos aparte: se cobró al facturar.</p>'}
+                    <div id="esd-pay" class="pt-1"></div>
+                </div>
+                <div id="esd-changes"></div>`;
+            esdRecalc(false, true);
+        }
+        function esdRecalc(setTotal, noRender) {
+            const st = window.__esd, s = st && sales.find(x => x.id === st.id); if (!st || !s) return;
+            const f = v => moneySigned(Math.round(v));
+            const prods = st.lines.reduce((a, l) => a + (l.gift ? 0 : l.price) * l.qty, 0);
+            const cost = st.lines.reduce((a, l) => a + l.cost * l.qty, 0);
+            const tEl = document.getElementById('edit-sale-total'), pEl = document.getElementById('edit-sale-paid'), cEl = document.getElementById('edit-sale-cost');
+            const ship = esdVal('edit-sale-shipping'), disc = esdVal('edit-sale-discount');
+            if (setTotal && tEl && st.lines.length) {
+                const t = Math.max(0, Math.round(prods + ship - disc + st.extra)); tEl.value = t;
+                if (pEl && st.wasPaid && !st.paidTouched) pEl.value = t;
+            }
+            if (cEl && st.lines.length && document.activeElement !== cEl) cEl.value = Math.round(cost);
+            const total = esdVal('edit-sale-total'), paid = esdVal('edit-sale-paid'), realCost = st.lines.length ? cost : esdVal('edit-sale-cost');
+            const stEl = document.getElementById('edit-sale-status'); if (stEl) stEl.value = paid >= total - 0.01 ? 'PAGADO' : 'ABONO';
+            st.lines.forEach((l, i) => {
+                const sub = (l.gift ? 0 : l.price) * l.qty, pr = sub - l.cost * l.qty;
+                const a = document.getElementById('esd-sub-' + i), b = document.getElementById('esd-pr-' + i);
+                if (a) a.innerHTML = l.gift ? '<span class="text-pink-600">Regalo</span>' : f(sub);
+                if (b) { b.textContent = f(pr); b.className = 'text-right font-black ' + (pr < 0 ? 'text-rose-600' : 'text-purple-700'); }
+            });
+            const fees = esdFees(s);
+            const sbRaw = (document.getElementById('edit-sale-shipbiz')?.value || '').trim();
+            const shipBiz = sbRaw === '' ? 0 : Math.max(0, parseFloat(sbRaw) || 0);
+            const clientShipIsExpense = shipBiz === 0 && ship > 0; // el envío que paga el cliente sale de la caja para el domiciliario
+            const shipOut = shipBiz > 0 ? shipBiz : (clientShipIsExpense ? ship : 0);
+            const gross = total - ship - realCost - fees - (shipBiz > 0 ? shipBiz : 0);
+            // comisión del vendedor con lo que hay escrito
+            let com = 0; const sid = document.getElementById('edit-sale-seller')?.value || '';
+            if (sid) { const t = Object.assign({}, s, { items: esdItems(), cost: realCost, discount: disc, total, paid, sellerPct: esdVal('edit-sale-pct') }); const fx = (document.getElementById('edit-sale-comfixed')?.value || '').trim(); if (fx !== '') t.sellerComFixed = parseFloat(fx) || 0; else delete t.sellerComFixed; try { com = saleCommission(t).full; } catch (e) {} }
+            const row = (k, v, cls) => `<div class="flex justify-between gap-2 text-[11px] ${cls || ''}"><span>${k}</span><b>${v}</b></div>`;
+            const acct = document.getElementById('esd-acct');
+            if (acct) acct.innerHTML = `<p class="font-black text-slate-800">🧮 Cuenta del cliente</p>
+                ${row('Productos', f(prods))}${st.extra ? row('Otros valores de la factura', f(st.extra)) : ''}${ship ? row('+ Envío que paga el cliente', f(ship)) : ''}${disc ? row('− Descuento', '−' + f(disc), 'text-purple-700') : ''}
+                ${row('= Total factura', f(total), 'border-t border-slate-300 pt-1 text-sm font-black')}${Math.abs(total - st.orig.total) > 0.5 ? row('Antes', f(st.orig.total), 'text-slate-400') : ''}`;
+            const gain = document.getElementById('esd-gain');
+            if (gain) gain.innerHTML = `<p class="font-black text-emerald-900">📈 Lo que te deja</p>
+                ${row('Vendido (sin envío)', f(total - ship))}${row('− Costo de la mercancía', '−' + f(realCost))}${fees > 0.5 ? row('− Comisión del pago (datáfono/plataforma)', '−' + f(fees)) : ''}${shipBiz > 0 ? row('− Envío que pagas tú', '−' + f(shipBiz)) : ''}
+                ${row('= Ganancia de la venta', f(gross), 'border-t border-emerald-300 pt-1 font-black ' + (gross < 0 ? 'text-rose-600' : ''))}
+                ${sid ? row('− Comisión del vendedor', '−' + f(com), 'text-indigo-700') + row('= Para ti', f(gross - com), 'border-t border-emerald-300 pt-1 text-sm font-black text-emerald-800') : ''}
+                ${shipOut > 0 && clientShipIsExpense ? `<p class="text-[10px] text-emerald-800/70">El envío de ${f(ship)} lo paga el cliente: entra y sale de la caja para el domiciliario (no es ganancia).</p>` : ''}`;
+            const pay = document.getElementById('esd-pay');
+            if (pay) { const pend = Math.max(0, total - paid), extraPaid = Math.max(0, paid - total); pay.innerHTML = `${row('Cobrado', f(paid), 'border-t border-slate-200 pt-1')}${pend > 0.5 ? row('Falta por cobrar', f(pend), 'text-rose-600 font-black') : row('Estado', extraPaid > 0.5 ? 'Pagó de más ' + f(extraPaid) + ' (queda saldo a favor)' : '✅ Pagada', 'text-emerald-700')}`; }
+            const ch = esdChanges(prods, realCost, total, paid);
+            const cbox = document.getElementById('esd-changes');
+            if (cbox) cbox.innerHTML = ch.length ? `<div class="bg-amber-50 border border-amber-300 rounded-2xl p-3"><p class="font-black text-amber-900">✏️ Lo que vas a cambiar al guardar</p>${ch.map(x => `<p class="text-[11px] text-amber-900">• ${x}</p>`).join('')}</div>` : '';
+            try { editSaleComPreview(); } catch (e) {}
+        }
+        function esdChanges(prods, cost, total, paid) {
+            const st = window.__esd; if (!st) return []; const f = v => moneySigned(Math.round(v)); const out = [];
+            st.lines.forEach(l => {
+                if (l.gift !== l.g0) out.push(`${l.name}: ${l.gift ? 'ahora va de 🎁 regalo' : 'ya no es regalo'}`);
+                else if (!l.gift && Math.abs(l.price - l.p0) > 0.5) out.push(`${l.name}: precio ${f(l.p0)} → ${f(l.price)}`);
+                if (Math.abs(l.cost - l.c0) > 0.5) out.push(`${l.name}: costo ${f(l.c0)} → ${f(l.cost)} c/u`);
+            });
+            if (Math.abs(esdVal('edit-sale-shipping') - st.orig.shipping) > 0.5) out.push(`Envío ${f(st.orig.shipping)} → ${f(esdVal('edit-sale-shipping'))}`);
+            if (Math.abs(esdVal('edit-sale-discount') - st.orig.discount) > 0.5) out.push(`Descuento ${f(st.orig.discount)} → ${f(esdVal('edit-sale-discount'))}`);
+            if (Math.abs(total - st.orig.total) > 0.5) out.push(`Total ${f(st.orig.total)} → ${f(total)}`);
+            if (Math.abs(cost - st.orig.cost) > 0.5) out.push(`Costo ${f(st.orig.cost)} → ${f(cost)}`);
+            if (Math.abs(paid - st.orig.paid) > 0.5) out.push(`Cobrado ${f(st.orig.paid)} → ${f(paid)}` + (paid < st.orig.paid - 0.5 ? ` <b>⚠️ Solo si le devolviste ${f(st.orig.paid - paid)} al cliente. Si no, escribe ${f(st.orig.paid)} en "Monto cobrado" y le queda como saldo a favor.</b>` : ''));
+            return out;
+        }
+        function wrapSaleEditDetail() {
+            const op = window.openSaleEditModal;
+            if (typeof op === 'function' && !op._esd) {
+                const w = function (saleId) { const r = op.apply(this, arguments); const s = sales.find(x => x.id === saleId); if (s) { try { esdOpen(s); } catch (e) { console.error(e); } } return r; };
+                w._esd = true; Object.keys(op).forEach(k => w[k] = op[k]); window.openSaleEditModal = w;
+            }
+            const sv = window.saveEditedSale;
+            if (typeof sv === 'function' && !sv._esd) {
+                const w = function (e) {
+                    const st = window.__esd; const s = st && sales.find(x => x.id === document.getElementById('edit-sale-id')?.value);
+                    const ch = [];
+                    if (s && st && st.id === s.id && Array.isArray(s.items) && st.lines.length) {
+                        st.lines.forEach((l, i) => {
+                            const it = s.items[i]; if (!it) return;
+                            if (l.gift !== l.g0) { if (l.gift) { if (it.listPrice === undefined) it.listPrice = l.p0; it.gift = true; it.price = 0; } else { delete it.gift; it.price = l.price; } ch.push(`${l.name}: ${l.gift ? 'regalo' : 'ya no es regalo'}`); }
+                            else if (!l.gift && Math.abs(l.price - l.p0) > 0.5) { if (it.listPrice === undefined) it.listPrice = l.p0; it.price = l.price; ch.push(`${l.name}: precio ${moneySigned(l.p0)} → ${moneySigned(l.price)}`); }
+                            if (Math.abs(l.cost - l.c0) > 0.5 || Math.abs((parseFloat(it.cost) || 0) - l.cost) > 0.5) { it.cost = l.cost; if (Math.abs(l.cost - l.c0) > 0.5) ch.push(`${l.name}: costo → ${moneySigned(l.cost)} c/u`); }
+                        });
+                        const cEl = document.getElementById('edit-sale-cost'); if (cEl) cEl.value = Math.round(st.lines.reduce((a, l) => a + l.cost * l.qty, 0));
+                    }
+                    const r = sv.apply(this, arguments);
+                    if (s && ch.length) { try { pushSale(s); saveDataLocalOnly(); logAudit('Editó productos de una venta', s.id, ch.join(' · '), '🧾'); renderTablesViews(); updateDashboard(); } catch (er) {} }
+                    window.__esd = null;
+                    return r;
+                };
+                w._esd = true; Object.keys(sv).forEach(k => w[k] = sv[k]); window.saveEditedSale = w;
+            }
+        }
         function wrapSaleEdit() {
             const op = window.openSaleEditModal;
             if (typeof op === 'function' && !op._v6) {
@@ -7682,7 +7859,8 @@
             let fee = 0; try { fee = paymentFee(Math.max(0, prods + ship - disc), document.getElementById('pos-pay-method')?.value || 'efectivo') || 0; } catch (e) {}
             const profit = prods - disc - cost - fee;
             const com = fixed !== null ? fixed : Math.max(0, profit) * pct / 100;
-            return { name: u.name, pct, fixed, profit, fee, com, mine: profit - com };
+            const lines = comLinesFrom(cart.map(i => ({ name: i.name, qty: i.qty, price: i.price, cost: itemUnitCost(i), gift: i.gift })), cost, disc, fee, com);
+            return { name: u.name, pct, fixed, profit, fee, com, mine: profit - com, lines };
         }
         function posComPreview() {
             const box = document.getElementById('pos-com-box'), out = document.getElementById('pos-com-preview'); if (!box || !out) return;
@@ -7693,7 +7871,7 @@
             if (!c) return;
             out.innerHTML = sellerSession
                 ? `💼 Tu comisión en esta venta: <b>${moneySigned(Math.round(c.com))}</b>`
-                : `💼 ${c.name} se lleva <b>${moneySigned(Math.round(c.com))}</b>${c.fixed !== null ? ' (valor fijo)' : ` (${c.pct}% de la ganancia de ${moneySigned(Math.round(c.profit))})`}${isAdmin ? ` · a ti te quedan <b>${moneySigned(Math.round(c.mine))}</b>` : ''}${c.fee > 0.5 ? `<br><span class="font-normal text-indigo-700">Ya se restó ${moneySigned(Math.round(c.fee))} de la comisión del pago.</span>` : ''}${c.profit < 0 ? '<br><span class="text-rose-600">Esta venta no deja ganancia: no hay comisión.</span>' : ''}`;
+                : `💼 ${c.name} se lleva <b>${moneySigned(Math.round(c.com))}</b>${c.fixed !== null ? ' (valor fijo)' : ` (${c.pct}% de la ganancia de ${moneySigned(Math.round(c.profit))})`}${isAdmin ? ` · a ti te quedan <b>${moneySigned(Math.round(c.mine))}</b>` : ''}${c.fee > 0.5 ? `<br><span class="font-normal text-indigo-700">Ya se restó ${moneySigned(Math.round(c.fee))} de la comisión del pago.</span>` : ''}${c.profit < 0 ? '<br><span class="text-rose-600">Esta venta no deja ganancia: no hay comisión.</span>' : ''}${!sellerSession && isAdmin && c.lines.length > 1 ? comLinesTable(c.lines, { seller: c.name, noRev: true }) : ''}`;
         }
         function sellerOptions(selected) {
             return '<option value="">Dueño (sin comisión)</option>' + allSellers().map(u => `<option value="${u.uid}" ${u.uid === selected ? 'selected' : ''}>${u.name} · ${u.commissionPct || 0}% de la ganancia</option>`).join('');
@@ -7794,10 +7972,77 @@
             const fx = (v('edit-sale-comfixed') || '').trim();
             const t = Object.assign({}, s, { sellerPct: parseFloat(v('edit-sale-pct')) || 0, discount: parseFloat(v('edit-sale-discount')) || 0, total: parseFloat(v('edit-sale-total')) || 0, paid: parseFloat(v('edit-sale-paid')) || 0, cost: v('edit-sale-cost') !== '' ? parseFloat(v('edit-sale-cost')) || 0 : s.cost });
             if (fx !== '') t.sellerComFixed = parseFloat(fx) || 0; else delete t.sellerComFixed;
+            if (window.__esd && window.__esd.id === s.id) t.items = esdItems();
             const c = saleCommission(t);
-            out.innerHTML = `Ganancia de la venta: ${moneySigned(Math.round(c.profit))} → comisión <b>${moneySigned(Math.round(c.full))}</b>${fx !== '' ? ' (valor fijo)' : ` (${t.sellerPct}%)`}`;
+            out.innerHTML = `Ganancia de la venta: ${moneySigned(Math.round(c.profit))} → comisión <b>${moneySigned(Math.round(c.full))}</b>${fx !== '' ? ' (valor fijo)' : ` (${t.sellerPct}%)`} · para ti <b>${moneySigned(Math.round(c.profit - c.full))}</b>`;
+            try { const r = saleComLines(t); out.innerHTML += comLinesTable(r.lines, { seller: (sellerById(sellerId) || {}).name || 'Vendedor' }); } catch (e) {}
         }
 
+        // Reparte la ganancia de una venta por producto: cuánto deja cada uno, cuánto es del vendedor y cuánto queda para ti.
+        // El descuento y la comisión del pago se reparten según lo que vale cada producto; la comisión según la ganancia de cada uno.
+        function comLinesFrom(items, costTotal, disc, other, comFull) {
+            const L = (items || []).map(it => { const q = parseInt(it.qty) || 0; return { name: it.name || '', qty: q, gift: !!it.gift, rev: (parseFloat(it.price) || 0) * q, rawCost: (parseFloat(it.cost) || 0) * q }; });
+            const rev = L.reduce((a, l) => a + l.rev, 0), raw = L.reduce((a, l) => a + l.rawCost, 0);
+            const ct = costTotal === null || costTotal === undefined ? raw : (parseFloat(costTotal) || 0);
+            L.forEach(l => {
+                l.cost = raw > 0 ? ct * l.rawCost / raw : (rev > 0 ? ct * l.rev / rev : ct / Math.max(1, L.length));
+                const share = rev > 0 ? l.rev / rev : 0;
+                l.profit = l.rev - l.cost - (parseFloat(disc) || 0) * share - (parseFloat(other) || 0) * share;
+            });
+            const pos = L.reduce((a, l) => a + Math.max(0, l.profit), 0);
+            L.forEach(l => { l.com = pos > 0 ? comFull * Math.max(0, l.profit) / pos : 0; l.mine = l.profit - l.com; });
+            return L;
+        }
+        function saleComLines(s) {
+            const c = saleCommission(s);
+            const prods = (s.items || []).reduce((a, it) => a + (parseFloat(it.price) || 0) * (parseInt(it.qty) || 0), 0);
+            const disc = parseFloat(s.discount) || 0, cost = parseFloat(s.cost) || 0;
+            const other = Math.max(0, prods - disc - cost - c.profit);
+            return { c, lines: comLinesFrom(s.items, cost, disc, other, c.full) };
+        }
+        function comLinesTable(lines, opts) {
+            const o = opts || {}; const f = v => moneySigned(Math.round(v));
+            const tot = lines.reduce((a, l) => ({ rev: a.rev + l.rev, profit: a.profit + l.profit, com: a.com + l.com, mine: a.mine + l.mine }), { rev: 0, profit: 0, com: 0, mine: 0 });
+            return `<table class="w-full text-[11px] mt-1.5"><thead><tr class="text-[10px] uppercase text-slate-500"><th class="text-left py-1">Producto</th>${o.noRev ? '' : '<th class="text-right">Vendido</th>'}<th class="text-right">Ganancia</th><th class="text-right">${o.seller || 'Vendedor'}</th><th class="text-right">Tú</th></tr></thead><tbody>
+                ${lines.map(l => `<tr class="border-t border-slate-200/70"><td class="py-1 font-bold text-slate-800">${l.qty} × ${l.name}${l.gift ? ' 🎁' : ''}</td>${o.noRev ? '' : `<td class="text-right">${l.gift ? 'Regalo' : f(l.rev)}</td>`}<td class="text-right font-bold ${l.profit < 0 ? 'text-rose-600' : 'text-purple-700'}">${f(l.profit)}</td><td class="text-right font-black text-indigo-700">${f(l.com)}</td><td class="text-right font-black text-emerald-700">${f(l.mine)}</td></tr>`).join('')}
+                ${lines.length > 1 || o.total ? `<tr class="border-t-2 border-slate-300 font-black"><td class="py-1">Total</td>${o.noRev ? '' : `<td class="text-right">${f(tot.rev)}</td>`}<td class="text-right text-purple-700">${f(tot.profit)}</td><td class="text-right text-indigo-700">${f(tot.com)}</td><td class="text-right text-emerald-700">${f(tot.mine)}</td></tr>` : ''}
+            </tbody></table>`;
+        }
+        // Ventas de un vendedor en el mes: producto por producto, cuánto ganó él y cuánto te quedó a ti
+        function openSellerProducts(uid) {
+            const mk = document.getElementById('team-month')?.value || getMonthKey(new Date());
+            const list = sales.filter(x => x.sellerUid === uid && x.status !== 'ANULADA' && (mk === 'ALL' || getMonthKey(new Date(x.rawDate || 0)) === mk)).sort((a, b) => new Date(b.rawDate || 0) - new Date(a.rawDate || 0));
+            const name = (sellerById(uid) || {}).name || (list[0] && list[0].sellerName) || 'Vendedor';
+            const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            let m = document.getElementById('sellerprod-modal');
+            if (!m) { m = document.createElement('div'); m.id = 'sellerprod-modal'; m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3'; m.onclick = e => { if (e.target === m) m.classList.add('hidden'); }; document.body.appendChild(m); }
+            const byProd = {}; let T = { rev: 0, profit: 0, com: 0, mine: 0, units: 0 };
+            const blocks = list.map(x => {
+                const r = saleComLines(x);
+                r.lines.forEach(l => { const k = l.name; const b = byProd[k] = byProd[k] || { name: k, qty: 0, rev: 0, profit: 0, com: 0, mine: 0, gift: true }; if (!l.gift) b.gift = false; b.qty += l.qty; b.rev += l.rev; b.profit += l.profit; b.com += l.com; b.mine += l.mine; T.rev += l.rev; T.profit += l.profit; T.com += l.com; T.mine += l.mine; if (!l.gift) T.units += l.qty; });
+                const hasFixed = x.sellerComFixed !== undefined && x.sellerComFixed !== null && x.sellerComFixed !== '';
+                return `<div class="border border-slate-200 rounded-2xl p-3">
+                    <div class="flex justify-between gap-2 text-[11px]"><p class="font-black text-slate-800">${esc(x.id)} · ${esc(x.clientName || '')}</p><p class="text-slate-500 font-bold">${esc(String(x.date || '').split(',')[0])} · ${hasFixed ? 'comisión fija' : (parseFloat(x.sellerPct) || 0) + '%'}${r.c.pending > 0.5 ? ' · <span class="text-amber-600">falta que el cliente pague</span>' : ''}</p></div>
+                    ${comLinesTable(r.lines, { seller: esc(name) })}
+                    ${isAdmin ? `<button onclick="document.getElementById('sellerprod-modal').classList.add('hidden'); openSaleEditModal('${x.id}')" class="mt-1.5 text-[10px] font-bold text-sky-700">✏️ Cambiar comisión o costo de esta venta</button>` : ''}
+                </div>`;
+            });
+            const f = v => moneySigned(Math.round(v));
+            const prodRows = Object.values(byProd).sort((a, b) => b.com - a.com);
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-3xl shadow-2xl p-5 space-y-3 max-h-[92vh] overflow-y-auto text-xs">
+                <div class="flex justify-between items-center"><h3 class="text-lg font-black text-slate-900">💼 ${esc(name)}: productos vendidos ${mk === 'ALL' ? '(todo)' : '· ' + mk}</h3><button onclick="document.getElementById('sellerprod-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="bg-slate-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-slate-500">Vendió</p><p class="text-base font-black">${f(T.rev)}</p><p class="text-[10px] text-slate-500">${list.length} venta(s) · ${T.units} producto(s)</p></div>
+                    <div class="bg-purple-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-purple-700">Ganancia</p><p class="text-base font-black text-purple-800">${f(T.profit)}</p></div>
+                    <div class="bg-indigo-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-indigo-700">Para ${esc(name)}</p><p class="text-base font-black text-indigo-800">${f(T.com)}</p></div>
+                    <div class="bg-emerald-50 rounded-2xl p-2.5"><p class="text-[10px] font-bold uppercase text-emerald-700">Para ti</p><p class="text-base font-black text-emerald-800">${f(T.mine)}</p></div>
+                </div>
+                ${prodRows.length ? `<div class="bg-slate-50 rounded-2xl p-3"><p class="font-black text-slate-800">Resumen por producto</p>${comLinesTable(prodRows, { seller: esc(name), total: true })}</div>` : ''}
+                ${blocks.join('') || '<p class="text-center text-slate-400 py-6 font-bold">No tiene ventas en este periodo</p>'}
+                <p class="text-[10px] text-slate-500">Ganancia = precio − costo − su parte del descuento y de la comisión del pago. La comisión se reparte entre los productos según lo que deja cada uno. Para cambiar el % o poner un valor fijo de una venta: ✏️ en esa venta.</p>
+            </div>`;
+            m.classList.remove('hidden');
+        }
         function saleCommission(s) {
             const pct = parseFloat(s.sellerPct) || 0;
             const hasFixed = s.sellerComFixed !== undefined && s.sellerComFixed !== null && s.sellerComFixed !== '';
@@ -7860,7 +8105,7 @@
             tb.innerHTML = rows.length ? rows.map(r => {
                 const owed = Math.max(0, r.earned - r.paid);
                 return `<tr class="border-t border-slate-100">
-                    <td class="p-2.5 font-bold text-slate-800">${r.name}</td><td class="p-2.5">${r.n} · ${moneySigned(r.sold)}</td>
+                    <td class="p-2.5 font-bold text-slate-800">${r.name}<button onclick="openSellerProducts('${r.uid}')" class="block mt-1 bg-indigo-50 border border-indigo-200 text-indigo-800 px-2 py-0.5 rounded-lg font-bold text-[10px]">📋 Ver productos</button></td><td class="p-2.5">${r.n} · ${moneySigned(r.sold)}</td>
                     <td class="p-2.5 font-bold text-purple-700">${moneySigned(r.profit)}</td>
                     <td class="p-2.5 font-black text-emerald-600">${moneySigned(Math.round(r.full || 0))}<span class="block text-[10px] text-slate-500 font-bold whitespace-normal">${r.pending > 0.5 ? `Ya cobrado a clientes: ${moneySigned(Math.round(r.earned))} · falta que paguen: ${moneySigned(Math.round(r.pending))}` : 'Los clientes ya pagaron todo'}</span></td>
                     <td class="p-2.5 font-bold">${moneySigned(r.paid)}</td>
@@ -8150,7 +8395,7 @@
         }
 
         function initV4() {
-            wrapProcessSale(); wrapSaveDebtPayment(); wrapDeletes(); wrapShowPrintPreview(); wrapLogout(); wrapOpenAdminModal(); wrapSaleEdit(); wrapPayMethodSaves(); wrapMarginCheck(); wrapSavePayableDue(); wrapExpenseType();
+            wrapProcessSale(); wrapSaveDebtPayment(); wrapDeletes(); wrapShowPrintPreview(); wrapLogout(); wrapOpenAdminModal(); wrapSaleEdit(); wrapSaleEditDetail(); wrapPayMethodSaves(); wrapMarginCheck(); wrapSavePayableDue(); wrapExpenseType();
             fillPayMethodSelects(); fillPosClients(); renderUserBadge();
             ['pos-payment-status', 'pos-abono-amount', 'pos-shipping-cost', 'pos-discount-amount'].forEach(id => document.getElementById(id)?.addEventListener('input', updatePosFeeNote));
             document.getElementById('pos-payment-status')?.addEventListener('change', updatePosFeeNote);
