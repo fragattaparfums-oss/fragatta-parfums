@@ -848,12 +848,21 @@
                                         </div>
                                         <div class="flex items-center justify-between pt-1">
                                             <label class="text-xs text-slate-600 font-bold">Método de Pago:</label>
-                                            <select id="pos-pay-method" onchange="updatePosFeeNote()" class="bg-white border border-slate-200 text-slate-800 rounded-xl px-2 py-1 text-xs font-bold focus:outline-none max-w-[60%]"></select>
+                                            <select id="pos-pay-method" onchange="updatePosFeeNote(); try { posComPreview(); } catch (e) {}" class="bg-white border border-slate-200 text-slate-800 rounded-xl px-2 py-1 text-xs font-bold focus:outline-none max-w-[60%]"></select>
                                         </div>
                                         <p id="pos-fee-note" class="text-[10px] font-bold text-amber-700"></p>
                                         <div id="pos-seller-box" class="hidden flex items-center justify-between pt-1">
                                             <label class="text-xs text-slate-600 font-bold">¿Quién vendió?</label>
-                                            <select id="pos-seller" class="bg-white border border-slate-200 text-slate-800 rounded-xl px-2 py-1 text-xs font-bold focus:outline-none max-w-[60%]"></select>
+                                            <select id="pos-seller" onchange="posSellerChanged()" class="bg-white border border-slate-200 text-slate-800 rounded-xl px-2 py-1 text-xs font-bold focus:outline-none max-w-[60%]"></select>
+                                        </div>
+                                        <div id="pos-com-box" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-2 space-y-1.5 text-[11px]">
+                                            <p id="pos-com-preview" class="font-bold text-indigo-900"></p>
+                                            <div class="flex flex-wrap items-center gap-1.5 text-indigo-800 font-bold">
+                                                <span>Esta venta:</span>
+                                                <input id="pos-com-pct" type="number" min="0" max="100" step="0.5" oninput="document.getElementById('pos-com-fixed').value=''; posComPreview()" class="w-14 bg-white border border-indigo-200 rounded-lg px-1.5 py-0.5 text-right"><span>% de la ganancia</span>
+                                                <span class="text-indigo-400">o fijo $</span>
+                                                <input id="pos-com-fixed" type="number" min="0" step="1000" placeholder="—" oninput="posComPreview()" class="w-20 bg-white border border-indigo-200 rounded-lg px-1.5 py-0.5 text-right">
+                                            </div>
                                         </div>
                                     </div>
                                     <div id="pos-cart-items" class="space-y-2 max-h-[40vh] overflow-y-auto pr-1"></div>
@@ -3566,7 +3575,7 @@
                     <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200/60 text-xs">
                         ${productThumb(item, 'w-9 h-9')}
                         <div class="flex-1 min-w-0">
-                            <p class="font-bold text-slate-800 truncate">${item.name} ${itemMarginBadge(item)}</p>
+                            <p class="font-bold text-slate-800 truncate">${item.name} ${item.gift ? '<span class="text-[9px] font-black text-pink-600 bg-pink-50 border border-pink-200 rounded px-1">🎁 REGALO · no se cobra</span>' : itemMarginBadge(item)}</p>
                             <div class="flex flex-wrap items-center gap-1 mt-0.5"><span class="text-[10px] text-slate-400">$</span><input type="number" min="0" value="${parseFloat(item.price) || 0}" onchange="setCartPrice('${String(item.id).replace(/'/g, "\\'")}', this.value)" title="Precio de venta (puedes cambiarlo)" class="w-20 bg-white border border-slate-200 rounded-md px-1 py-0.5 text-[10px] font-bold text-emerald-700 focus:outline-none"><input type="number" min="0" max="90" step="1" value="${parseFloat(item.lineDiscPct) > 0 ? parseFloat(item.lineDiscPct) : ''}" placeholder="0" onchange="setCartDiscount('${String(item.id).replace(/'/g, "\\'")}', this.value)" title="Descuento a este producto en % (se calcula sobre el precio de lista)" class="w-10 bg-white border border-purple-200 rounded-md px-1 py-0.5 text-[10px] font-bold text-purple-700 focus:outline-none"><span class="text-[10px] font-bold text-purple-500">%</span>${item.listPrice !== undefined && Math.abs(item.listPrice - (parseFloat(item.price) || 0)) > 0.5 ? `<span class="text-[9px] font-bold ${item.price > item.listPrice ? 'text-emerald-600' : 'text-rose-500'}">lista ${moneySigned(item.listPrice)}</span>` : ''}</div>
                         </div>
                         <div class="flex items-center gap-1">
@@ -3574,7 +3583,8 @@
                             <span class="font-bold text-slate-700 w-5 text-center">${item.qty}</span>
                             <button onclick="changeCartQty('${String(item.id).replace(/'/g, "\\'")}', 1)" class="w-6 h-6 rounded-md bg-white border border-slate-200 font-black">+</button>
                         </div>
-                        <span class="font-black text-slate-900 w-20 text-right">$${sub.toLocaleString('es-CO')}</span>
+                        <button onclick="toggleCartGift('${String(item.id).replace(/'/g, "\\'")}')" title="${item.gift ? 'Quitar regalo (cobrarlo)' : 'Regalar este producto (no se cobra, sí sale del stock)'}" class="w-7 h-7 rounded-md border font-black ${item.gift ? 'bg-pink-500 border-pink-500 text-white' : 'bg-white border-slate-200 text-slate-500'}">🎁</button>
+                        <span class="font-black ${item.gift ? 'text-pink-600' : 'text-slate-900'} w-20 text-right">${item.gift ? 'Regalo' : '$' + sub.toLocaleString('es-CO')}</span>
                     </div>
                 `);
             });
@@ -3600,6 +3610,7 @@
             }
             container.innerHTML = html.join('');
             try { updatePosFeeNote(); renderMarginNote(); } catch (err) {}
+            try { posComPreview(); } catch (err) {}
             const grandTotal = Math.max(0, totalProds + shippingCost - discountAmount);
             const totalEl = document.getElementById('pos-total');
             if (totalEl) totalEl.innerText = `$${grandTotal.toLocaleString('es-CO')}`;
@@ -3815,9 +3826,9 @@
                         rows.push(`
                             <tr class="border-b">
                                 <td class="py-1 px-1">${i.qty}</td>
-                                <td class="py-1 px-1 font-bold">${i.name}</td>
-                                <td class="py-1 px-1 text-right">${l.hasDisc ? `<span style="font-size:9px;text-decoration:line-through;color:#94a3b8">${fm(l.normal)}</span><br><span style="color:#7e22ce;font-weight:800">${fm(l.unit)}</span>` : fm(l.unit)}</td>
-                                <td class="py-1 px-1 text-right font-bold">${l.hasDisc && l.qty > 1 ? `<span style="font-size:9px;text-decoration:line-through;color:#94a3b8;font-weight:400">${fm(l.normal * l.qty)}</span><br>` : ''}${fm(l.total)}</td>
+                                <td class="py-1 px-1 font-bold">${i.name}${i.gift ? ' <span style="color:#db2777;font-weight:800;font-size:10px">🎁 REGALO</span>' : ''}</td>
+                                <td class="py-1 px-1 text-right">${i.gift ? '<span style="color:#db2777;font-weight:800">$0</span>' : l.hasDisc ? `<span style="font-size:9px;text-decoration:line-through;color:#94a3b8">${fm(l.normal)}</span><br><span style="color:#7e22ce;font-weight:800">${fm(l.unit)}</span>` : fm(l.unit)}</td>
+                                <td class="py-1 px-1 text-right font-bold">${i.gift ? '<span style="color:#db2777">Regalo</span>' : ''}${!i.gift && l.hasDisc && l.qty > 1 ? `<span style="font-size:9px;text-decoration:line-through;color:#94a3b8;font-weight:400">${fm(l.normal * l.qty)}</span><br>` : ''}${i.gift ? '' : fm(l.total)}</td>
                             </tr>
                         `);
                     });
@@ -6395,7 +6406,7 @@
         // Envío gratis llevando 2 o más productos (mismo número que la tienda web: Ajustes de la tienda)
         let freeShipMinItems = 2, freeShipCapPos = 25000;
         // Envío gratis: solo cuentan los frascos completos (los decants no)
-        function posUnits() { return cart.filter(i => !i.decant && !i.giftCard).reduce((a, i) => a + (parseInt(i.qty) || 0), 0); }
+        function posUnits() { return cart.filter(i => !i.decant && !i.giftCard && !i.gift).reduce((a, i) => a + (parseInt(i.qty) || 0), 0); }
         function applyPosFreeShipping() {
             const el = document.getElementById('pos-shipping-cost'); const note = document.getElementById('pos-ship-note');
             if (!el) return;
@@ -6426,6 +6437,8 @@
                 email: document.getElementById('pos-client-email')?.value.trim() || '',
                 clientId: document.getElementById('pos-client-id')?.value || '',
                 sellerUid: document.getElementById('pos-seller')?.value || '',
+                comPct: document.getElementById('pos-com-pct')?.value ?? '',
+                comFixed: String(document.getElementById('pos-com-fixed')?.value ?? '').trim(),
                 webOrderId: pendingWebOrderId,
                 shipBiz: Math.max(0, parseFloat(document.getElementById('pos-ship-biz')?.value) || 0),
                 hadItems: cart.length > 0 || (parseFloat(document.getElementById('pos-shipping-cost')?.value) || 0) > 0,
@@ -6435,7 +6448,7 @@
 
         function sellerForSale(ctx) {
             if (currentUser && currentUser.role === 'vendedor') return { uid: currentUser.uid, name: currentUser.name || currentUser.email, pct: parseFloat(currentUser.commissionPct) || 0 };
-            if (ctx.sellerUid) { const u = sellerById(ctx.sellerUid); if (u) return { uid: u.uid, name: u.name, pct: parseFloat(u.commissionPct) || 0 }; }
+            if (ctx.sellerUid) { const u = sellerById(ctx.sellerUid); if (u) return { uid: u.uid, name: u.name, pct: ctx.comPct !== '' && ctx.comPct !== undefined ? Math.max(0, Math.min(100, parseFloat(ctx.comPct) || 0)) : (parseFloat(u.commissionPct) || 0), fixed: ctx.comFixed !== '' && ctx.comFixed !== undefined ? Math.max(0, parseFloat(ctx.comFixed) || 0) : undefined }; }
             return null;
         }
 
@@ -6446,7 +6459,7 @@
             const c = ensureClient({ id: ctx.clientId, name: s.clientName, phone: s.clientPhone, address: s.clientAddr, email: ctx.email });
             if (c) s.clientId = c.id;
             const seller = sellerForSale(ctx);
-            if (seller) { s.sellerUid = seller.uid; s.sellerName = seller.name; s.sellerPct = seller.pct; }
+            if (seller) { s.sellerUid = seller.uid; s.sellerName = seller.name; s.sellerPct = seller.pct; if (seller.fixed !== undefined) s.sellerComFixed = seller.fixed; }
             else if (currentUser) { s.createdBy = currentUser.name || currentUser.email; }
             if (ctx.webOrderId) s.webOrderId = ctx.webOrderId;
             const initDebt = debts.slice().reverse().find(d => d.saleId === s.id);
@@ -6465,6 +6478,7 @@
             const em = document.getElementById('pos-client-email'); if (em) em.value = '';
             const ci = document.getElementById('pos-client-id'); if (ci) ci.value = '';
             const sl = document.getElementById('pos-seller'); if (sl) sl.value = '';
+            { const a = document.getElementById('pos-com-pct'), b = document.getElementById('pos-com-fixed'); if (a) a.value = ''; if (b) b.value = ''; try { posComPreview(); } catch (e) {} }
             saveDataLocalOnly();
         }
 
@@ -6547,7 +6561,16 @@
             renderCart();
         }
 
+        // Regalo dentro de la factura (probadores, muestras): no se cobra, sí sale del stock y su costo cuenta como gasto de la venta
+        function toggleCartGift(id) {
+            const it = cart.find(x => String(x.id) === String(id)); if (!it) return;
+            if (it.giftCard) { showToast('Una tarjeta de regalo no se puede regalar así', 'error'); return; }
+            if (!it.gift) { if (it.listPrice === undefined) it.listPrice = parseFloat(it.price) || 0; it.gift = true; it.price = 0; delete it.lineDiscPct; showToast(`🎁 ${it.name}: va de regalo (no se cobra, sale del stock)`); }
+            else { delete it.gift; it.price = parseFloat(it.listPrice) || (parseFloat((products.find(x => String(x.id) === String(it.id)) || {}).price) || 0); }
+            renderCart();
+        }
         function setCartPrice(id, val) {
+            { const g = cart.find(x => String(x.id) === String(id)); if (g && g.gift && (parseFloat(val) || 0) > 0) delete g.gift; }
             const it = cart.find(x => String(x.id) === String(id)); if (!it) return;
             const v = Math.max(0, parseFloat(val) || 0);
             if (it.listPrice === undefined) it.listPrice = parseFloat(it.price) || 0;
@@ -7290,7 +7313,7 @@
         function invoiceText(s) {
             const lines = [`*FRAGATTA PARFUMS*`, `Factura ${s.id} · ${String(s.date || '').split(' ')[0]}`, `Cliente: ${s.clientName || ''}`, ''];
             const dlw = invoiceDiscLines(s.items, s.discount);
-            dlw.lines.forEach(l => lines.push(`• ${l.i.qty} x ${l.i.name} = ${moneySigned(Math.round(l.total))}${l.hasDisc ? ` _(precio normal ${moneySigned(Math.round(l.normal * l.qty))})_` : ''}`));
+            dlw.lines.forEach(l => lines.push(l.i.gift ? `• ${l.i.qty} x ${l.i.name} = 🎁 *REGALO*` : `• ${l.i.qty} x ${l.i.name} = ${moneySigned(Math.round(l.total))}${l.hasDisc ? ` _(precio normal ${moneySigned(Math.round(l.normal * l.qty))})_` : ''}`));
             if (parseFloat(s.shipping) > 0) lines.push(`• Envío: ${moneySigned(s.shipping)}`);
             else if (s.freeShipping) lines.push('• Envío: GRATIS 🚚');
             if (dlw.rest > 0.5) lines.push(`• Descuento: -${moneySigned(Math.round(dlw.rest))}`);
@@ -7638,6 +7661,40 @@
             }
         }
 
+        // Caja: cuánto se lleva el vendedor de esta venta (se puede cambiar el % o poner un valor fijo solo para esta venta)
+        function posSellerChanged() {
+            const u = sellerById(document.getElementById('pos-seller')?.value || '');
+            const pc = document.getElementById('pos-com-pct'), fx = document.getElementById('pos-com-fixed');
+            if (pc) pc.value = u ? (parseFloat(u.commissionPct) || 0) : ''; if (fx) fx.value = '';
+            posComPreview();
+        }
+        function posComCalc() {
+            const sellerSession = currentUser && currentUser.role === 'vendedor';
+            const u = sellerSession ? { name: currentUser.name || 'Tú', commissionPct: currentUser.commissionPct } : sellerById(document.getElementById('pos-seller')?.value || '');
+            if (!u || !cart.length) return null;
+            const pcEl = document.getElementById('pos-com-pct'), fxEl = document.getElementById('pos-com-fixed');
+            const pct = !sellerSession && pcEl && pcEl.value !== '' ? Math.max(0, Math.min(100, parseFloat(pcEl.value) || 0)) : (parseFloat(u.commissionPct) || 0);
+            const fixed = !sellerSession && fxEl && String(fxEl.value).trim() !== '' ? Math.max(0, parseFloat(fxEl.value) || 0) : null;
+            const prods = cart.reduce((a, i) => a + (parseFloat(i.price) || 0) * (parseInt(i.qty) || 0), 0);
+            const disc = parseFloat(document.getElementById('pos-discount-amount')?.value) || 0;
+            const cost = cart.reduce((a, i) => a + itemUnitCost(i) * (parseInt(i.qty) || 0), 0);
+            const ship = parseFloat(document.getElementById('pos-shipping-cost')?.value) || 0;
+            let fee = 0; try { fee = paymentFee(Math.max(0, prods + ship - disc), document.getElementById('pos-pay-method')?.value || 'efectivo') || 0; } catch (e) {}
+            const profit = prods - disc - cost - fee;
+            const com = fixed !== null ? fixed : Math.max(0, profit) * pct / 100;
+            return { name: u.name, pct, fixed, profit, fee, com, mine: profit - com };
+        }
+        function posComPreview() {
+            const box = document.getElementById('pos-com-box'), out = document.getElementById('pos-com-preview'); if (!box || !out) return;
+            const sellerSession = currentUser && currentUser.role === 'vendedor';
+            const c = posComCalc();
+            box.classList.toggle('hidden', !c);
+            box.querySelector('div')?.classList.toggle('hidden', !!sellerSession);
+            if (!c) return;
+            out.innerHTML = sellerSession
+                ? `💼 Tu comisión en esta venta: <b>${moneySigned(Math.round(c.com))}</b>`
+                : `💼 ${c.name} se lleva <b>${moneySigned(Math.round(c.com))}</b>${c.fixed !== null ? ' (valor fijo)' : ` (${c.pct}% de la ganancia de ${moneySigned(Math.round(c.profit))})`}${isAdmin ? ` · a ti te quedan <b>${moneySigned(Math.round(c.mine))}</b>` : ''}${c.fee > 0.5 ? `<br><span class="font-normal text-indigo-700">Ya se restó ${moneySigned(Math.round(c.fee))} de la comisión del pago.</span>` : ''}${c.profit < 0 ? '<br><span class="text-rose-600">Esta venta no deja ganancia: no hay comisión.</span>' : ''}`;
+        }
         function sellerOptions(selected) {
             return '<option value="">Dueño (sin comisión)</option>' + allSellers().map(u => `<option value="${u.uid}" ${u.uid === selected ? 'selected' : ''}>${u.name} · ${u.commissionPct || 0}% de la ganancia</option>`).join('');
         }
@@ -7712,8 +7769,15 @@
             const pct = Math.max(0, Math.min(100, parseFloat(val) || 0));
             const u = sellerById(uid) || teamUsers.find(x => x.uid === uid) || { name: uid };
             updateTeamUser(uid, { commissionPct: pct });
-            // Las facturas ya hechas conservan su propio %: para cambiar una, se edita esa factura
-            renderTeam();
+            // Las facturas ya hechas conservan su propio %, salvo que elijas aplicarlo también a las de este mes
+            const mk = document.getElementById('team-month')?.value && document.getElementById('team-month').value !== 'ALL' ? document.getElementById('team-month').value : getMonthKey(new Date());
+            const mine = sales.filter(x => x.sellerUid === uid && x.status !== 'ANULADA' && getMonthKey(new Date(x.rawDate || 0)) === mk && (x.sellerComFixed === undefined || x.sellerComFixed === null || x.sellerComFixed === '') && (parseFloat(x.sellerPct) || 0) !== pct);
+            if (mine.length && confirm(`${u.name}: ${pct}% para las ventas nuevas.\n\n¿Aplicar también ${pct}% a sus ${mine.length} venta(s) de ${mk}?\n\nAceptar = sí, recalcular esas ventas\nCancelar = no, solo las nuevas`)) {
+                mine.forEach(x => { x.sellerPct = pct; pushSale(x); });
+                saveDataLocalOnly();
+                try { logAudit('Recalculó la comisión de ventas del mes', u.name, `${mine.length} venta(s) de ${mk} a ${pct}%`, '💼'); } catch (er) {}
+            }
+            renderTeam(); try { fillSellerSelect(); posComPreview(); } catch (er) {}
             try { logAudit('Cambió la comisión de un vendedor', u.name, `${pct}% para ventas nuevas`, '💼'); } catch (er) {}
             showToast(`${u.name}: ${pct}% desde ahora (solo ventas nuevas). Las facturas anteriores no cambian; para cambiar una, edítala.`);
         }
@@ -9260,7 +9324,7 @@
             const cost = items.reduce((a, x) => a + x.cost * (parseInt(x.it.qty) || 0), 0);
             const net = sub - disc;
             const pct = net > 0 ? (net - cost) / net * 100 : (cost > 0 ? -100 : 0);
-            return { items, sub, disc, cost, profit: net - cost, pct, belowCost: net - cost < -0.5 || items.some(x => x.price < x.cost - 0.5), low: pct < minMarginPct };
+            return { items, sub, disc, cost, profit: net - cost, pct, belowCost: net - cost < -0.5 || items.some(x => !x.it.gift && x.price < x.cost - 0.5), low: pct < minMarginPct };
         }
         function renderMarginNote() {
             const el = document.getElementById('pos-margin-note'); if (!el) return;
@@ -17534,7 +17598,7 @@
                 const units = (s.items || []).reduce((a, i) => a + (parseInt(i.qty) || 0), 0);
                 const qr = addr ? await qrDataUrl('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr + (/(medell|antioq|colomb)/i.test(addr) ? '' : ', Colombia'))) : '';
                 const cobAmt = owe > 0.5 ? owe : total;
-                const prods = (s.items || []).filter(i => (parseInt(i.qty) || 0) > 0).map(i => { const q = parseInt(i.qty) || 0; const pu = parseFloat(i.price) || 0; return `<div class="pi"><span>${q} × ${e(i.name || '')}</span><span class="pp">${e(moneySigned(Math.round(pu * q)))}</span></div>`; }).join('');
+                const prods = (s.items || []).filter(i => (parseInt(i.qty) || 0) > 0).map(i => { const q = parseInt(i.qty) || 0; const pu = parseFloat(i.price) || 0; return `<div class="pi"><span>${q} × ${e(i.name || '')}${i.gift ? ' 🎁' : ''}</span><span class="pp">${i.gift ? 'Regalo' : e(moneySigned(Math.round(pu * q)))}</span></div>`; }).join('');
                 const shipLine = (parseFloat(s.shipping) || 0) > 0 ? `<div class="pi pp2"><span>Envío</span><span>${e(moneySigned(Math.round(parseFloat(s.shipping) || 0)))}</span></div>` : '';
                 const cobroBoth = `<div class="pay cob ifcob"><div class="big">💵 COBRAR ${e(moneySigned(cobAmt))}</div><div class="sm">${owe > 0.5 ? `Total del pedido ${e(moneySigned(total))}${paid > 0 ? ` · ya abonó ${e(moneySigned(paid))}` : ''}` : `Total del pedido ${e(moneySigned(total))}`}</div></div><div class="pay ok ifnocob"><div class="big">✅ YA PAGÓ</div><div class="sm">NO cobrar nada al cliente</div></div>`;
                 const cobro = owe > 0.5
