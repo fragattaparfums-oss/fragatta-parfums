@@ -14331,6 +14331,46 @@
             if (now > 0.5) return box('bg-amber-50 border border-amber-200 text-amber-900', `<p class="font-black">🛒 Hoy debes ${moneySigned(now)}</p><p>Vendido ${moneySigned(soldVal)} − abonado ${moneySigned(paid)} = <b>${moneySigned(now)}</b>. Lo demás (${moneySigned(rest - now)}) lo vas debiendo a medida que se venda.</p>${how}`);
             return box('bg-emerald-50 border border-emerald-200 text-emerald-900', `<p class="font-black">✅ Al día con lo vendido</p><p>Ya pagaste todo lo que se ha vendido de esta factura (vendido ${moneySigned(soldVal)} · abonado ${moneySigned(paid)}). Hoy no debes nada.</p>${extra > 0.5 ? `<p>Abonaste <b>${moneySigned(extra)}</b> más de lo vendido: es un adelanto. Las próximas ventas hasta ${moneySigned(extra)} no suman deuda.</p>` : ''}<p>Falta <b>${moneySigned(rest)}</b> de la factura: se vuelve a cobrar solo cuando vendas lo que queda.</p>${how}`);
         }
+        // Recuperar una línea quitada por error: el perfume ya se vendió, así que vuelve a la factura (y a la deuda con el proveedor)
+        // SIN sumar stock y SIN volver a sacar frascos de "Mis frascos" (el frasco de lo vendido ya se había usado)
+        function addSoldBackToInvoice(id) {
+            const o = purchaseOrders.find(x => x.id === id); if (!o || (o.status !== 'RECIBIDO' && o.status !== 'EDITANDO')) return;
+            if (o.status === 'EDITANDO') return alert('Primero guarda o cancela la edición que tienes abierta de esta factura.');
+            const q = prompt('↩️ Volver a poner en la factura algo que YA SE VENDIÓ\n\n(No suma stock ni gasta frascos: solo vuelve a la factura y a lo que le debes al proveedor.)\n\nEscribe el nombre del perfume:', '');
+            if (!q || !q.trim()) return;
+            const nq = normProdName(q);
+            let found = products.filter(x => normProdName(x.name).includes(nq));
+            if (!found.length) return alert('No encontré ese perfume en el inventario.');
+            let prod = found[0];
+            if (found.length > 1) {
+                found = found.slice(0, 12);
+                const k = parseInt(prompt(`Encontré ${found.length}. Escribe el número:\n\n${found.map((x, i) => `${i + 1}. ${x.name}`).join('\n')}`, '1'));
+                if (!(k >= 1 && k <= found.length)) return; prod = found[k - 1];
+            }
+            const qty = parseInt(prompt(`${prod.name}\n\n¿Cuántas unidades YA VENDIDAS vuelves a poner en la factura?`, '1'));
+            if (!(qty > 0)) return;
+            const bot = (bottles || []).find(b => String(b.productId) === String(prod.id) || String(b.productId) === String(stockOwner(prod).id));
+            const lastSoldCost = (() => { for (let i = sales.length - 1; i >= 0; i--) { const it = (sales[i].items || []).find(x => String(x.id) === String(prod.id) && parseFloat(x.cost) > 0); if (it) return parseFloat(it.cost); } return 0; })();
+            const sug = Math.max(0, Math.round(lastSoldCost - (bot ? parseFloat(bot.cost) || 0 : 0)));
+            const cost = parseFloat(String(prompt(`¿Cuánto te cobra el proveedor por cada una?${bot ? '\n\n(Solo la esencia, SIN tu frasco: el frasco ya lo pagaste aparte)' : ''}`, sug ? String(sug) : '') || '').replace(/[^\d.]/g, ''));
+            if (!(cost > 0)) return alert('Escribe el costo de cada unidad.');
+            const withBottle = bot && confirm(`¿Esas unidades llevaban tu frasco propio (${bot.name})?\n\nAceptar = sí (el frasco NO se vuelve a sacar de Mis frascos)\nCancelar = no`);
+            const pay = payables.find(x => x.id === o.payableId);
+            const before = pay ? parseFloat(pay.total) || 0 : 0;
+            if (!confirm(`Volver a poner en la factura #${o.number}:\n\n• ${qty} × ${prod.name} a ${moneySigned(cost)} = ${moneySigned(qty * cost)}${withBottle ? `\n  (con tu frasco, que ya estaba descontado)` : ''}\n\nLa factura sube ${moneySigned(qty * cost)}. El stock NO cambia (ya se vendieron).\n\n¿Guardar?`)) return;
+            const line = { id: prod.id, name: prod.name, sku: prod.sku, qty, cost, soldBack: qty };
+            if (withBottle) { line.bottleId = bot.id; line.bottleName = bot.name; line.bottleCost = parseFloat(bot.cost) || 0; }
+            const add = list => { const ex = (list || []).find(x => String(x.id) === String(prod.id) && Math.abs((parseFloat(x.cost) || 0) - cost) < 0.5); if (ex) { ex.qty = (parseInt(ex.qty) || 0) + qty; ex.soldBack = (parseInt(ex.soldBack) || 0) + qty; if (withBottle && !ex.bottleId) { ex.bottleId = line.bottleId; ex.bottleName = line.bottleName; ex.bottleCost = line.bottleCost; } } else list.push({ ...line }); };
+            o.items = o.items || []; add(o.items);
+            o.receivedItems = o.receivedItems || o.items.map(it => ({ ...it })); if (o.receivedItems !== o.items) add(o.receivedItems);
+            o.editedAt = new Date().toISOString();
+            if (pay) syncInvoicePayable(o);
+            persistOrder(o); saveDataLocalOnly();
+            try { logAudit('Volvió a poner en la factura lo ya vendido', '#' + o.number, `${qty} × ${prod.name} a ${moneySigned(cost)}`, '↩️'); } catch (e) {}
+            try { renderPayablesTable(); renderOrderSim(); updateDashboard(); } catch (e) {}
+            openSupplierInvoice(o.id);
+            showToast(`Factura #${o.number}: ${moneySigned(before)} → ${moneySigned(pay ? pay.total : before)}`);
+        }
         function openSupplierInvoice(id) {
             const o = purchaseOrders.find(x => x.id === id); if (!o) return;
             if (window.__sinvId !== id) { window.__sinvId = id; window.__sinvQ = ''; }
@@ -14354,6 +14394,7 @@
                     <span class="inline-flex rounded-lg border border-slate-200 overflow-hidden font-bold"><button onclick="setInvoiceDebtMode('${o.id}', 'full')" class="px-2.5 py-1.5 ${o.debtMode === 'sold' ? 'bg-white text-slate-600' : 'bg-slate-900 text-white'}">💰 Toda a la deuda</button><button onclick="setInvoiceDebtMode('${o.id}', 'sold')" class="px-2.5 py-1.5 ${o.debtMode === 'sold' ? 'bg-amber-500 text-white' : 'bg-white text-slate-600'}">🛒 Deuda por venta</button></span>
                     ${paid >= total - 0.5 && total > 0 ? '<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-black">✅ Pagada</span>' : `<button onclick="openPayableAbonoModal('${pay.id || ''}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">💵 Pagar / abonar</button>`}
                     ${o.fixed ? '' : `<button onclick="document.getElementById('sinv-modal').classList.add('hidden'); startOrderEdit('${o.id}')" class="ml-auto bg-sky-50 border border-sky-200 text-sky-800 px-2.5 py-1.5 rounded-lg font-bold">+ Agregar / quitar productos</button>`}
+                    ${o.fixed ? '' : `<button onclick="addSoldBackToInvoice('${o.id}')" class="bg-amber-50 border border-amber-300 text-amber-900 px-2.5 py-1.5 rounded-lg font-bold" title="Si por error quitaste de la factura un perfume que ya se había vendido">↩️ Volver a poner algo ya vendido</button>`}
                 </div>
                 ${o.debtMode === 'sold' ? soldModeExplain(total, paid, soldVal, returnable) : ''}
                 ${gap ? `<div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 text-amber-900 space-y-1.5"><p class="font-black">⚠️ A este listado le faltan productos por ${moneySigned(gap)}</p><p class="text-[11px]">La deuda con el proveedor está bien (${moneySigned(total)}). Solo falta anotar esos productos en la lista para poder devolverlos o cambiarles el precio. Agregarlos <b>no suma stock</b> (ya está cargado).</p><button onclick="document.getElementById('sinv-modal').classList.add('hidden'); startRepairEdit('${o.id}')" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1.5 rounded-lg font-bold">➕ Completar los que faltan</button></div>` : ''}
