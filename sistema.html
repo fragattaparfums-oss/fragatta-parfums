@@ -5769,6 +5769,9 @@
                 const d = new Date(s.rawDate || 0);
                 events.push({ t: isNaN(d) ? 0 : d.getTime(), order: 1, kind: 'sale', cash: paid, cost });
             });
+            // Comisiones de vendedores ya ganadas (sobre lo cobrado) que todavía no se les han pagado: salen de la ganancia
+            // desde ya, como un gasto. Al pagarlas (botón Pagar) pasan a ser gasto normal y aquí dejan de contarse.
+            try { const owed = commissionsOwed(assumeAllCollected); if (owed > 0.5) events.push({ t: Date.now(), order: 2, kind: 'expense', amount: owed, comOwed: true }); } catch (err) {}
             let moves = []; try { moves = cashMoves || []; } catch (err) { moves = []; }
             moves.forEach(mv => {
                 if (!mv || mv.type !== 'in' || (mv.partner !== 'socio1' && mv.partner !== 'socio2')) return;
@@ -8055,6 +8058,13 @@
             return { profit, full, earned: full * ratio, pending: full * (1 - ratio), pct };
         }
 
+        // Comisiones que se le deben a los vendedores (todo el historial). collected=true: sobre lo ya cobrado; full: sobre facturas completas
+        function commissionsOwed(full) {
+            const map = {};
+            sales.forEach(s => { if (!s.sellerUid || s.status === 'ANULADA') return; const c = saleCommission(s); map[s.sellerUid] = (map[s.sellerUid] || 0) + (full ? c.full : c.earned); });
+            expenses.forEach(e => { if (e.auto === 'commission' && e.sellerUid) map[e.sellerUid] = (map[e.sellerUid] || 0) - (parseFloat(e.amount) || 0); });
+            return Object.values(map).reduce((a, v) => a + Math.max(0, v), 0);
+        }
         function commissionSummary(monthKey) {
             const map = {};
             sales.filter(s => s.sellerUid).forEach(s => {
@@ -11791,14 +11801,15 @@
             // Gastos del mismo periodo (gastos operativos, comisiones, insumos y pérdidas de stock). No cuentan abonos a proveedores
             // (la factura ya está en el costo de lo vendido) ni compras de frascos (son inventario).
             const inPeriod = d => { if (!d || isNaN(d)) return false; if (filter === 'ALL') return true; return getMonthKey(d) === (filter === 'CURRENT' ? currentMonthKey : filter); };
-            const periodExpVal = expenses.reduce((sum, e) => {
-                if (e.asset === 'frascos' || isSupplierPaymentExpense(e)) return sum;
+            const periodComVal = filteredSales.reduce((a, x) => { if (!x.sellerUid || x.status === 'ANULADA') return a; try { return a + saleCommission(x).full; } catch (er) { return a; } }, 0);
+            const periodExpVal = periodComVal + expenses.reduce((sum, e) => {
+                if (e.asset === 'frascos' || isSupplierPaymentExpense(e) || e.auto === 'commission') return sum;
                 return inPeriod(parseEsDate(e.date)) ? sum + (parseFloat(e.amount) || 0) : sum;
             }, 0) + payables.reduce((sum, p) => getPayableType(p) === 'INSUMOS' && inPeriod(getPayableDate(p)) ? sum + (parseFloat(p.total) || 0) : sum, 0)
               + (losses || []).reduce((sum, l) => inPeriod(new Date(l.rawDate || 0)) ? sum + (parseFloat(l.total) || 0) : sum, 0);
             const netProfitVal = totalSalesVal - totalCostVal - periodExpVal;
             const customerDebtsVal = sales.reduce((sum, s) => {
-                if (s.status === 'PAGADO') return sum;
+                if (s.status === 'PAGADO' || s.status === 'ANULADA') return sum;
                 const pend = (parseFloat(s.total) || 0) - (parseFloat(s.paid) || 0);
                 return sum + Math.max(0, pend);
             }, 0);
@@ -11818,7 +11829,7 @@
             if (npEl) { npEl.innerText = moneySigned(netProfitVal); npEl.title = `Ventas ${moneySigned(totalSalesVal)} − costo de lo vendido ${moneySigned(totalCostVal)} − gastos ${moneySigned(periodExpVal)}`; }
             let npSub = document.getElementById('dash-net-profit-sub');
             if (!npSub && npEl) { npSub = document.createElement('p'); npSub.id = 'dash-net-profit-sub'; npSub.className = 'text-[10px] text-slate-400 font-semibold mt-0.5'; npEl.after(npSub); }
-            if (npSub) npSub.innerText = periodExpVal > 0 ? `Ya restados gastos: ${moneySigned(periodExpVal)}` : 'Ventas − costo − gastos';
+            if (npSub) npSub.innerText = periodExpVal > 0 ? `Ya restados gastos${periodComVal > 0.5 ? ' y comisiones de vendedores (pagadas o no)' : ''}: ${moneySigned(Math.round(periodExpVal))}` : 'Ventas − costo − gastos';
             // Aclarar que ventas y ganancia cuentan la factura completa, aunque el cliente no haya pagado todo
             try {
                 const cob = filteredSales.reduce((a, x) => a + Math.min(parseFloat(x.total) || 0, saleCashPaid(x)), 0);
@@ -11840,6 +11851,15 @@
                 stSub.innerText = bottleInvVal > 0.5 ? `Aparte: frascos guardados ${moneySigned(Math.round(bottleInvVal))} (mercancía, no es plata)` : '';
             }
             if (document.getElementById('dash-total-payables')) document.getElementById('dash-total-payables').innerText = `$${payablesVal.toLocaleString('es-CO')}`;
+            try {
+                [['dash-total-customer-debts', 'Total de todos los meses'], ['dash-total-payables', 'Total de todos los meses']].forEach(([id, t]) => {
+                    const el = document.getElementById(id); if (!el) return; let sub = document.getElementById(id + '-sub');
+                    if (!sub) { sub = document.createElement('p'); sub.id = id + '-sub'; sub.className = 'text-[10px] text-slate-400 font-semibold mt-0.5'; el.after(sub); }
+                    sub.innerText = filter === 'ALL' ? t : t + ' (no solo este mes)';
+                });
+                const np = document.getElementById('dash-net-profit'); let btn = document.getElementById('dash-cuadre-btn');
+                if (np && !btn) { btn = document.createElement('button'); btn.id = 'dash-cuadre-btn'; btn.type = 'button'; btn.className = 'mt-1 text-[10px] font-black text-sky-700 underline'; btn.textContent = '🧮 ¿Cómo cuadra la ganancia?'; btn.onclick = (ev) => { ev.stopPropagation(); openProfitCheck(); }; (document.getElementById('dash-net-profit-sub') || np).after(btn); }
+            } catch (er) {}
             try {
                 const salesCard = document.getElementById('dash-total-sales');
                 const grid = salesCard && salesCard.closest('.grid');
@@ -12453,6 +12473,83 @@
             renderAccountsPanel();
         }
         // ¿Cuánta plata debería tener el negocio? Desde el inicio: lo cobrado menos todo lo que salió
+        // Cuadre completo del negocio desde el inicio: lo que hay (plata + lo que te deben + mercancía) menos lo que debes,
+        // menos lo que pusieron los socios, más lo que ya retiraron = ganancia. Se compara con la ganancia de las ventas.
+        function profitCheckData() {
+            const n = v => parseFloat(v) || 0; const r = shouldHaveBreakdown();
+            const live = sales.filter(x => x.status !== 'ANULADA');
+            const porCobrar = live.reduce((a, x) => x.status === 'PAGADO' ? a : a + Math.max(0, n(x.total) - n(x.paid)), 0);
+            const inv = products.reduce((a, p) => ['Combos', 'Promociones', 'Por Mayor'].includes(p.category) ? a : a + Math.max(0, parseInt(p.stock) || 0) * n(p.cost), 0);
+            let fr = 0; try { fr = (bottles || []).reduce((a, b) => a + Math.max(0, parseInt(b.stock) || 0) * n(b.cost), 0); } catch (e) {}
+            const porPagar = payables.reduce((a, p) => a + payPending(p), 0);
+            const comPend = commissionsOwed(true);
+            const vale = r.total + porCobrar + inv + fr - porPagar - comPend;
+            const puesto = r.inicial + r.entradas - r.salidas;
+            const balance = vale - puesto + r.retiros;
+            const ventas = live.reduce((a, x) => a + n(x.total), 0), costo = live.reduce((a, x) => a + n(x.cost), 0);
+            let gastos = 0; expenses.forEach(e => { if (e.asset === 'frascos' || isSupplierPaymentExpense(e) || e.auto === 'commission') return; gastos += n(e.amount); });
+            const insumos = payables.reduce((a, p) => getPayableType(p) === 'INSUMOS' ? a + n(p.total) : a, 0);
+            const perdidas = (losses || []).reduce((a, l) => a + n(l.total), 0);
+            const comis = live.reduce((a, x) => { if (!x.sellerUid) return a; try { return a + saleCommission(x).full; } catch (e) { return a; } }, 0);
+            const porVentas = ventas - costo - gastos - insumos - perdidas - comis;
+            const legacy = live.reduce((a, x) => a + n(x.legacyPaid), 0);
+            return { r, porCobrar, inv, fr, porPagar, comPend, vale, puesto, balance, ventas, costo, gastos, insumos, perdidas, comis, porVentas, legacy, diff: balance - porVentas };
+        }
+        function openProfitCheck() {
+            const d = profitCheckData(); const f = v => moneySigned(Math.round(v));
+            const row = (t, v, cls, sign) => `<div class="flex justify-between gap-2 ${cls || ''}"><span>${t}</span><b class="whitespace-nowrap">${sign || ''}${f(v)}</b></div>`;
+            let m = document.getElementById('profitcheck-modal');
+            if (!m) { m = document.createElement('div'); m.id = 'profitcheck-modal'; m.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3'; m.onclick = e => { if (e.target === m) m.classList.add('hidden'); }; document.body.appendChild(m); }
+            const ok = Math.abs(d.diff) < 1000;
+            m.innerHTML = `<div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl p-5 space-y-3 max-h-[92vh] overflow-y-auto text-xs">
+                <div class="flex justify-between items-center"><h3 class="text-lg font-black text-slate-900">🧮 ¿Cómo cuadra la ganancia?</h3><button onclick="document.getElementById('profitcheck-modal').classList.add('hidden')" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+                <p class="text-[11px] text-slate-500">Todo desde que empezó el negocio. La ganancia sale de dos formas distintas y las dos deberían dar lo mismo.</p>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-[11px] text-amber-900 space-y-1">
+                    <p class="font-black">¿Por qué "lo que te deben − lo que debes" no es la ganancia?</p>
+                    ${row('Lo que te deben los clientes', d.porCobrar)}${row('− Facturas por pagar al proveedor', d.porPagar, '', '−')}
+                    ${row('= Resultado', d.porCobrar - d.porPagar, 'border-t border-amber-300 pt-1 font-black')}
+                    <p>A esa cuenta le faltan la <b>plata que ya tienes</b> en caja y bancos, la <b>mercancía que está en bodega</b> (ya la compraste y todavía no la vendes) y lo que <b>pusieron y retiraron los socios</b>. Abajo está la cuenta completa.</p>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1">
+                        <p class="font-black text-slate-800">① Lo que tiene el negocio hoy</p>
+                        ${row('💵 Plata (caja y bancos, según movimientos)', d.r.total)}
+                        ${row('🧾 Te deben los clientes', d.porCobrar)}
+                        ${row('📦 Perfumes en bodega (al costo)', d.inv)}
+                        ${d.fr > 0.5 ? row('🧴 Frascos guardados (al costo)', d.fr) : ''}
+                        ${row('− Facturas por pagar', d.porPagar, 'text-rose-600', '−')}
+                        ${d.comPend > 0.5 ? row('− Comisiones que se deben a vendedores', d.comPend, 'text-rose-600', '−') : ''}
+                        ${row('= Vale hoy', d.vale, 'border-t border-slate-300 pt-1 font-black')}
+                        ${row('− Lo que pusieron (saldo inicial y aportes)', d.puesto, 'text-slate-500', '−')}
+                        ${row('+ Lo que ya retiraron los socios', d.r.retiros, 'text-slate-500', '+')}
+                        ${row('= Ganancia por lo que hay', d.balance, 'border-t-2 border-slate-400 pt-1 text-sm font-black')}
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1">
+                        <p class="font-black text-emerald-900">② Ganancia por las ventas</p>
+                        ${row('Ventas (facturas completas)', d.ventas)}
+                        ${row('− Costo de lo vendido', d.costo, '', '−')}
+                        ${row('− Gastos (publicidad, envíos, datáfono…)', d.gastos, '', '−')}
+                        ${d.insumos > 0.5 ? row('− Insumos', d.insumos, '', '−') : ''}
+                        ${d.perdidas > 0.5 ? row('− Pérdidas, testers y regalos', d.perdidas, '', '−') : ''}
+                        ${d.comis > 0.5 ? row('− Comisiones de vendedores (pagadas y por pagar)', d.comis, '', '−') : ''}
+                        ${row('= Ganancia neta', d.porVentas, 'border-t-2 border-emerald-400 pt-1 text-sm font-black text-emerald-800')}
+                    </div>
+                </div>
+                <div class="${ok ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-rose-50 border-rose-300 text-rose-900'} border rounded-2xl p-3 space-y-1 text-[11px]">
+                    ${ok ? `<p class="font-black">✅ Cuadra: las dos cuentas dan lo mismo.</p>` : `<p class="font-black">⚠️ No cuadra: hay ${f(Math.abs(d.diff))} de diferencia (${d.diff > 0 ? 'hay más de lo que dicen las ventas' : 'hay menos de lo que dicen las ventas'}).</p>
+                    <p>Lo más común:</p>
+                    <ul class="list-disc pl-4 space-y-0.5">
+                        <li>Ventas con el costo mal puesto o en $0 (revisa <b>🩺 Errores guardados</b>).</li>
+                        <li>El stock de bodega no coincide con lo real, o un perfume tiene el costo desactualizado.</li>
+                        <li>Facturas de proveedor borradas o editadas después de vender (como el perfume que se quitó por error).</li>
+                        <li>Ajustes de saldo de caja o aportes que no se registraron como aporte.</li>
+                        ${d.legacy > 0.5 ? `<li>Ventas viejas cobradas antes del sistema: ${f(d.legacy)} (esa plata no pasó por la caja del sistema).</li>` : ''}
+                    </ul>`}
+                    <p class="text-[10px] opacity-80">La ganancia de los socios ya resta las comisiones de vendedores que se deben, aunque todavía no se hayan pagado.</p>
+                </div>
+            </div>`;
+            m.classList.remove('hidden');
+        }
         function shouldHaveBreakdown() {
             const n = v => parseFloat(v) || 0;
             const cobrado = sales.reduce((a, x) => a + saleCashPaid(x), 0) + generalAbonosTotal();
